@@ -1,3 +1,4 @@
+// Modified for arot-office from IeumOffice / GenOffice (Apache-2.0).
 import { useEffect, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import type { SplitViewState } from '../../shared/split-view-api'

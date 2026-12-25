@@ -1,3 +1,4 @@
+// Modified for arot-office from IeumOffice / GenOffice (Apache-2.0).
 import { execFile } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { homedir } from 'node:os'

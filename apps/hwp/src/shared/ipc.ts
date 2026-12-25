@@ -1,3 +1,4 @@
+// Modified for arot-office from IeumOffice / GenOffice (Apache-2.0).
 import type { AiSettings, AiStreamChunk, AiStreamRequest } from '@genoffice/ai-provider'
 import type { AiToolCapabilities, MediaToolErrorCode } from '@genoffice/ai-search'
 import type { PrintLayoutBridge } from '@genoffice/electron-utils/print-layout-bridge'

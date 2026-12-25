@@ -1,3 +1,4 @@
+// Modified for arot-office from IeumOffice / GenOffice (Apache-2.0).
 // Which new-document entries home shows, and in what order (Settings →
 // General). Hiding a kind only takes it off the "new" lists: home's cards,
 // the tab bar's "+" menu, home's File menu and the macOS Dock menu. Files of

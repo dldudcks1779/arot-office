@@ -1,4 +1,5 @@
 {
+  "arotModification": "Modified for arot-office from IeumOffice / GenOffice (Apache-2.0).",
   "name": "@genoffice/electron-utils",
   "version": "0.1.0",
   "license": "Apache-2.0",

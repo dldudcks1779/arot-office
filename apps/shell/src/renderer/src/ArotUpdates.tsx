@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { ArotUpdateState } from '../../shared/arot-update'
 
 export function UpdateIcon() {
@@ -50,7 +50,7 @@ export function UpdateStatusButton({ onClick }: { onClick: () => void }) {
     ready: '업데이트 준비 완료',
     error: '업데이트 확인 필요',
     checking: '',
-    disconnected: '',
+    disabled: '',
     idle: '',
     current: '',
   }[state.phase]
@@ -66,12 +66,12 @@ export function UpdateStatusButton({ onClick }: { onClick: () => void }) {
 function describe(state: ArotUpdateState) {
   const version = state.availableVersion ?? '새 버전'
   switch (state.phase) {
-    case 'disconnected':
-      return '비공개 저장소를 연결하면 이 기기에서 자동 업데이트가 켜집니다.'
+    case 'disabled':
+      return '자동 업데이트가 꺼져 있습니다. 지금 확인을 눌러 새 버전을 받을 수 있습니다.'
     case 'idle':
       return '자동 업데이트가 켜져 있습니다.'
     case 'checking':
-      return 'GitHub에서 새 버전을 확인하고 있습니다.'
+      return '새 버전을 확인하고 있습니다.'
     case 'current':
       return '최신 버전입니다.'
     case 'downloading':
@@ -79,7 +79,9 @@ function describe(state: ArotUpdateState) {
     case 'staging':
       return `${version} 설치를 준비하고 있습니다.`
     case 'ready':
-      return `${version} 설치 준비가 끝났습니다. 앱을 종료하면 설치됩니다.`
+      return state.enabled
+        ? `${version} 설치 준비가 끝났습니다. 앱을 종료하면 설치됩니다.`
+        : `${version} 설치 준비가 끝났습니다. ‘다시 시작 및 설치’를 눌러 적용하세요.`
     case 'error':
       return state.error || '업데이트를 확인하지 못했습니다. 잠시 후 다시 시도하세요.'
   }
@@ -88,8 +90,6 @@ function describe(state: ArotUpdateState) {
 export function ArotUpdates() {
   const api = window.aiOffice.arotUpdate
   const state = useUpdateState()
-  const tokenInput = useRef<HTMLInputElement>(null)
-  const [mode, setMode] = useState<'replace' | 'disconnect' | null>(null)
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState('')
 
@@ -98,7 +98,6 @@ export function ArotUpdates() {
     setBusy(true)
     try {
       await command()
-      setMode(null)
     } catch {
       // Never render IPC exceptions. Only main's public state carries user-facing errors.
       setFailure(fallback)
@@ -116,10 +115,9 @@ export function ArotUpdates() {
       </p>
     )
   }
-  const { phase, configured, mounted } = state
+  const { phase, enabled, mounted } = state
   const processing = phase === 'checking' || phase === 'downloading' || phase === 'staging'
   const ready = phase === 'ready'
-  const showInput = !configured || mode === 'replace'
 
   return (
     <section className="office-updates" data-testid="arot-updates" lang="ko">
@@ -133,7 +131,7 @@ export function ArotUpdates() {
               : describe(state)}
           </div>
         </div>
-        {configured && !mounted && (
+        {!mounted && (
           <button
             className={ready ? 'set-btn primary' : 'set-btn'}
             disabled={processing || busy}
@@ -141,7 +139,7 @@ export function ArotUpdates() {
               ready
                 ? void run(
                     () => api.restart(),
-                    '다시 시작하지 못했습니다. 앱을 종료한 뒤 다시 여세요.',
+                    '다시 시작하지 못했습니다. 문서를 저장한 뒤 다시 시도하세요.',
                   )
                 : void run(() => api.check(), '업데이트 확인을 시작하지 못했습니다.')
             }
@@ -156,112 +154,36 @@ export function ArotUpdates() {
           {state.percent != null && <span>{Math.round(state.percent)}%</span>}
         </div>
       )}
-      <p>
-        앱을 시작할 때와 이후 6시간마다 새 버전을 확인합니다. 설치 파일을 자동으로 받아 검증한 뒤
-        앱을 정상 종료할 때 설치합니다.
-      </p>
       {!mounted && (
         <>
-          <h4>GitHub 연결</h4>
-          {showInput ? (
-            <form
-              autoComplete="off"
-              onSubmit={(event) => {
-                event.preventDefault()
-                const input = tokenInput.current
-                if (!input || busy || processing) return
-                const token = input.value.trim()
-                input.value = ''
-                if (!token.startsWith('github_pat_')) {
-                  setFailure('GitHub에서 발급한 Fine-grained 토큰을 입력하세요.')
-                  return
-                }
+          <div className="set-field">
+            <div className="set-field-stack">
+              <strong>자동 업데이트</strong>
+              <div id="arot-update-schedule" className="set-field-desc">
+                기본 설정은 켜짐입니다. 켜 두면 앱을 시작할 때와 이후 6시간마다 새 버전을 확인하고
+                설치 파일을 받습니다.
+              </div>
+            </div>
+            <button
+              className="set-switch"
+              role="switch"
+              aria-label="자동 업데이트"
+              aria-describedby="arot-update-schedule"
+              aria-checked={enabled}
+              disabled={busy}
+              onClick={() =>
                 void run(
-                  () => api.configure(token),
-                  '연결하지 못했습니다. 토큰과 권한을 확인하세요.',
+                  () => api.setEnabled(!enabled),
+                  '자동 업데이트 설정을 저장하지 못했습니다. 다시 시도하세요.',
                 )
-              }}
-            >
-              <ol>
-                <li>
-                  <button
-                    type="button"
-                    className="update-link"
-                    disabled={busy}
-                    onClick={() =>
-                      void api
-                        .openTokenPage()
-                        .catch(() => setFailure('브라우저를 열지 못했습니다.'))
-                    }
-                  >
-                    GitHub에서 토큰 만들기
-                  </button>
-                  를 눌러 Fine-grained 토큰 발급 화면을 여세요.
-                </li>
-                <li>
-                  <b>Only select repositories</b>에서 <b>dldudcks1779/arot-office</b>만 선택하세요.
-                </li>
-                <li>
-                  <b>Contents</b> 권한을 <b>Read-only</b>로 설정하고 발급한 토큰을 붙여 넣으세요.
-                </li>
-              </ol>
-              <div className="update-controls">
-                <input
-                  className="set-input"
-                  type="password"
-                  aria-label="GitHub 토큰"
-                  placeholder="github_pat_…"
-                  autoComplete="off"
-                  spellCheck={false}
-                  autoCapitalize="none"
-                  required
-                  disabled={busy || processing}
-                  ref={tokenInput}
-                />
-                {configured && (
-                  <button type="button" className="set-btn" onClick={() => setMode(null)}>
-                    취소
-                  </button>
-                )}
-                <button className="set-btn primary" disabled={busy || processing} type="submit">
-                  연결하고 확인
-                </button>
-              </div>
-              <p>토큰은 이 기기에 암호화해 저장합니다. 만료되면 새 토큰으로 교체하세요.</p>
-            </form>
-          ) : mode === 'disconnect' ? (
-            <>
-              <p>이 기기에 저장된 토큰을 삭제하고 자동 업데이트를 끌까요?</p>
-              <div className="update-controls">
-                <button className="set-btn" disabled={busy} onClick={() => setMode(null)}>
-                  취소
-                </button>
-                <button
-                  className="set-btn danger"
-                  disabled={busy}
-                  onClick={() => void run(() => api.disconnect(), '토큰을 삭제하지 못했습니다.')}
-                >
-                  토큰 삭제 및 연결 해제
-                </button>
-              </div>
-            </>
-          ) : (
-            <>
-              <p>dldudcks1779/arot-office · 토큰이 만료되면 새 토큰으로 교체하세요.</p>
-              <div className="update-controls">
-                <button
-                  className="set-btn"
-                  disabled={busy || processing || ready}
-                  onClick={() => setMode('replace')}
-                >
-                  토큰 교체
-                </button>
-                <button className="set-btn" disabled={busy} onClick={() => setMode('disconnect')}>
-                  연결 해제
-                </button>
-              </div>
-            </>
-          )}
+              }
+            />
+          </div>
+          <p>
+            {enabled
+              ? '설치 파일을 검증한 뒤 앱을 종료할 때 설치합니다. 바로 설치하려면 문서를 저장하고 ‘다시 시작 및 설치’를 누르세요.'
+              : '자동 업데이트를 끄면 앱을 종료해도 새 버전이 설치되지 않습니다. 직접 설치하려면 ‘지금 확인’을 누르고 다운로드가 끝난 뒤 ‘다시 시작 및 설치’를 선택하세요.'}
+          </p>
         </>
       )}
       {failure && (

@@ -16,8 +16,8 @@ function helpers(ext) {
   return native.map(([folder, file]) => ({ from: folder + file + ext, to: 'native/' + file + ext }))
 }
 const formats = [
-  ['한글','hwpx','hwp'], ['Excel','xlsx','xls'],
-  ['PowerPoint','pptx','ppt'], ['Word','docx','doc'],
+  ['한글 문서','hwpx','hwp'], ['스프레드시트','xlsx','xls'],
+  ['프레젠테이션','pptx','ppt'], ['워드 문서','docx','doc'],
 ]
 const associations = formats.map(([name, current, old]) => ({
   name: product + '.' + current, description: product + ' ' + name, ext: [current, old],

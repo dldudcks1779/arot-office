@@ -1,3 +1,4 @@
+// Modified for arot-office from IeumOffice / GenOffice (Apache-2.0).
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactElement } from 'react'
 import type { SplitHint, SplitViewState } from '../../shared/split-view-api'
@@ -87,10 +88,10 @@ function HomeIcon() {
 }
 
 const OFFICE_LABEL: Partial<Record<TabSummary['kind'], string>> = {
-  hwp: '한글',
-  sheets: 'Excel',
-  slides: 'PowerPoint',
-  docs: 'Word',
+  hwp: '한글 문서',
+  sheets: '스프레드시트',
+  slides: '프레젠테이션',
+  docs: '워드 문서',
 }
 
 const KIND_ICON: Record<TabSummary['kind'], ReactElement> = {

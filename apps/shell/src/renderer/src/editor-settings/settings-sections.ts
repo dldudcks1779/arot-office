@@ -1,3 +1,4 @@
+// Modified for arot-office from IeumOffice / GenOffice (Apache-2.0).
 // The settings sections and where a request to open settings lands (spec
 // §6, §8.1). While AI is off the AI sections (account, AI, skills) are not
 // shown: settings with no target opens General, and a request for a hidden

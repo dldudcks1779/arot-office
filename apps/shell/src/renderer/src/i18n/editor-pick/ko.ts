@@ -1,3 +1,4 @@
+// Modified for arot-office from IeumOffice / GenOffice (Apache-2.0).
 import type { zh } from './zh'
 
 export const ko = {
@@ -16,9 +17,9 @@ export const ko = {
   pickOpenDocs: '열린 문서 있음',
   pickDoneAiOff: 'AI를 껐습니다. 설정 → 편집기와 AI에서 언제든지 다시 켤 수 있습니다.',
   settingsTabName: '편집기와 AI',
-  itemDocs: '워드',
-  itemSheets: '엑셀',
-  itemSlides: '파워포인트',
+  itemDocs: '워드 문서',
+  itemSheets: '스프레드시트',
+  itemSlides: '프레젠테이션',
   itemPdf: 'PDF',
   itemPdfTools: 'PDF 도구',
   itemPdfToolsHint: '합치기·나누기·용량 줄이기 같은 PDF 작업',
@@ -27,7 +28,7 @@ export const ko = {
   itemMindmap: '마인드맵',
   itemDiagram: '다이어그램',
   itemWhiteboard: '화이트보드',
-  itemHwp: '한글',
+  itemHwp: '한글 문서',
   itemEpub: '전자책(EPUB)',
   itemImage: '이미지',
   itemVoice: '녹음 노트',

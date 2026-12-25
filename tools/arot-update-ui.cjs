@@ -11,10 +11,11 @@ const exe = path.resolve(process.argv[2] || process.env.AROT_EXE)
 const apply = process.argv.includes('--apply')
 const mac = process.platform === 'darwin'
 const profile = fs.mkdtempSync(path.join(mac ? '/tmp' : os.tmpdir(), 'arot-up-'))
-const tokenFile = path.join(profile, 'arot-updates', 'access.bin')
-const fake = 'github_pat_' + 'dummy_local_test_'.repeat(4)
+const updateDir = path.join(profile, 'arot-updates')
+const disabledFile = path.join(updateDir, 'disabled')
+const retiredFile = path.join(updateDir, 'access.bin')
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
-const fixture = { id: 1511446106, full_name: 'dldudcks1779/arot-office', private: true }
+const fixture = { id: 1511446106, full_name: 'dldudcks1779/arot-office', private: false }
 
 async function run() {
   if (apply) {
@@ -26,6 +27,9 @@ async function run() {
       path.join(process.env.LOCALAPPDATA, 'Programs', 'arot-office').toLowerCase(),
     )
   }
+  // The public client must retire an old profile's credential file without using it.
+  fs.mkdirSync(updateDir)
+  fs.writeFileSync(retiredFile, 'test migration')
   const env = { ...process.env, GENOFFICE_USER_DATA: profile, GENOFFICE_NO_SPARE_VIEW: '1' }
   for (const key of ['ELECTRON_RUN_AS_NODE', 'GH_TOKEN', 'GITHUB_TOKEN']) delete env[key]
   const app = await electron.launch({
@@ -36,73 +40,27 @@ async function run() {
   })
   let exited = false
   try {
-    const page = await app.firstWindow({ timeout: 30000 })
-    page.setDefaultTimeout(15000)
-    await page.locator('.office-settings').click()
-    await page.locator('.set-nav').getByText('업데이트', { exact: true }).click()
-    const panel = page.getByTestId('arot-updates')
-    await panel.waitFor()
-    const current = () => page.evaluate(() => window.aiOffice.arotUpdate.get())
-    const state = await current()
-    assert.equal(state.currentVersion, version)
-    assert.equal(state.phase, 'disconnected')
-    assert.equal(state.mounted, false)
-    assert.equal(await panel.getByLabel('GitHub 토큰').getAttribute('type'), 'password')
-    console.log('PASS: update settings, version and trusted IPC', version)
-    if (!process.env.CI) {
-      fs.mkdirSync('arot-qa', { recursive: true })
-      await page.screenshot({ path: 'arot-qa/updates.png' })
-    }
-    const repo = fixture
+    // Intercept before opening settings. The first check is the production startup timer.
     await app.evaluate(
       ({ app }, { repo, version }) => {
         if (app.getVersion() !== version) throw Error('version')
+        const base = 'https://api.github.com/repos/' + repo.full_name
+        const test = (global.arotFeedTest = { latestChecks: 0, offline: false })
         global.fetch = async (url, options) => {
-          if (!options?.headers?.Authorization || options.redirect !== 'manual')
-            throw Error('invalid request')
-          const base = 'https://api.github.com/repos/' + repo.full_name
+          const headers = new Headers(options?.headers)
+          if (
+            headers.has('authorization') ||
+            headers.has('cookie') ||
+            options?.credentials !== 'omit' ||
+            options.redirect !== 'manual'
+          )
+            throw Error('Expected an anonymous request')
           if (url === base) return Response.json(repo)
-          if (url === base + '/releases/latest')
-            return Response.json({ tag_name: 'v' + version, draft: false, prerelease: false })
-          throw Error('Unexpected request')
-        }
-      },
-      { repo, version },
-    )
-    const input = panel.getByLabel('GitHub 토큰')
-    const submit = async (value) => {
-      await input.fill(value)
-      await panel.getByRole('button', { name: '연결하고 확인' }).click()
-    }
-    await submit('not-a-token')
-    await panel.getByRole('alert').waitFor()
-    assert.equal(await input.inputValue(), '')
-    assert.equal(fs.existsSync(tokenFile), false)
-    if (mac) return // avoid Keychain consent prompts on a hosted Mac
-    await submit(fake)
-    await panel.getByText('최신 버전입니다.', { exact: true }).waitFor()
-    assert.equal((await current()).configured, true)
-    assert(!JSON.stringify(await current()).includes(fake))
-    assert(!fs.readFileSync(tokenFile).includes(fake))
-    await panel.getByRole('button', { name: '지금 확인' }).click()
-    await panel.getByText('최신 버전입니다.', { exact: true }).waitFor()
-    console.log('PASS: token validation, OS encryption, recheck, current version')
-    if (apply) {
-      // Deliver the actual installer as the next synthetic release to the installed app.
-      const parts = version.split('.').map(Number)
-      parts[2]++
-      const next = parts.join('.')
-      const installer = process.env.AROT_SETUP
-      const sha = crypto.createHash('sha256').update(fs.readFileSync(installer)).digest('hex')
-      assert.equal(sha, process.env.AROT_SHA)
-      await app.evaluate(
-        (_, { repo, installer, next, sha }) => {
-          const fs = process.getBuiltinModule('fs')
-          const { Readable } = process.getBuiltinModule('stream')
-          const first = global.fetch
-          const base = 'https://api.github.com/repos/' + repo.full_name
-          global.fetch = async (url, options) => {
-            if (url === base + '/releases/latest')
+          if (url === base + '/releases/latest') {
+            test.latestChecks++
+            if (test.offline) return new Response(null, { status: 503 })
+            if (test.install) {
+              const { installer, next, sha } = test.install
               return Response.json({
                 tag_name: 'v' + next,
                 draft: false,
@@ -113,18 +71,91 @@ async function run() {
                     name: 'arot-office-Setup-' + next + '-x64.exe',
                     state: 'uploaded',
                     digest: 'sha256:' + sha,
-                    size: fs.statSync(installer).size,
+                    size: process.getBuiltinModule('fs').statSync(installer).size,
                   },
                 ],
               })
-            if (url === base + '/releases/assets/77')
-              return new Response(Readable.toWeb(fs.createReadStream(installer)))
-            return first(url, options)
+            }
+            return Response.json({ tag_name: 'v' + version, draft: false, prerelease: false })
           }
+          if (test.install && url === base + '/releases/assets/77') {
+            if (headers.get('accept') !== 'application/octet-stream') throw Error('Wrong accept')
+            const fs = process.getBuiltinModule('fs')
+            const { Readable } = process.getBuiltinModule('stream')
+            return new Response(Readable.toWeb(fs.createReadStream(test.install.installer)))
+          }
+          throw Error('Unexpected request')
+        }
+      },
+      { repo: fixture, version },
+    )
+    const page = await app.firstWindow({ timeout: 30000 })
+    page.setDefaultTimeout(15000)
+    await page.locator('.office-settings').click()
+    await page.locator('.set-nav').getByText('업데이트', { exact: true }).click()
+    const panel = page.getByTestId('arot-updates')
+    await panel.waitFor()
+    const current = () => page.evaluate(() => window.aiOffice.arotUpdate.get())
+    const state = await current()
+    assert.equal(state.currentVersion, version)
+    const toggle = panel.getByRole('switch', { name: '자동 업데이트' })
+    const check = panel.getByRole('button', { name: '지금 확인' })
+    const latest = panel.getByText('최신 버전입니다.', { exact: true })
+    assert.equal(state.enabled, true)
+    assert.equal(state.mounted, false)
+    assert.equal(await toggle.isChecked(), true)
+    assert.equal(await panel.locator('input, form').count(), 0)
+    assert.doesNotMatch(await panel.innerText(), /로그인|토큰|저장소 연결/)
+    assert.equal(fs.existsSync(retiredFile), false)
+    await latest.waitFor({ timeout: 30000 })
+    assert.equal(await app.evaluate(() => global.arotFeedTest.latestChecks), 1)
+    console.log('PASS: anonymous automatic startup check, profile migration, version', version)
+    if (!process.env.CI) {
+      fs.mkdirSync('arot-qa', { recursive: true })
+      await page.screenshot({ path: 'arot-qa/updates.png' })
+    }
+    await toggle.click()
+    await panel.locator('[role=switch][aria-checked=false]').waitFor()
+    assert.equal((await current()).phase, 'disabled')
+    assert.equal(fs.existsSync(disabledFile), true)
+    await check.click()
+    await latest.waitFor()
+    assert.equal((await current()).enabled, false)
+    assert.equal(fs.existsSync(disabledFile), true)
+    assert.equal(await app.evaluate(() => global.arotFeedTest.latestChecks), 2)
+    console.log('PASS: manual check while automatic checks are disabled')
+    await app.evaluate(() => {
+      global.arotFeedTest.offline = true
+    })
+    await toggle.click()
+    await panel.locator('[role=status].update-error').waitFor()
+    assert.equal(await toggle.isChecked(), true)
+    assert.equal((await current()).phase, 'error')
+    assert.equal(fs.existsSync(disabledFile), false)
+    await app.evaluate(() => {
+      global.arotFeedTest.offline = false
+    })
+    await check.click()
+    await latest.waitFor()
+    assert.equal((await current()).enabled, true)
+    assert.equal(await app.evaluate(() => global.arotFeedTest.latestChecks), 4)
+    assert.equal(fs.existsSync(retiredFile), false)
+    console.log('PASS: re-enable triggers a check, reports network errors and retries')
+    if (apply) {
+      // Deliver the actual installer as the next synthetic release to the installed app.
+      const parts = version.split('.').map(Number)
+      parts[2]++
+      const next = parts.join('.')
+      const installer = process.env.AROT_SETUP
+      const sha = crypto.createHash('sha256').update(fs.readFileSync(installer)).digest('hex')
+      assert.equal(sha, process.env.AROT_SHA)
+      await app.evaluate(
+        (_, install) => {
+          global.arotFeedTest.install = install
         },
-        { repo, installer, next, sha },
+        { installer, next, sha },
       )
-      await panel.getByRole('button', { name: '지금 확인' }).click()
+      await check.click()
       await panel.getByRole('button', { name: '다시 시작 및 설치' }).waitFor({ timeout: 90000 })
       assert.equal((await current()).availableVersion, next)
       const marker = path.join(path.dirname(exe), 'arot-old-install.marker')
@@ -141,12 +172,6 @@ async function run() {
       console.log('PASS: installer launched on quit')
       return
     }
-    await panel.getByRole('button', { name: '연결 해제', exact: true }).click()
-    await panel.getByRole('button', { name: '토큰 삭제 및 연결 해제' }).click()
-    await input.waitFor()
-    assert.equal(fs.existsSync(tokenFile), false)
-    assert.equal((await current()).configured, false)
-    console.log('PASS: disconnect deletes the credential')
   } finally {
     if (!exited) await app.evaluate(({ app }) => app.exit(0)).catch(() => {})
     if (!apply) {

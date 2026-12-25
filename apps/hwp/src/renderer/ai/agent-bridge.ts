@@ -1,3 +1,4 @@
+// Modified for arot-office from IeumOffice / GenOffice (Apache-2.0).
 import type { RhwpEditor } from '@rhwp/editor'
 import { AGENT_PLUGIN_ID } from '../../../studio-plugin/agent-plugin.mjs'
 import type { AgentPluginSurface } from '../../../studio-plugin/agent-plugin.mjs'

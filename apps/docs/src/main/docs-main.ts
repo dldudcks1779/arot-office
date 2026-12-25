@@ -1,3 +1,4 @@
+// Modified for arot-office from IeumOffice / GenOffice (Apache-2.0).
 import { createHash, randomUUID } from 'node:crypto'
 import { handOffBytes } from './byte-handoff'
 import { altChunkDocument } from './altchunk-document'
@@ -1038,7 +1039,7 @@ const tMain = createI18n({
   },
   ko: {
     dlgOpenDoc: '문서 열기',
-    filterWord: 'Word 문서',
+    filterWord: '워드 문서',
     filterOdt: 'OpenDocument 텍스트',
     dlgSaveAs: '다른 이름으로 저장',
     closeUnsavedMsg: '이 문서에 저장하지 않은 변경 사항이 있습니다.',
@@ -1054,7 +1055,7 @@ const tMain = createI18n({
     dlgInsertImage: '그림 삽입',
     filterImages: '그림',
     dlgMergeDataSource: '받는 사람 목록 선택',
-    filterMergeDataSource: 'Excel 또는 CSV',
+    filterMergeDataSource: 'XLSX 또는 CSV',
     dlgAddAttachment: '첨부 파일 추가',
     filterSupported: '지원되는 파일',
     filterAll: '모든 파일',

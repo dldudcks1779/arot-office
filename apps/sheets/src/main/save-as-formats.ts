@@ -1,3 +1,4 @@
+// Modified for arot-office from IeumOffice / GenOffice (Apache-2.0).
 /// Save As format list: the workbook's own format first, then every format the
 /// open workbook can be copied to (CSV, ODS of the whole workbook, and PDF of
 /// the active sheet). A pick of a copy format writes nothing here — the save

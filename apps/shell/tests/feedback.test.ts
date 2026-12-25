@@ -1,7 +1,8 @@
+// Modified for arot-office from IeumOffice / GenOffice (Apache-2.0).
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { LANGS } from '@genoffice/i18n'
+import { LANGS, PRODUCT_REPO_SLUG } from '@genoffice/i18n'
 import {
   FEEDBACK_STRINGS,
   FEEDBACK_SURVEY_URL,
@@ -12,9 +13,8 @@ import {
 
 /**
  * Fixed by reading the source (index.ts needs a running Electron): the
- * feedback entry is in whatever Help menu is installed, the survey is the only
- * thing the app opens, and the diagnostics carry version, OS and language and
- * nothing about the user's documents.
+ * feedback entry is in whatever Help menu is installed. The app opens
+ * this project's issue tracker without sending or copying diagnostics.
  */
 
 const src = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8')
@@ -69,14 +69,10 @@ describe('the diagnostics block', () => {
   })
 })
 
-describe('the survey address', () => {
-  it('is the published Google Form, not a repository or a local path', () => {
-    expect(FEEDBACK_SURVEY_URL).toMatch(
-      /^https:\/\/(docs\.google\.com\/forms\/d\/e\/|forms\.gle\/)/,
-    )
-    expect(FEEDBACK_SURVEY_URL).not.toMatch(/REPLACE|example\.com/)
-    expect(FEEDBACK_SURVEY_URL).not.toMatch(/github\.com/)
-    expect(FEEDBACK_SURVEY_URL).not.toMatch(/[\\/](Users|home)[\\/]/)
+describe('the feedback address', () => {
+  it('uses the issue tracker for this distribution without any query parameters', () => {
+    expect(PRODUCT_REPO_SLUG).toBe('dldudcks1779/arot-office')
+    expect(FEEDBACK_SURVEY_URL).toBe(`https://github.com/${PRODUCT_REPO_SLUG}/issues`)
   })
 })
 
@@ -88,17 +84,19 @@ describe('the shell wiring', () => {
     expect(index).toMatch(/click: \(\) => void openFeedbackSurvey\(\)/)
   })
 
-  it('copies the details and opens only the survey', () => {
-    expect(index).toMatch(/clipboard\.writeText\(detail\)/)
-    expect(index).toMatch(/shell\.openExternal\(FEEDBACK_SURVEY_URL\)/)
-    expect(index).toMatch(/HOME_CHANNELS\.openFeedbackSurvey/)
+  it('opens the issue tracker without copying or including diagnostics', () => {
+    const handler = index.match(/async function openFeedbackSurvey\(\)[^{]*\{([\s\S]*?)\n\}/)?.[1]
+    expect(handler).toContain('shell.openExternal(FEEDBACK_SURVEY_URL)')
+    expect(handler).not.toMatch(/clipboard|feedbackDetails|showMessageBox/)
+    for (const channel of ['openFeedbackSurvey', 'openRightsContact']) {
+      expect(index).toContain(
+        `ipcMain.handle(HOME_CHANNELS.${channel}, () => {\n    void openFeedbackSurvey()`,
+      )
+    }
   })
 
-  it('exposes the entry through preload for Settings → About', () => {
+  it('retains the IPC bridge for the feedback command', () => {
     expect(src('../src/preload/index.ts')).toMatch(/openFeedbackSurvey\(\)/)
     expect(src('../src/shared/home-api.ts')).toMatch(/openFeedbackSurvey/)
-    expect(src('../src/renderer/src/SettingsModal.tsx')).toMatch(
-      /window\.aiOffice\.openFeedbackSurvey/,
-    )
   })
 })

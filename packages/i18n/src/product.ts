@@ -1,3 +1,4 @@
+// Modified for arot-office from IeumOffice / GenOffice (Apache-2.0).
 /**
  * Product identity: the ONE place the user-visible product name, the names
  * derived from it, and the public repository are defined.
@@ -51,11 +52,11 @@ export const PRODUCT_REPO_NAME = 'arot-office'
 /** `owner/repo`; the URLs built from it live in @genoffice/electron-utils (github-menu.ts) */
 export const PRODUCT_REPO_SLUG = `${PRODUCT_REPO_OWNER}/${PRODUCT_REPO_NAME}`
 
-/** The product's website: downloads, release notes and the step-by-step help pages. */
-export const PRODUCT_WEBSITE = 'https://ieumoffice.com'
+export const PRODUCT_WEBSITE = `https://github.com/${PRODUCT_REPO_SLUG}`
+export const PRODUCT_CONTACT_URL = `${PRODUCT_WEBSITE}/issues`
 
-/** Where rights holders and users reach the maintainer about trademarks, copyright and licensing. */
-export const PRODUCT_CONTACT_EMAIL = 'pblsketch@gmail.com'
+/** Retained for legacy consumers. This distribution has no public support mailbox. */
+export const PRODUCT_CONTACT_EMAIL = ''
 
 const NAME_TOKEN = new RegExp(`\\{\\{${UPSTREAM_PRODUCT_NAME}\\}\\}|${UPSTREAM_PRODUCT_NAME}`, 'g')
 

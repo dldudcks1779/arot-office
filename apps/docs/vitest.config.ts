@@ -1,3 +1,4 @@
+// Modified for arot-office from IeumOffice / GenOffice (Apache-2.0).
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitest/config'
 

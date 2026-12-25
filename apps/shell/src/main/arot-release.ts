@@ -22,11 +22,14 @@ export interface ArotRelease {
 }
 
 export type ArotReleaseErrorCode =
-  'auth' | 'network' | 'unsupported' | 'release' | 'integrity' | 'storage' | 'cancelled'
+  'rateLimit' | 'network' | 'unsupported' | 'release' | 'integrity' | 'storage' | 'cancelled'
 
 // Never propagate a fetch error, response text or signed download URL to IPC or logs.
 export class ArotReleaseError extends Error {
-  constructor(readonly code: ArotReleaseErrorCode) {
+  constructor(
+    readonly code: ArotReleaseErrorCode,
+    readonly retryAt?: number,
+  ) {
     super(code)
   }
 }
@@ -101,18 +104,12 @@ function selectRelease(data: Record<string, unknown>, current: string): ArotRele
   return Object.freeze(release)
 }
 
-function github(
-  token: string,
-  path: string,
-  signal: AbortSignal,
-  binary = false,
-): Promise<Response> {
-  if (!token || /[^\x21-\x7e]/.test(token)) throw new ArotReleaseError('auth')
+function github(path: string, signal: AbortSignal, binary = false): Promise<Response> {
   return fetch(API + path, {
     signal,
     redirect: 'manual',
+    credentials: 'omit',
     headers: {
-      Authorization: 'Bearer ' + token,
       'User-Agent': 'arot-office-updater',
       'X-GitHub-Api-Version': '2022-11-28',
       Accept: binary ? 'application/octet-stream' : 'application/vnd.github+json',
@@ -123,12 +120,16 @@ function github(
 function requireSuccess(response: Response, api: boolean): void {
   if (response.status === 200 && response.body) return
   void response.body?.cancel().catch(() => {})
-  if (
-    api &&
-    [401, 403, 404].includes(response.status) &&
-    response.headers.get('x-ratelimit-remaining') !== '0'
-  )
-    throw new ArotReleaseError('auth')
+  if (api && (response.status === 429 || response.status === 403)) {
+    // A public IP can be shared by several devices. Honor GitHub's cooldown
+    // without asking the user for an account or retrying in a tight loop.
+    const now = Date.now()
+    const retry = Number(response.headers.get('retry-after')) * 1000
+    const reset = Number(response.headers.get('x-ratelimit-reset')) * 1000
+    const until = retry > 0 ? now + retry : reset > now ? reset : now + 60_000
+    throw new ArotReleaseError('rateLimit', Math.min(until, now + 6 * 60 * 60_000))
+  }
+  if (api && [401, 404].includes(response.status)) throw new ArotReleaseError('release')
   throw new ArotReleaseError('network')
 }
 
@@ -148,12 +149,8 @@ async function* chunks(response: Response, limit: number): AsyncGenerator<Uint8A
   }
 }
 
-async function metadata(
-  token: string,
-  path: string,
-  signal: AbortSignal,
-): Promise<Record<string, unknown>> {
-  const response = await github(token, path, signal)
+async function metadata(path: string, signal: AbortSignal): Promise<Record<string, unknown>> {
+  const response = await github(path, signal)
   requireSuccess(response, true)
   const bytes: Uint8Array[] = []
   for await (const chunk of chunks(response, MAX_METADATA_BYTES)) bytes.push(chunk)
@@ -168,7 +165,6 @@ async function metadata(
 
 /** Only GitHub's designated Latest release, strictly newer stable vX.Y.Z tags. */
 export async function findArotRelease(
-  token: string,
   currentVersion: string,
   signal?: AbortSignal,
 ): Promise<ArotRelease | null> {
@@ -176,10 +172,10 @@ export async function findArotRelease(
   const request = signal ? AbortSignal.any([signal, deadline]) : deadline
   try {
     request.throwIfAborted()
-    const repo = await metadata(token, '', request)
-    if (repo.id !== REPOSITORY_ID || repo.private !== true || repo.full_name !== REPOSITORY)
+    const repo = await metadata('', request)
+    if (repo.id !== REPOSITORY_ID || repo.private !== false || repo.full_name !== REPOSITORY)
       throw new ArotReleaseError('release')
-    const latest = await metadata(token, '/releases/latest', request)
+    const latest = await metadata('/releases/latest', request)
     request.throwIfAborted()
     return selectRelease(latest, currentVersion)
   } catch (error) {
@@ -187,8 +183,8 @@ export async function findArotRelease(
   }
 }
 
-async function installer(token: string, assetId: number, signal: AbortSignal): Promise<Response> {
-  const response = await github(token, '/releases/assets/' + assetId, signal, true)
+async function installer(assetId: number, signal: AbortSignal): Promise<Response> {
+  const response = await github('/releases/assets/' + assetId, signal, true)
   if (response.status !== 302) {
     requireSuccess(response, true)
     return response
@@ -218,7 +214,6 @@ function storageFailure(): never {
 
 /** Publish the complete file without ever overwriting a pre-existing installer. */
 export async function downloadArotRelease(
-  token: string,
   release: ArotRelease,
   directory: string,
   onProgress?: (percent: number) => void,
@@ -238,7 +233,7 @@ export async function downloadArotRelease(
   ])
   try {
     try {
-      const response = await installer(token, release.assetId, request)
+      const response = await installer(release.assetId, request)
       const hash = createHash('sha256')
       let received = 0
       let last = -1

@@ -1,3 +1,4 @@
+// Modified for arot-office from IeumOffice / GenOffice (Apache-2.0).
 import { describe, expect, it, vi } from 'vitest'
 import { LANGS } from '@genoffice/i18n'
 import {

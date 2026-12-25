@@ -1,3 +1,4 @@
+// Modified for arot-office from IeumOffice / GenOffice (Apache-2.0).
 /**
  * PowerPoint crash recovery on the shared store (spec 1, 2, 5.4, 7, 10):
  * copies keep the legacy `slides-autosave` folder and sha1 naming, untitled

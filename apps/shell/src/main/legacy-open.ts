@@ -1,3 +1,4 @@
+// Modified for arot-office from IeumOffice / GenOffice (Apache-2.0).
 import { availableOfficePath } from '@genoffice/electron-utils/office-save'
 import { open } from 'node:fs/promises'
 import { basename, dirname, extname, join } from 'node:path'

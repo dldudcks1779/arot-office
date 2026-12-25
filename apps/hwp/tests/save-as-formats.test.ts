@@ -1,3 +1,4 @@
+// Modified for arot-office from IeumOffice / GenOffice (Apache-2.0).
 // @vitest-environment node
 /**
  * Arot Office saves HWPX and offers PDF copies.

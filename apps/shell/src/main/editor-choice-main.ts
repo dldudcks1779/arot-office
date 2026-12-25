@@ -1,3 +1,4 @@
+// Modified for arot-office from IeumOffice / GenOffice (Apache-2.0).
 import { ipcMain, webContents, type IpcMainInvokeEvent } from 'electron'
 import {
   onAiJobsChanged,

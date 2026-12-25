@@ -1,3 +1,4 @@
+// Modified for arot-office from IeumOffice / GenOffice (Apache-2.0).
 /**
  * Save As lists every format the document converts to: Word and ODT save the
  * document, PDF/HTML/Markdown/page images write a copy through the regular

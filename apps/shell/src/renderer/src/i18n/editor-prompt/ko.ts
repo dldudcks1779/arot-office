@@ -1,9 +1,10 @@
+// Modified for arot-office from IeumOffice / GenOffice (Apache-2.0).
 import type { zh } from './zh'
 
 export const ko = {
-  item_docs: '워드 편집기',
-  item_sheets: '엑셀 편집기',
-  item_slides: '파워포인트 편집기',
+  item_docs: '워드 문서 편집기',
+  item_sheets: '스프레드시트 편집기',
+  item_slides: '프레젠테이션 편집기',
   item_pdf: 'PDF 편집기',
   item_pdfTools: 'PDF 도구',
   item_markdown: '마크다운·텍스트 편집기',
@@ -11,7 +12,7 @@ export const ko = {
   item_mindmap: '마인드맵 편집기',
   item_diagram: '다이어그램 편집기',
   item_whiteboard: '화이트보드 편집기',
-  item_hwp: '한글 편집기',
+  item_hwp: '한글 문서 편집기',
   item_epub: '전자책(EPUB) 편집기',
   item_image: '이미지 편집기',
   item_voice: '녹음 노트',

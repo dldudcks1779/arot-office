@@ -14,7 +14,7 @@ permissions:
   contents: read
 jobs:
   exercise:
-    if: github.event.repository.private && github.repository == 'dldudcks1779/arot-office'
+    if: github.repository == 'dldudcks1779/arot-office' && github.ref == 'refs/heads/main' && !github.event.repository.private
     runs-on: windows-2025
     timeout-minutes: 12
     env:
@@ -29,24 +29,21 @@ jobs:
           package-manager-cache: false
       - name: Verify the release installer
         env:
-          GH_TOKEN: ${{ github.token }}
           ASSET: ${{ inputs.asset }}
         run: |
           if ($env:ASSET -notmatch '^[0-9]+$' -or $env:AROT_SHA -cnotmatch '^[a-f0-9]{64}$') { throw 'Invalid inputs' }
           $version = (Get-Content -Raw apps/shell/package.json | ConvertFrom-Json).version
           $name = "arot-office-Setup-$version-x64.exe"
-          $api = "repos/$env:GITHUB_REPOSITORY/releases/assets/$env:ASSET"
-          $asset = gh api $api | ConvertFrom-Json
+          $api = "https://api.github.com/repos/$env:GITHUB_REPOSITORY/releases/assets/$env:ASSET"
+          $asset = Invoke-RestMethod -Uri $api
           if (!$asset -or $asset.name -cne $name -or $asset.digest -cne "sha256:$env:AROT_SHA") { throw 'Unexpected asset' }
           $setup = Join-Path $env:RUNNER_TEMP $name
-          gh api $api -H 'Accept: application/octet-stream' > $setup
+          Invoke-WebRequest -Uri $api -Headers @{Accept='application/octet-stream'} -OutFile $setup
           if ((Get-FileHash -LiteralPath $setup).Hash -ne $env:AROT_SHA) { throw 'Checksum failed' }
           "AROT_SETUP=$setup" >> $env:GITHUB_ENV
       - name: Install test dependencies
         run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Exercise read-only access to the private latest release
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Exercise anonymous access to the latest release
         run: node tools/arot-update-feed.cjs
       - name: Install for the ephemeral runner user
         run: |

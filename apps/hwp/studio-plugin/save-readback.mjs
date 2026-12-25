@@ -1,3 +1,4 @@
+// Modified for arot-office from IeumOffice / GenOffice (Apache-2.0).
 /**
  * Arot Office checks the exact HWPX export before offering it for writing.
  * A malformed document cannot be saved. A lossy but readable one can be

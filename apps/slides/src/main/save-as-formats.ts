@@ -1,3 +1,4 @@
+// Modified for arot-office from IeumOffice / GenOffice (Apache-2.0).
 /**
  * Save As format list: the deck's own format first, then every format the
  * open deck can be copied to (PDF, one PNG per slide). A copy pick writes
@@ -17,7 +18,7 @@ export function slidesSaveAsFilters(
   label: (key: 'filterPngSlides') => string,
 ): { name: string; extensions: string[] }[] {
   return [
-    { name: 'PowerPoint', extensions: ['pptx'] },
+    { name: '프레젠테이션', extensions: ['pptx'] },
     { name: 'PDF', extensions: ['pdf'] },
     { name: label('filterPngSlides'), extensions: ['png'] },
   ]

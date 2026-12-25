@@ -1,3 +1,4 @@
+// Modified for arot-office from IeumOffice / GenOffice (Apache-2.0).
 // @vitest-environment node
 /**
  * Arot Office imports HWP, always writes HWPX and preserves previous conversions.

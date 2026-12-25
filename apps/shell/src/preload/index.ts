@@ -1,3 +1,4 @@
+// Modified for arot-office from IeumOffice / GenOffice (Apache-2.0).
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { IpcRendererEvent } from 'electron'
 import {
@@ -213,9 +214,7 @@ const homeApi: HomeApi = {
       ipcRenderer.on(AROT_UPDATE.changed, listener)
       return () => ipcRenderer.removeListener(AROT_UPDATE.changed, listener)
     },
-    openTokenPage: () => ipcRenderer.invoke(AROT_UPDATE.openTokenPage),
-    configure: (token) => ipcRenderer.invoke(AROT_UPDATE.configure, token),
-    disconnect: () => ipcRenderer.invoke(AROT_UPDATE.disconnect),
+    setEnabled: (enabled) => ipcRenderer.invoke(AROT_UPDATE.setEnabled, enabled),
     check: () => ipcRenderer.invoke(AROT_UPDATE.check),
     restart: () => ipcRenderer.invoke(AROT_UPDATE.restart),
   },

@@ -1,3 +1,4 @@
+// Modified for arot-office from IeumOffice / GenOffice (Apache-2.0).
 /**
  * Arot Office writes HWPX only. PDF is a separate export.
  */

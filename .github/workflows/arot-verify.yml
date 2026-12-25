@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       run:
-        description: Build run for the private DMG pair
+        description: Build run for the DMG pair
         required: true
         type: string
       smoke:
@@ -16,7 +16,7 @@ permissions:
   actions: read
 jobs:
   exercise:
-    if: github.event.repository.private
+    if: github.repository == 'dldudcks1779/arot-office' && github.ref == 'refs/heads/main'
     strategy:
       fail-fast: false
       matrix:
@@ -31,7 +31,7 @@ jobs:
         with:
           node-version: 22
           package-manager-cache: false
-      - name: Get disk image from the private build
+      - name: Get disk image from the verified build
         env:
           GH_TOKEN: ${{ github.token }}
           BUILD: ${{ inputs.run }}
@@ -85,10 +85,8 @@ jobs:
         run: node tools/arot-mac-install-test.cjs "$AROT_IMAGE" "$AROT_EXE"
       - name: Check update settings in the installed app
         run: node tools/arot-update-ui.cjs "$AROT_EXE"
-      - name: Verify private release access with a read-only token
-        if: inputs.smoke == 'none'
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Verify anonymous public release access
+        if: inputs.smoke == 'none' && !github.event.repository.private
         run: node tools/arot-update-feed.cjs
       - name: Exercise document creation, editing, export and reopen
         if: inputs.smoke == 'none'

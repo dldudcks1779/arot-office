@@ -13,22 +13,22 @@ const Preferences = lazy(() =>
   import('./SettingsModal').then((m) => ({ default: m.SettingsModal })),
 )
 const editors = [
-  { id: 'hwp', label: '한글', icon: hwp, ext: 'hwpx', create: () => window.aiOffice.newHwp() },
+  { id: 'hwp', label: '한글 문서', icon: hwp, ext: 'hwpx', create: () => window.aiOffice.newHwp() },
   {
     id: 'sheets',
-    label: 'Excel',
+    label: '스프레드시트',
     icon: sheet,
     ext: 'xlsx',
     create: () => window.aiOffice.newSheet(),
   },
   {
     id: 'slides',
-    label: 'PowerPoint',
+    label: '프레젠테이션',
     icon: slide,
     ext: 'pptx',
     create: () => window.aiOffice.newSlide(),
   },
-  { id: 'docs', label: 'Word', icon: doc, ext: 'docx', create: () => window.aiOffice.newDoc() },
+  { id: 'docs', label: '워드 문서', icon: doc, ext: 'docx', create: () => window.aiOffice.newDoc() },
 ] as const
 
 function fileType(ext: string) {

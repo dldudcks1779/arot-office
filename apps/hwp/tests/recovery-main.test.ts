@@ -1,3 +1,4 @@
+// Modified for arot-office from IeumOffice / GenOffice (Apache-2.0).
 // @vitest-environment node
 /**
  * Crash-recovery copies of HWP documents in the main process (main/recovery.ts):

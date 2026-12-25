@@ -1,3 +1,4 @@
+// Modified for arot-office from IeumOffice / GenOffice (Apache-2.0).
 import { createHash, randomUUID } from 'node:crypto'
 import {
   createReadStream,
@@ -762,8 +763,8 @@ const tMain = createI18n({
   },
   ko: {
     filterSpreadsheets: '스프레드시트',
-    filterXlsx: 'Excel 통합 문서',
-    filterXlsm: 'Excel 매크로 사용 통합 문서',
+    filterXlsx: '스프레드시트',
+    filterXlsm: '매크로 포함 통합 문서',
     dlgAddAttachment: '첨부 파일 추가',
     filterSupported: '지원되는 파일',
     filterAll: '모든 파일',

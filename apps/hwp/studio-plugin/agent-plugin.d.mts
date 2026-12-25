@@ -1,3 +1,4 @@
+// Modified for arot-office from IeumOffice / GenOffice (Apache-2.0).
 export declare const AGENT_PLUGIN_ID: 'ieum-agent'
 
 import type { DocumentProfile } from '@genoffice/doc-rules'

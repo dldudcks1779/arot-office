@@ -1,3 +1,4 @@
+// Modified for arot-office from IeumOffice / GenOffice (Apache-2.0).
 import React from 'react'
 import { createRoot } from 'react-dom/client'
 import { htmlDir, htmlLang, productName } from '@genoffice/i18n'

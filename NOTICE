@@ -585,3 +585,15 @@ The Apache License 2.0 grants no rights to the names or logos "IeumOffice",
 Contact
 
 Trademark and copyright reports and licensing questions: pblsketch@gmail.com
+
+
+arot-office (independent distribution)
+Modified for arot-office from IeumOffice / GenOffice under Apache-2.0.
+The original notices and upstream contact above are retained for attribution.
+Changes include the desktop shell, four editors' file handling, backup and
+recovery, installers, update mechanism, workflows, help and branding.
+Support for this distribution: https://github.com/dldudcks1779/arot-office
+This distribution is independent of the upstream developers, Hancom and
+Microsoft. Product names belong to their respective owners.
+
+본 제품은 한컴의 HWP 문서 파일(.hwp) 공개 문서를 참고하여 개발하였습니다.

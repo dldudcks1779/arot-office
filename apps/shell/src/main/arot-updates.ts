@@ -1,6 +1,6 @@
-import { app, ipcMain, safeStorage, shell, type BrowserWindow } from 'electron'
+import { app, ipcMain, type BrowserWindow } from 'electron'
 import { spawn } from 'node:child_process'
-import { createHash, randomUUID } from 'node:crypto'
+import { createHash } from 'node:crypto'
 import {
   closeSync,
   existsSync,
@@ -9,10 +9,8 @@ import {
   mkdirSync,
   mkdtempSync,
   openSync,
-  readFileSync,
   readSync,
   readdirSync,
-  renameSync,
   rmSync,
   writeFileSync,
 } from 'node:fs'
@@ -42,7 +40,7 @@ import {
 import { requestUpdateRestart, updateRestartHeld, updateRestartRequested } from './update-restart'
 
 const messages: Record<ArotReleaseErrorCode, string> = {
-  auth: '토큰의 만료일과 arot-office 저장소의 Contents 읽기 권한을 확인해 주세요.',
+  rateLimit: 'GitHub의 요청 한도에 도달했습니다. 잠시 후 다시 확인해 주세요.',
   network: 'GitHub에 연결하지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.',
   release: '이 기기에 맞는 정식 릴리스와 설치 파일을 확인할 수 없습니다.',
   integrity: '설치 파일이 GitHub에 등록된 파일과 일치하지 않아 설치를 중단했습니다.',
@@ -50,15 +48,6 @@ const messages: Record<ArotReleaseErrorCode, string> = {
   unsupported: '설치된 Windows 또는 Mac용 arot-office에서 업데이트할 수 있습니다.',
   cancelled: '업데이트 확인을 취소했습니다.',
 }
-const tokenPattern = /^github_pat_[A-Za-z0-9_]{20,240}$/
-const tokenUrl =
-  'https://github.com/settings/personal-access-tokens/new?' +
-  new URLSearchParams({
-    name: 'arot-office ' + (process.platform === 'win32' ? 'Windows' : 'Mac') + ' updates',
-    target_name: 'dldudcks1779',
-    contents: 'read',
-    expires_in: '90',
-  }).toString()
 
 function remove(path: string): void {
   try {
@@ -66,26 +55,6 @@ function remove(path: string): void {
   } catch {
     /* retry at next launch */
   }
-}
-
-function storeToken(path: string, token: string): void {
-  if (!safeStorage.isEncryptionAvailable()) throw Error()
-  const temp = path + '.' + randomUUID()
-  try {
-    writeFileSync(temp, safeStorage.encryptString(token), { flag: 'wx', mode: 0o600 })
-    renameSync(temp, path)
-  } finally {
-    rmSync(temp, { force: true })
-  }
-}
-
-function readToken(path: string): string {
-  if (!safeStorage.isEncryptionAvailable()) throw Error()
-  const stat = lstatSync(path)
-  if (!stat.isFile() || stat.size > 8192) throw Error()
-  const token = safeStorage.decryptString(readFileSync(path))
-  if (!tokenPattern.test(token)) throw Error()
-  return token
 }
 
 // will-quit cannot wait for async work. Recheck the installer in bounded chunks in
@@ -126,16 +95,23 @@ type Prepared = { release: ArotRelease; directory: string; file: string; mac?: S
 export function installArotUpdates(home: () => BrowserWindow | null) {
   const currentVersion = app.getVersion()
   const root = join(app.getPath('userData'), 'arot-updates')
-  const credential = join(root, 'access.bin')
+  const disabled = join(root, 'disabled')
+  // Retire the previous private updater's own file without opening it.
+  try {
+    rmSync(join(root, 'access.bin'), { force: true })
+  } catch {
+    /* Retry when the profile is writable on a later launch. */
+  }
   const mounted =
     process.platform === 'darwin' &&
     (process.execPath.startsWith('/Volumes/') || process.execPath.includes('/AppTranslocation/'))
-  let configured = existsSync(credential)
+  let enabled = !existsSync(disabled)
+  let retryAt = 0
   let state: ArotUpdateState = {
     currentVersion,
-    configured,
+    enabled,
     mounted,
-    phase: configured ? 'idle' : 'disconnected',
+    phase: enabled ? 'idle' : 'disabled',
   }
   let running: AbortController | undefined
   const staging = new Set<Promise<StagedMacUpdate>>()
@@ -165,7 +141,7 @@ export function installArotUpdates(home: () => BrowserWindow | null) {
     }
   }
   function publish(phase: ArotUpdateState['phase'], extra: Partial<ArotUpdateState> = {}) {
-    state = { currentVersion, mounted, configured, phase, ...extra }
+    state = { currentVersion, mounted, enabled, phase, ...extra }
     trustedWindow()?.send(AROT_UPDATE.changed, state)
   }
   const error = (message: string) => publish('error', { error: message })
@@ -175,44 +151,43 @@ export function installArotUpdates(home: () => BrowserWindow | null) {
     remove(prepared.directory)
     prepared = undefined
   }
-  function disconnect() {
-    running?.abort()
-    running = undefined
-    clearPrepared()
+  function setEnabled(value: unknown) {
+    if (typeof value !== 'boolean') throw Error('Expected a boolean')
+    if (quitting || enabled === value) return
     try {
-      rmSync(credential, { force: true })
-      clearInstallAttempt(root)
-      configured = false
-      publish('disconnected')
+      mkdirSync(root, { recursive: true, mode: 0o700 })
+      if (value) rmSync(disabled, { force: true })
+      else writeFileSync(disabled, '', { flag: 'wx', mode: 0o600 })
     } catch {
-      error('토큰을 삭제하지 못했습니다. GitHub에서 토큰을 취소해 주세요.')
+      return error('자동 업데이트 설정을 저장할 수 없습니다. 폴더의 쓰기 권한을 확인해 주세요.')
     }
+    enabled = value
+    if (!enabled) {
+      running?.abort()
+      running = undefined
+      clearPrepared()
+      return publish('disabled')
+    }
+    if (running || prepared) return publish(state.phase, { ...state, enabled })
+    void check(true)
   }
 
-  async function check(candidate?: string, automatic = false) {
-    if (quitting || running || (candidate === undefined && !configured)) return
+  async function check(automatic = false) {
+    if (quitting || running || (automatic && !enabled)) return
+    if (Date.now() < retryAt) return prepared ? undefined : error(messages.rateLimit)
     if (!app.isPackaged || !['darwin', 'win32'].includes(process.platform))
       return error(messages.unsupported)
     if (mounted) return error('앱을 응용 프로그램 폴더에 복사한 뒤 다시 실행해 주세요.')
-    if (candidate !== undefined && !tokenPattern.test(candidate))
-      return error('GitHub에서 만든 Fine-grained 토큰을 입력해 주세요.')
     const task = new AbortController()
     const { signal } = task
     running = task
     let directory: string | undefined
     let mac: StagedMacUpdate | undefined
-    let fallback =
-      '기기에서 토큰을 보호할 수 없습니다. 운영체제의 키 저장소 접근 권한을 확인해 주세요.'
+    let fallback = messages.network
     try {
       if (!prepared) publish('checking')
-      const token = candidate ?? readToken(credential)
-      const release = await findArotRelease(token, currentVersion, signal)
+      const release = await findArotRelease(currentVersion, signal)
       if (signal.aborted) return
-      mkdirSync(root, { recursive: true, mode: 0o700 })
-      if (candidate !== undefined) {
-        storeToken(credential, token)
-        configured = true
-      }
       if (!release) {
         clearPrepared()
         return publish('current')
@@ -230,10 +205,10 @@ export function installArotUpdates(home: () => BrowserWindow | null) {
         )
       }
       fallback = messages.storage
+      mkdirSync(root, { recursive: true, mode: 0o700 })
       directory = mkdtempSync(join(root, 'fetch-'))
       publish('downloading', { availableVersion, percent: 0 })
       const file = await downloadArotRelease(
-        token,
         release,
         directory,
         (percent) => {
@@ -266,8 +241,10 @@ export function installArotUpdates(home: () => BrowserWindow | null) {
       publish('ready', { availableVersion })
     } catch (cause) {
       if (signal.aborted) return
-      if (prepared && automatic && cause instanceof ArotReleaseError && cause.code === 'network')
-        return
+      if (cause instanceof ArotReleaseError) {
+        if (cause.code === 'rateLimit') retryAt = cause.retryAt ?? Date.now() + 60_000
+        if (prepared && (cause.code === 'network' || cause.code === 'rateLimit')) return
+      }
       clearPrepared()
       error(cause instanceof ArotReleaseError ? messages[cause.code] : fallback)
     } finally {
@@ -285,16 +262,11 @@ export function installArotUpdates(home: () => BrowserWindow | null) {
 
   const commands: Record<string, (value: unknown) => unknown> = {
     [AROT_UPDATE.get]: () => state,
-    [AROT_UPDATE.configure]: (value) => {
-      if (typeof value !== 'string' || value.length > 300) return error(messages.auth)
-      void check(value.trim())
-    },
+    [AROT_UPDATE.setEnabled]: setEnabled,
     [AROT_UPDATE.check]: () => {
       void check()
     },
-    [AROT_UPDATE.disconnect]: disconnect,
     [AROT_UPDATE.restart]: restart,
-    [AROT_UPDATE.openTokenPage]: () => shell.openExternal(tokenUrl),
   }
   for (const [channel, invoke] of Object.entries(commands)) {
     ipcMain.handle(channel, (event, value: unknown) => {
@@ -305,7 +277,7 @@ export function installArotUpdates(home: () => BrowserWindow | null) {
   }
 
   const autoCheck = () => {
-    if (configured) void check(undefined, true)
+    void check(true)
   }
   const startup = setTimeout(autoCheck, 12_000)
   const interval = setInterval(autoCheck, 6 * 60 * 60_000)
@@ -331,9 +303,10 @@ export function installArotUpdates(home: () => BrowserWindow | null) {
     clearTimeout(startup)
     clearInterval(interval)
     running?.abort()
-    if (!prepared || !configured) return
-    const { release, file, mac } = prepared
     const restart = updateRestartRequested()
+    if (!prepared) return
+    if (!enabled && !restart) return clearPrepared()
+    const { release, file, mac } = prepared
     recordInstallAttempt(root, {
       version: release.version,
       fromVersion: currentVersion,

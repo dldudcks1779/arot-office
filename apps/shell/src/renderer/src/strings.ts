@@ -1,3 +1,4 @@
+// Modified for arot-office from IeumOffice / GenOffice (Apache-2.0).
 /** home-screen dictionary; zh defines the key set, en must match (type-checked) */
 export const strings = {
   zh: {
@@ -3252,16 +3253,16 @@ export const strings = {
     colModified: '수정한 날짜',
     colSize: '크기',
     // Quick start
-    newDoc: 'Docs',
-    newSheet: 'Sheets',
-    newSlide: 'Slides',
+    newDoc: '워드 문서',
+    newSheet: '스프레드시트',
+    newSlide: '프레젠테이션',
     newMarkdown: 'Markdown',
     newHtml: 'HTML',
     newMindmap: '마인드맵',
     newDiagram: '다이어그램',
     newWhiteboard: '화이트보드',
     newVoice: '녹음 노트',
-    newHwp: '한글',
+    newHwp: '한글 문서',
     pdfToolsCard: 'PDF 도구',
     pasteImage: '캡처 붙여넣기',
     pdfToolsCardSub: '병합 · 분할 · 정리',
@@ -3280,14 +3281,14 @@ export const strings = {
     greetAsk6: '다음은 무엇을 할까요?',
     // Filters
     filterAll: '전체',
-    filterDocs: '문서',
+    filterDocs: '워드 문서',
     filterSheets: '스프레드시트',
     filterSlides: '프레젠테이션',
     filterPdf: 'PDF',
     filterMd: 'Markdown',
     filterHtml: 'HTML',
     filterMindmap: '마인드맵',
-    filterHwp: '한글',
+    filterHwp: '한글 문서',
     filterEpub: 'EPUB',
     filterDiagram: '다이어그램',
     filterWhiteboard: '화이트보드',
@@ -3451,7 +3452,7 @@ export const strings = {
     aiPanelStartLast: '마지막 상태',
     setAuthorName: '사용자 이름',
     setAuthorNameDesc:
-      'Docs, Sheets, Slides, PDF에서 메모와 변경 내용 추적의 작성자로 표시됩니다. 비워 두면 컴퓨터 계정 이름을 사용합니다.',
+      '워드 문서, 스프레드시트, 프레젠테이션에서 메모와 변경 내용 추적의 작성자로 표시됩니다. 비워 두면 컴퓨터 계정 이름을 사용합니다.',
     settings: '설정',
     setSecAccount: '계정',
     setSecGeneral: '일반',
@@ -3671,14 +3672,14 @@ export const strings = {
     setLicensesDesc: '이 앱에 함께 들어 있는 프로그램과 글꼴의 라이선스, 저작권 고지를 봅니다.',
     setLicensesOpen: '보기',
     setRightsContact: '상표·저작권 문의',
-    setRightsContactDesc: '권리 침해 신고나 라이선스 문의는 이 주소로 보내 주세요.',
-    setRightsContactSend: '메일 쓰기',
+    setRightsContactDesc: '라이선스와 상표 관련 문의는 프로젝트의 GitHub 이슈에 남겨 주세요.',
+    setRightsContactSend: 'GitHub 이슈 열기',
     setTrademarks:
       'GenOffice는 Microsoft, 한글과컴퓨터, Adobe, XMind, Google, Anthropic, OpenAI와 제휴하지 않았고, 이들의 후원이나 보증을 받지 않습니다. Word·Excel·PowerPoint는 Microsoft의, 한글·HWP·HWPX는 한글과컴퓨터의, XMind는 XMind Ltd.의, Google 드라이브는 Google의, Claude는 Anthropic의, ChatGPT·Codex는 OpenAI의 상표입니다. 이 이름들은 어떤 파일을 열고 무엇과 함께 쓰는지 알리는 데만 씁니다.',
     setHwpNotice:
-      '한글(HWP·HWPX) 편집기는 오픈소스 프로젝트 rhwp(MIT 라이선스)를 바탕으로 만들었습니다. 본 제품은 한글과컴퓨터의 한글 문서 파일(.hwp) 공개 문서를 참고하여 개발하였습니다.',
+      '한글 문서 편집기는 오픈소스 프로젝트 rhwp(MIT 라이선스)를 바탕으로 만들었습니다. 본 제품은 한컴의 HWP 문서 파일(.hwp) 공개 문서를 참고하여 개발하였습니다.',
     setDisclaimer:
-      'GenOffice는 Apache License 2.0에 따라 있는 그대로 제공되며, 어떤 보증도 하지 않습니다. AI가 만든 내용은 틀릴 수 있으니 확인한 뒤 쓰세요. 그 내용을 쓸 권리가 있는지 확인하는 일은 쓰는 사람의 몫입니다.',
+      'GenOffice는 Apache License 2.0에 따라 있는 그대로 제공되며, 어떤 보증도 하지 않습니다.',
     viewOnGitHub: 'GitHub에서 보기',
     setFeedback: '의견 보내기',
     setFeedbackDesc:
@@ -3700,7 +3701,7 @@ export const strings = {
     onbTitle1: 'GenOffice에 오신 것을 환영합니다',
     onbWelcomeSubtitle: '오픈소스 오피스 프로그램',
     onbWelcomeBody:
-      'Word, Excel, PowerPoint, PDF, Markdown, HTML 문서를 열고 편집합니다. Claude, ChatGPT, Codex, Antigravity 계정을 연결하거나 API 키로 AI를 쓸 수 있습니다.',
+      '한글 문서, 스프레드시트, 프레젠테이션, 워드 문서를 한 창에서 열고 편집합니다.',
     onbSkip: '건너뛰기',
     onbNext: '다음',
     onbStart: '시작하기',

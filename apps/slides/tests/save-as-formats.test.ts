@@ -1,3 +1,4 @@
+// Modified for arot-office from IeumOffice / GenOffice (Apache-2.0).
 /**
  * The deck tab saves only PPTX. PDF and image exports use separate commands.
  * A cancelled save must keep the deck, its edits and its recovery copy intact.
@@ -162,7 +163,7 @@ function lastDialogOptions(): {
 describe('Legacy multi-format helpers (separate from the deck tab dialog)', () => {
   it('offers PowerPoint first, then PDF and PNG images', () => {
     expect(slidesSaveAsFilters((key) => `<${key}>`)).toEqual([
-      { name: 'PowerPoint', extensions: ['pptx'] },
+      { name: '프레젠테이션', extensions: ['pptx'] },
       { name: 'PDF', extensions: ['pdf'] },
       { name: '<filterPngSlides>', extensions: ['png'] },
     ])
@@ -217,7 +218,7 @@ describe('Save As in the deck tab', () => {
 
     expect(await call(tab, 'slides:save-as', 'deck.pptx')).toEqual({ ok: false })
     expect(lastDialogOptions().defaultPath).toBe(path)
-    expect(lastDialogOptions().filters).toEqual([{ name: 'PowerPoint', extensions: ['pptx'] }])
+    expect(lastDialogOptions().filters).toEqual([{ name: '프레젠테이션', extensions: ['pptx'] }])
     expect(sessions.get(tab.id)?.path).toBe(path)
     expect(slidesIsDirty(tab.id)).toBe(true)
     expect(readFileSync(path)).toEqual(Buffer.from(blankBytes))

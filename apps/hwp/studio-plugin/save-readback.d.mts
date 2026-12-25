@@ -1,3 +1,4 @@
+// Modified for arot-office from IeumOffice / GenOffice (Apache-2.0).
 export function checkedHwpx(doc: unknown): { bytes: Uint8Array; contentLoss: boolean }
 
 export function hwpReadbackValid(

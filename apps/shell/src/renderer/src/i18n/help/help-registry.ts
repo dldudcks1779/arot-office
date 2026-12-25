@@ -1,3 +1,4 @@
+// Modified for arot-office from IeumOffice / GenOffice (Apache-2.0).
 /**
  * The in-app manual's topic registry (issue #1520).
  *
@@ -10,7 +11,7 @@
 
 import { imageEditorOffered } from '../../../../shared/image-editor-query'
 import { voiceNotesOffered } from '../../../../shared/voice-notes-query'
-import { brandText, LANGS } from '@genoffice/i18n'
+import { brandText, LANGS, PRODUCT_WEBSITE } from '@genoffice/i18n'
 import { topicTitle } from './help-titles'
 
 export type HelpGroupId = 'start' | 'apps' | 'ai' | 'manage'
@@ -704,10 +705,15 @@ export function helpLangSuffix(lang: string): string {
 export async function helpBody(id: string, lang: string): Promise<string | null> {
   const own = helpLangSuffix(lang)
   const direct = bodyOf(id, own)
-  if (direct) return brandText((await direct()) as string, own)
-  const english = bodyOf(id, 'en')
-  if (english) return brandText((await english()) as string, 'en')
-  return null
+  const body = direct ?? bodyOf(id, 'en')
+  if (!body) return null
+  const markdown = (await body()) as string
+  // Localized upstream installation guides must never direct arot-office
+  // users to a different product's download.
+  const text = id === 'install'
+    ? markdown.replaceAll('https://github.com/pblsketch/ieumoffice/releases', PRODUCT_WEBSITE + '/releases')
+    : markdown
+  return brandText(text, direct ? own : 'en')
 }
 
 /** True when the topic has a body in this language rather than the English fallback. */

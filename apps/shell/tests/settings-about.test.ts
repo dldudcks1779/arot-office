@@ -1,3 +1,4 @@
+// Modified for arot-office from IeumOffice / GenOffice (Apache-2.0).
 /**
  * @vitest-environment jsdom
  */
@@ -5,7 +6,7 @@ import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { LANGS, PRODUCT_CONTACT_EMAIL, PRODUCT_REPO_SLUG } from '@genoffice/i18n'
+import { LANGS, PRODUCT_NAME } from '@genoffice/i18n'
 import type { Lang } from '@genoffice/i18n'
 import type { HomeApi } from '../src/shared/home-api'
 import { LocaleProvider } from '../src/renderer/src/locale'
@@ -13,10 +14,8 @@ import { SettingsModal } from '../src/renderer/src/SettingsModal'
 import { strings } from '../src/renderer/src/strings'
 
 /**
- * Settings → About: a plain link to the product's repository, the
- * acknowledgement of the project this one is based on, the bundled license
- * notices, the rights contact, and the trademark and no-warranty notices.
- * Nothing asks for a star, and the upstream vendor is not named.
+ * Settings → About includes local licenses and product notices.
+ * External feedback is available from Help instead.
  */
 
 const actEnvironment = globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }
@@ -78,55 +77,38 @@ const buttonLabeled = (label: string): HTMLButtonElement =>
     (button) => button.textContent === label,
   )!
 
-const repoButton = (): HTMLButtonElement => buttonLabeled(strings.en.viewOnGitHub)
+const hwpNotice = '본 제품은 한컴의 HWP 문서 파일(.hwp) 공개 문서를 참고하여 개발하였습니다.'
 
 describe('Settings → About', () => {
-  it('links to the product repository with a neutral label', async () => {
+  it('identifies the product, credits upstream and avoids external contact prompts', async () => {
     await openAbout()
     expect(host.querySelector('.set-pane-title')!.textContent).toBe(strings.en.setSecAbout)
-    expect(host.textContent).toContain(`github.com/${PRODUCT_REPO_SLUG}`)
-    expect(strings.en.viewOnGitHub).toBe('View on GitHub')
-
-    await act(async () => {
-      repoButton().click()
-      await Promise.resolve()
-    })
-    expect(openGitHubRepo).toHaveBeenCalledTimes(1)
-  })
-
-  it('asks for no star and names the upstream project only in the acknowledgement', async () => {
-    await openAbout()
-    const pane = host.querySelector<HTMLElement>('.set-pane-title')!.parentElement!
-    const text = pane.textContent ?? ''
-    expect(text).not.toMatch(/\bstars?\b|starred/i)
-    expect(text).toContain('Based on the open-source project GenOffice (Apache License 2.0).')
-    // the acknowledgement is the one place the upstream name appears
+    const text = host.querySelector<HTMLElement>('.set-legal')!.textContent ?? ''
+    expect(text).toContain(`${PRODUCT_NAME} · IeumOffice / GenOffice (Apache-2.0)`)
     expect(text.match(/GenOffice/g)).toHaveLength(1)
+    expect(text).toContain(hwpNotice)
+    expect(host.textContent).not.toMatch(/ieumoffice\.com|docs\.google\.com|\bstars?\b|starred/i)
+    expect(host.querySelector('a[href^="mailto:"]')).toBeNull()
   })
 
-  it('opens the bundled license notices and starts a mail to the rights contact', async () => {
+  it('opens bundled license notices locally', async () => {
     await openAbout()
-    expect(host.textContent).toContain(PRODUCT_CONTACT_EMAIL)
     await act(async () => {
       buttonLabeled(strings.en.setLicensesOpen).click()
-      buttonLabeled(strings.en.setRightsContactSend).click()
       await Promise.resolve()
     })
     expect(openLicenseNotices).toHaveBeenCalledTimes(1)
-    expect(openRightsContact).toHaveBeenCalledTimes(1)
+    expect(openGitHubRepo).not.toHaveBeenCalled()
+    expect(openRightsContact).not.toHaveBeenCalled()
   })
 
   it('shows the trademark, HWP and no-warranty notices under the product name', async () => {
     await openAbout('ko')
-    const text =
-      host.querySelector<HTMLElement>('.set-pane-title')!.parentElement!.textContent ?? ''
-    // the wording Hancom asks software built on its published HWP document to carry
-    expect(text).toContain(
-      '본 제품은 한글과컴퓨터의 한글 문서 파일(.hwp) 공개 문서를 참고하여 개발하였습니다.',
-    )
+    const text = host.querySelector<HTMLElement>('.set-legal')!.textContent ?? ''
+    expect(text.split(hwpNotice)).toHaveLength(2)
     expect(text).toContain('rhwp')
-    expect(text).toContain('이음오피스는 Microsoft, 한글과컴퓨터')
-    expect(text).toContain('이음오피스는 Apache License 2.0에 따라 있는 그대로 제공되며')
+    expect(text).toContain(`${PRODUCT_NAME}는 Microsoft, 한글과컴퓨터`)
+    expect(text).toContain(`${PRODUCT_NAME}는 Apache License 2.0에 따라 있는 그대로 제공되며`)
   })
 
   it('has every notice in every UI language, each naming the product by token', () => {

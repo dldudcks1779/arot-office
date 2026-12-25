@@ -47,7 +47,7 @@ async function run() {
     await sleep(600)
     console.log('Home', (await page.locator('.office-page').innerText()).slice(0,280))
     await screen('start')
-    for (const [ext,title] of [['hwpx','한글'],['xlsx','Excel'],['pptx','PowerPoint'],['docx','Word']]) {
+    for (const [ext,title] of [['hwpx','한글 문서'],['xlsx','스프레드시트'],['pptx','프레젠테이션'],['docx','워드 문서']]) {
       const button = page.getByTestId('new-'+ext)
       assert((await button.textContent()).includes(title))
       await button.click({timeout:10000})

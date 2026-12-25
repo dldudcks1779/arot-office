@@ -1,13 +1,8 @@
+// Modified for arot-office from IeumOffice / GenOffice (Apache-2.0).
 import { createI18n, defineStrings, type Lang } from '@genoffice/i18n'
 
-/**
- * The published feedback survey (Google Forms, owned by the repository owner).
- * The Help menu and Settings → About open it in the user's browser; the app
- * itself sends nothing. Changing the form's questions does not change this
- * address, so the link stays valid as the survey is edited.
- */
-export const FEEDBACK_SURVEY_URL =
-  'https://docs.google.com/forms/d/e/1FAIpQLSfD_dlKfi_ZkcjBJFTH3S2nldTIoW0cMI9d_yDaEe6DwKY47A/viewform'
+// The legacy IPC name is retained for compatibility. Feedback belongs to this fork.
+export { PRODUCT_CONTACT_URL as FEEDBACK_SURVEY_URL } from '@genoffice/i18n'
 
 const zh = {
   menuLabel: '发送反馈',

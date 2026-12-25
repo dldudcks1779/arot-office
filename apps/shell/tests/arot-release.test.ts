@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { downloadArotRelease, findArotRelease, verifyArotFile } from '../src/main/arot-release'
 
-const repo = { full_name: 'dldudcks1779/arot-office', id: 1511446106, private: true }
+const repo = { full_name: 'dldudcks1779/arot-office', id: 1511446106, private: false }
 const api = 'https://api.github.com/repos/' + repo.full_name
 const data = 'example installer'
 const release = {
@@ -51,7 +51,7 @@ beforeEach(() => {
 })
 afterEach(() => vi.unstubAllGlobals())
 
-describe('private latest release', () => {
+describe('public latest release', () => {
   it.each([
     ['win32', 'x64', 11],
     ['darwin', 'arm64', 12],
@@ -59,25 +59,26 @@ describe('private latest release', () => {
   ] as const)('selects the %s %s installer by exact name', async (os, arch, assetId) => {
     platform(os, arch)
     mockApi()
-    const result = await findArotRelease('secret', '1.9.23')
+    const result = await findArotRelease('1.9.23')
     expect(result).toEqual({ ...release, assetId, filename: latest.assets[assetId - 11].name })
     expect(request.mock.calls.map(([url]) => url)).toEqual([api, api + '/releases/latest'])
     for (const [, init] of request.mock.calls) {
       expect(init?.redirect).toBe('manual')
-      expect(new Headers(init?.headers).get('authorization')).toBe('Bearer secret')
+      expect(init?.credentials).toBe('omit')
+      expect(new Headers(init?.headers).has('authorization')).toBe(false)
     }
   })
 
   it.each(['1.10.0', '1.10.1', '2.0.0'])('never downgrades or reinstalls %s', async (current) => {
     mockApi()
-    expect(await findArotRelease('secret', current)).toBeNull()
+    expect(await findArotRelease(current)).toBeNull()
   })
 
-  it.each([{ id: 100 }, { private: false }, { full_name: 'another/repository' }])(
+  it.each([{ id: 100 }, { private: true }, { full_name: 'another/repository' }])(
     'fails closed on repository change %o',
     async (change) => {
       request.mockResolvedValueOnce(Response.json({ ...repo, ...change }))
-      await expect(findArotRelease('secret', '1.0.0')).rejects.toMatchObject({ code: 'release' })
+      await expect(findArotRelease('1.0.0')).rejects.toMatchObject({ code: 'release' })
       expect(request).toHaveBeenCalledTimes(1)
     },
   )
@@ -97,32 +98,43 @@ describe('private latest release', () => {
     { assets: [{ ...asset, size: 2 ** 31 }] },
   ])('rejects malformed releases and unsafe assets %o', async (change) => {
     mockApi({ ...latest, ...change })
-    await expect(findArotRelease('secret', '1.0.0')).rejects.toMatchObject({ code: 'release' })
+    await expect(findArotRelease('1.0.0')).rejects.toMatchObject({ code: 'release' })
   })
 
   it('does not choose a default installer for an unsupported platform', async () => {
     platform('linux', 'x64')
     mockApi()
-    await expect(findArotRelease('secret', '1.0.0')).rejects.toMatchObject({ code: 'unsupported' })
+    await expect(findArotRelease('1.0.0')).rejects.toMatchObject({ code: 'unsupported' })
   })
 
   it.each([
-    [401, 'auth'],
-    [403, 'auth'],
-    [404, 'auth'],
+    [401, 'release'],
+    [403, 'rateLimit'],
+    [404, 'release'],
+    [429, 'rateLimit'],
     [500, 'network'],
     [301, 'network'],
   ] as const)('returns only a safe error code for HTTP %s', async (status, code) => {
     request.mockResolvedValueOnce(new Response('secret', { status }))
-    await expect(findArotRelease('secret', '1.0.0')).rejects.toMatchObject({ code, message: code })
+    await expect(findArotRelease('1.0.0')).rejects.toMatchObject({ code, message: code })
+  })
+  it('honors the server rate reset time on shared connections', async () => {
+    const reset = Math.ceil(Date.now() / 1000) + 900
+    request.mockResolvedValueOnce(
+      new Response('limit', { status: 403, headers: { 'x-ratelimit-reset': String(reset) } }),
+    )
+    await expect(findArotRelease('1.0.0')).rejects.toMatchObject({
+      code: 'rateLimit',
+      retryAt: reset * 1000,
+    })
   })
   it('does not propagate fetch exceptions or signed URLs', async () => {
     request.mockRejectedValueOnce(new Error('secret'))
-    await expect(findArotRelease('secret', '1.0.0')).rejects.toThrow(/^network$/)
+    await expect(findArotRelease('1.0.0')).rejects.toThrow(/^network$/)
   })
 })
 
-describe('private release download', () => {
+describe('public release download', () => {
   let directory: string
   beforeEach(async () => {
     directory = await mkdtemp(join(tmpdir(), 'arot-release-'))
@@ -130,7 +142,7 @@ describe('private release download', () => {
   afterEach(async () => {
     await rm(directory, { recursive: true, force: true })
   })
-  it('streams a redirected download without forwarding the API token, then detects disk tampering', async () => {
+  it('streams a redirected download anonymously, then detects disk tampering', async () => {
     const cdn = 'https://release-assets.githubusercontent.com/signed?sig=example'
     const body = new ReadableStream({
       start(controller) {
@@ -141,12 +153,14 @@ describe('private release download', () => {
     })
     request.mockResolvedValueOnce(Response.redirect(cdn)).mockResolvedValueOnce(new Response(body))
     const progress: number[] = []
-    const file = await downloadArotRelease('secret', release, directory, (p) => progress.push(p))
+    const file = await downloadArotRelease(release, directory, (p) => progress.push(p))
     expect(request.mock.calls[0][0]).toBe(api + '/releases/assets/11')
     expect(request.mock.calls[0][1]).toMatchObject({
       redirect: 'manual',
-      headers: { Authorization: 'Bearer secret', Accept: 'application/octet-stream' },
+      credentials: 'omit',
+      headers: { Accept: 'application/octet-stream' },
     })
+    expect(new Headers(request.mock.calls[0][1]?.headers).has('authorization')).toBe(false)
     const [url, options] = request.mock.calls[1]
     expect(String(url)).toBe(cdn)
     expect(options?.headers).toBeUndefined()
@@ -168,7 +182,7 @@ describe('private release download', () => {
     'https://localhost/download',
   ])('never follows an untrusted redirect %s', async (url) => {
     request.mockResolvedValueOnce(Response.redirect(url))
-    await expect(downloadArotRelease('secret', release, directory)).rejects.toMatchObject({
+    await expect(downloadArotRelease(release, directory)).rejects.toMatchObject({
       code: 'release',
     })
     expect(request).toHaveBeenCalledTimes(1)
@@ -179,7 +193,7 @@ describe('private release download', () => {
     'discards wrong length or hash %s',
     async (bad) => {
       request.mockResolvedValueOnce(new Response(bad))
-      await expect(downloadArotRelease('secret', release, directory)).rejects.toMatchObject({
+      await expect(downloadArotRelease(release, directory)).rejects.toMatchObject({
         code: 'integrity',
       })
       expect(await readdir(directory)).toEqual([])
@@ -190,22 +204,16 @@ describe('private release download', () => {
     const controller = new AbortController()
     request.mockResolvedValueOnce(new Response(data))
     await expect(
-      downloadArotRelease(
-        'secret',
-        release,
-        directory,
-        () => controller.abort(),
-        controller.signal,
-      ),
+      downloadArotRelease(release, directory, () => controller.abort(), controller.signal),
     ).rejects.toMatchObject({ code: 'cancelled' })
     expect(await readdir(directory)).toEqual([])
   })
 
   it('accepts a direct binary response and preserves an existing file on a second attempt', async () => {
     request.mockResolvedValueOnce(new Response(data)).mockResolvedValueOnce(new Response(data))
-    const path = await downloadArotRelease('secret', release, directory)
+    const path = await downloadArotRelease(release, directory)
     await writeFile(path, 'keep')
-    await expect(downloadArotRelease('secret', release, directory)).rejects.toMatchObject({
+    await expect(downloadArotRelease(release, directory)).rejects.toMatchObject({
       code: 'storage',
     })
     expect(await readFile(path, 'utf8')).toBe('keep')

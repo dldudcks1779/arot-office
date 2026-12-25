@@ -1,3 +1,4 @@
+// Modified for arot-office from IeumOffice / GenOffice (Apache-2.0).
 import { hwpReadbackValid } from '../../studio-plugin/save-readback.mjs'
 import type {
   BeginSaveMode,

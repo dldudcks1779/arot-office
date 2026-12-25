@@ -1,3 +1,4 @@
+// Modified for arot-office from IeumOffice / GenOffice (Apache-2.0).
 /**
  * Per-language titles for the manual's sidebar and article headings.
  *
@@ -152,7 +153,7 @@ const TOPIC_TITLES: Record<string, Record<HelpTitleLang, string>> = {
     nl: 'Snel starten: de interface en de basis',
     ms: 'Mula pantas: antara muka dan asas',
     ja: 'クイックスタート：画面と基本操作',
-    ko: '빠른 시작: 인터페이스와 기본 조작',
+    ko: '빠른 시작',
     fr: 'Démarrage rapide : l’interface et les bases',
     de: 'Schnellstart: die Oberfläche und die Grundlagen',
     es: 'Inicio rápido: la interfaz y lo esencial',
@@ -248,7 +249,7 @@ const TOPIC_TITLES: Record<string, Record<HelpTitleLang, string>> = {
     nl: 'Docs: tekstverwerking',
     ms: 'Docs: penyuntingan teks',
     ja: 'Docs：文書処理',
-    ko: 'Docs: 문서 처리',
+    ko: '워드 문서',
     fr: 'Docs : traitement de texte',
     de: 'Docs: Textverarbeitung',
     es: 'Docs: procesamiento de texto',
@@ -272,7 +273,7 @@ const TOPIC_TITLES: Record<string, Record<HelpTitleLang, string>> = {
     nl: 'Sheets: spreadsheets',
     ms: 'Sheets: hamparan',
     ja: 'Sheets：表計算',
-    ko: 'Sheets: 스프레드시트',
+    ko: '스프레드시트',
     fr: 'Sheets : tableurs',
     de: 'Sheets: Tabellenkalkulation',
     es: 'Sheets: hojas de cálculo',
@@ -296,7 +297,7 @@ const TOPIC_TITLES: Record<string, Record<HelpTitleLang, string>> = {
     nl: 'Slides: presentaties',
     ms: 'Slides: persembahan',
     ja: 'Slides：プレゼンテーション',
-    ko: 'Slides: 프레젠테이션',
+    ko: '프레젠테이션',
     fr: 'Slides : présentations',
     de: 'Slides: Präsentationen',
     es: 'Slides: presentaciones',
@@ -537,7 +538,7 @@ const TOPIC_TITLES: Record<string, Record<HelpTitleLang, string>> = {
     nl: 'Hangul (HWP / HWPX): bewerken, werkvenster en afdrukken',
     ms: 'Hangul (HWP / HWPX): penyuntingan, anak tetingkap kerja dan cetakan',
     ja: 'Hangul（HWP / HWPX）：編集、作業ウィンドウと印刷',
-    ko: '한글(HWP / HWPX): 편집, 작업창과 인쇄',
+    ko: '한글 문서 편집과 인쇄',
     fr: 'Hangul (HWP / HWPX) : édition, volet de travail et impression',
     de: 'Hangul (HWP / HWPX): Bearbeiten, Arbeitsbereich und Drucken',
     es: 'Hangul (HWP / HWPX): edición, panel de trabajo e impresión',

@@ -1,3 +1,4 @@
+// Modified for arot-office from IeumOffice / GenOffice (Apache-2.0).
 /**
  * GenOffice Slides main process — pptx parsing/render-tree building/edit application/saving all live
  * here (Node side). The renderer only gets plain-data RenderSlide; edit intents are sent back
@@ -1894,7 +1895,7 @@ export function registerSlidesIpc(): void {
     const parent = dialogParent()
     const options = {
       properties: ['openFile' as const],
-      filters: [{ name: 'PowerPoint', extensions: ['pptx', 'ppt'] }],
+      filters: [{ name: '프레젠테이션', extensions: ['pptx', 'ppt'] }],
     }
     const r = await showOpenDialogWithMemory(dialog, parent, options)
     if (r.canceled || !r.filePaths[0]) return null
@@ -5122,7 +5123,7 @@ export function registerSlidesIpc(): void {
         {
           defaultPath:
             projectDir && !isAbsolute(firstName) ? join(projectDir, firstName) : firstName,
-          filters: [{ name: 'PowerPoint', extensions: ['pptx'] }],
+          filters: [{ name: '프레젠테이션', extensions: ['pptx'] }],
         },
         getDraftsDir(),
       )
@@ -5240,7 +5241,7 @@ export function registerSlidesIpc(): void {
     const parent = dialogParent()
     const options = {
       defaultPath: pptxTarget(saveAsSuggestion(session.path, defaultName)),
-      filters: [{ name: 'PowerPoint', extensions: ['pptx'] }],
+      filters: [{ name: '프레젠테이션', extensions: ['pptx'] }],
     }
     const r = await showSaveDialogWithMemory(dialog, parent, options, getDraftsDir())
     if (r.canceled || !r.filePath) return { ok: false }

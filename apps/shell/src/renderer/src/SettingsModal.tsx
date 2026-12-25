@@ -1,3 +1,4 @@
+// Modified for arot-office from IeumOffice / GenOffice (Apache-2.0).
 import { OpenRouterConnection } from './FreeAiCards'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { RELEASE_IS_BETA } from '../../shared/release-stage'
@@ -2442,6 +2443,11 @@ export function SettingsModal({
                         arot-office · IeumOffice / GenOffice (Apache-2.0)
                       </div>
                       <div className="set-field-desc">{t('setHwpNotice')}</div>
+                      {lang !== 'ko' && (
+                        <div className="set-field-desc" lang="ko">
+                          본 제품은 한컴의 HWP 문서 파일(.hwp) 공개 문서를 참고하여 개발하였습니다.
+                        </div>
+                      )}
                       <div className="set-field-desc">{t('setTrademarks')}</div>
                       <div className="set-field-desc">{t('setDisclaimer')}</div>
                     </div>

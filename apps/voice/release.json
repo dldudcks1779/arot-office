@@ -1,1 +1,4 @@
-{ "released": false }
+{
+  "arotModification": "Modified for arot-office from IeumOffice / GenOffice (Apache-2.0).",
+  "released": false
+}

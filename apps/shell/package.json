@@ -1,10 +1,11 @@
 {
   "name": "@genoffice/shell",
   "productName": "arot-office",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "license": "Apache-2.0",
   "private": true,
-  "description": "한글 · Excel · PowerPoint · Word",
+  "description": "한글 문서 · 스프레드시트 · 프레젠테이션 · 워드 문서",
+  "arotModification": "Modified for arot-office from IeumOffice and GenOffice.",
   "main": "out/main/index.js",
   "desktopName": "arot-office.desktop",
   "scripts": {

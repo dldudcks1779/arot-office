@@ -1,3 +1,4 @@
+// Modified for arot-office from IeumOffice / GenOffice (Apache-2.0).
 /**
  * Save As format list of the Word editor. Word (.docx) and ODT (.odt) are the
  * document's own formats; PDF, Hangul (.hwp, .hwpx), HTML, Markdown and page

@@ -1,3 +1,4 @@
+// Modified for arot-office from IeumOffice / GenOffice (Apache-2.0).
 /**
  * The app's own plugin inside the rhwp-studio editor: the document operations
  * the AI panel needs, done on the editor's live document.

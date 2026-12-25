@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
-    if: github.event.repository.private
+    if: github.repository == 'dldudcks1779/arot-office' && github.ref == 'refs/heads/main'
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 35
     env:
@@ -44,7 +44,7 @@ jobs:
           npm run build -w @genoffice/shell
       - name: Generate third-party attribution
         run: npm run notices
-      - name: Build private DMGs
+      - name: Build both DMGs
         working-directory: apps/shell
         run: ../../node_modules/.bin/electron-builder --mac --config arot.cjs --publish never
       - name: Verify bundles and disk images
@@ -63,21 +63,7 @@ jobs:
           test "$(ls -1 *.dmg | wc -l | tr -d ' ')" = 2
           for disk in *.dmg; do hdiutil verify "$disk"; done
           shasum -a 256 *.dmg > SHA256SUMS-mac.txt
-      - name: Launch desktop editors on the host Mac
-        run: |
-          set -eu
-          dir=mac
-          if [ "$(uname -m)" = arm64 ]; then dir=mac-arm64; fi
-          exe="$PWD/apps/shell/release-arot/$dir/arot-office.app/Contents/MacOS/arot-office"
-          echo "AROT_EXE=$exe" >> "$GITHUB_ENV"
-          node tools/arot-smoke.cjs "$exe"
-      - name: Check editing, backups and PDF for Hangul
-        if: success()
-        run: node tools/arot-hwp-flow.cjs
-      - name: Check editing, backups and PDF for Office documents
-        if: always() && env.AROT_EXE != ''
-        run: node tools/arot-office-formats.cjs
-      - name: Save private build for one day
+      - name: Save verified images for one day
         if: always() && hashFiles('apps/shell/release-arot/SHA256SUMS-mac.txt') != ''
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
@@ -87,3 +73,18 @@ jobs:
           path: |
             apps/shell/release-arot/*.dmg
             apps/shell/release-arot/SHA256SUMS-mac.txt
+      - name: Launch desktop editors on the host Mac
+        run: |
+          set -eu
+          dir=mac
+          if [ "$(uname -m)" = arm64 ]; then dir=mac-arm64; fi
+          exe="$PWD/apps/shell/release-arot/$dir/arot-office.app/Contents/MacOS/arot-office"
+          echo "AROT_EXE=$exe" >> "$GITHUB_ENV"
+          node tools/arot-smoke.cjs "$exe"
+          node tools/arot-update-ui.cjs "$exe"
+      - name: Check editing, backups and PDF for Hangul
+        if: success()
+        run: node tools/arot-hwp-flow.cjs
+      - name: Check editing, backups and PDF for Office documents
+        if: always() && env.AROT_EXE != ''
+        run: node tools/arot-office-formats.cjs

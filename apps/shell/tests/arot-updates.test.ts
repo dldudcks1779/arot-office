@@ -28,8 +28,6 @@ const mocks = vi.hoisted(() => ({
   discard: vi.fn(),
   launch: vi.fn(),
   spawn: vi.fn(),
-  encrypt: vi.fn(),
-  open: vi.fn(),
   quit: vi.fn(),
 }))
 vi.mock('node:child_process', () => ({ spawn: mocks.spawn }))
@@ -49,15 +47,8 @@ vi.mock('electron', () => ({
     return app
   },
   ipcMain: { handle: (channel: string, fn: Handler) => handlers.set(channel, fn) },
-  shell: { openExternal: mocks.open },
-  safeStorage: {
-    isEncryptionAvailable: () => true,
-    encryptString: mocks.encrypt,
-    decryptString: () => token,
-  },
 }))
 
-const token = 'github_pat_' + 'test'.repeat(10)
 const bytes = Buffer.alloc(1024 * 1024 + 9, 17)
 const release = {
   version: '1.2.0',
@@ -99,7 +90,7 @@ function quit(prevented = false) {
   app.emit('will-quit', event)
   return event
 }
-function setup(os = 'win32', configured = true) {
+function setup(os = 'win32') {
   vi.stubGlobal(
     'process',
     Object.create(process, {
@@ -107,7 +98,6 @@ function setup(os = 'win32', configured = true) {
       execPath: { value: join(profile, 'arot-office.exe') },
     }),
   )
-  if (configured) writeFileSync(credential, 'sealed')
   const window = { isDestroyed: () => false, webContents: sender } as unknown as BrowserWindow
   installArotUpdates(() => window)
 }
@@ -120,8 +110,7 @@ beforeEach(() => {
   mkdirSync(root)
   writeFileSync(join(profile, 'Uninstall arot-office.exe'), 'stub')
   mocks.find.mockResolvedValue(release)
-  mocks.encrypt.mockReturnValue(Buffer.from('sealed'))
-  mocks.download.mockImplementation(async (_token, _release, directory, progress) => {
+  mocks.download.mockImplementation(async (_release, directory, progress) => {
     file = join(directory, release.filename)
     writeFileSync(file, bytes)
     progress(50)
@@ -144,16 +133,13 @@ afterEach(() => {
 describe('automatic updates', () => {
   it('only accepts the local home main frame, never a document, iframe or remote page', () => {
     setup()
-    const handle = handlers.get(AROT_UPDATE.openTokenPage)!
-    expect(() => handle({ ...event, sender: { ...sender } })).toThrow()
-    expect(() => handle({ ...event, senderFrame: {} })).toThrow()
+    const handle = handlers.get(AROT_UPDATE.setEnabled)!
+    expect(() => handle({ ...event, sender: { ...sender } }, false)).toThrow()
+    expect(() => handle({ ...event, senderFrame: {} }, false)).toThrow()
     sender.getURL.mockReturnValueOnce('https://example.org/')
-    expect(() => handle(event)).toThrow()
-    expect(mocks.open).not.toHaveBeenCalled()
-    invoke(AROT_UPDATE.openTokenPage)
-    const url = new URL(mocks.open.mock.calls[0][0])
-    expect(url.origin).toBe('https://github.com')
-    expect(url.searchParams.get('contents')).toBe('read')
+    expect(() => handle(event, false)).toThrow()
+    expect(() => handle(event, 'false')).toThrow()
+    expect(state().enabled).toBe(true)
   })
 
   it('checks at 12 seconds and six-hour intervals and never fetches the same asset twice', async () => {
@@ -169,23 +155,63 @@ describe('automatic updates', () => {
     expect(mocks.spawn).not.toHaveBeenCalled()
   })
 
-  it('stays offline until configured and only stores a validated, sealed token', async () => {
-    setup('win32', false)
-    await vi.advanceTimersByTimeAsync(sixHours)
-    invoke(AROT_UPDATE.configure, 'invalid')
-    expect(mocks.find).not.toHaveBeenCalled()
-    mocks.find.mockRejectedValueOnce(new ArotReleaseError('auth')).mockResolvedValueOnce(null)
-    invoke(AROT_UPDATE.configure, token)
-    await vi.advanceTimersByTimeAsync(0)
+  it('removes only the obsolete access file and checks without previous setup', async () => {
+    writeFileSync(credential, 'sealed')
+    const neighbor = join(root, 'unrelated.bin')
+    writeFileSync(neighbor, 'keep')
+    mocks.find.mockResolvedValueOnce(null)
+    setup()
     expect(existsSync(credential)).toBe(false)
-    invoke(AROT_UPDATE.configure, token)
-    await vi.advanceTimersByTimeAsync(0)
-    expect(readFileSync(credential, 'utf8')).toBe('sealed')
-    expect(state()).toMatchObject({ configured: true, phase: 'current' })
-    expect(JSON.stringify(sender.send.mock.calls)).not.toContain(token)
+    expect(readFileSync(neighbor, 'utf8')).toBe('keep')
+    await vi.advanceTimersByTimeAsync(12_000)
+    expect(mocks.find).toHaveBeenCalledWith('1.1.0', expect.any(AbortSignal))
+    expect(state()).toMatchObject({ enabled: true, phase: 'current' })
   })
 
-  it('aborts a pending discovery on disconnect and ignores the late result', async () => {
+  it('remembers opt-out after relaunch and immediately checks when enabled again', async () => {
+    setup()
+    invoke(AROT_UPDATE.setEnabled, false)
+    quit()
+    app.removeAllListeners()
+    setup()
+    expect(state()).toMatchObject({ enabled: false, phase: 'disabled' })
+    await vi.advanceTimersByTimeAsync(sixHours)
+    expect(mocks.find).not.toHaveBeenCalled()
+    invoke(AROT_UPDATE.setEnabled, true)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(state()).toMatchObject({ enabled: true, phase: 'ready' })
+    expect(mocks.find).toHaveBeenCalledOnce()
+  })
+
+  it.each([true, false])(
+    'a one-off manual check while disabled respects restart choice %s',
+    async (restart) => {
+      setup()
+      invoke(AROT_UPDATE.setEnabled, false)
+      invoke(AROT_UPDATE.check)
+      await vi.advanceTimersByTimeAsync(0)
+      expect(state()).toMatchObject({ enabled: false, phase: 'ready' })
+      if (restart) invoke(AROT_UPDATE.restart)
+      quit()
+      expect(mocks.spawn).toHaveBeenCalledTimes(restart ? 1 : 0)
+      if (!restart) expect(existsSync(file)).toBe(false)
+    },
+  )
+
+  it('suppresses requests for the rate limit cooldown', async () => {
+    setup()
+    mocks.find.mockRejectedValueOnce(new ArotReleaseError('rateLimit', Date.now() + 60_000))
+    await vi.advanceTimersByTimeAsync(12_000)
+    expect(state().phase).toBe('error')
+    invoke(AROT_UPDATE.check)
+    expect(mocks.find).toHaveBeenCalledOnce()
+    await vi.advanceTimersByTimeAsync(48_000)
+    invoke(AROT_UPDATE.check)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(state().phase).toBe('ready')
+  })
+
+  it('aborts a pending discovery when disabled and ignores the late result', async () => {
     setup()
     let resolve!: (value: typeof release) => void
     mocks.find.mockReturnValueOnce(
@@ -196,11 +222,11 @@ describe('automatic updates', () => {
     invoke(AROT_UPDATE.check)
     invoke(AROT_UPDATE.check)
     expect(mocks.find).toHaveBeenCalledTimes(1)
-    invoke(AROT_UPDATE.disconnect)
-    expect(mocks.find.mock.calls[0][2].aborted).toBe(true)
+    invoke(AROT_UPDATE.setEnabled, false)
+    expect(mocks.find.mock.calls[0][1].aborted).toBe(true)
     resolve(release)
     await vi.advanceTimersByTimeAsync(sixHours)
-    expect(state().phase).toBe('disconnected')
+    expect(state().phase).toBe('disabled')
     expect(existsSync(credential)).toBe(false)
     expect(mocks.download).not.toHaveBeenCalled()
   })
@@ -210,17 +236,17 @@ describe('automatic updates', () => {
     mocks.verify.mockRejectedValueOnce(new ArotReleaseError('integrity'))
     await vi.advanceTimersByTimeAsync(12_000)
     expect(state().phase).toBe('error')
-    expect(readdirSync(root)).toEqual(['access.bin'])
+    expect(readdirSync(root)).toEqual([])
     quit()
     expect(mocks.stage).not.toHaveBeenCalled()
     expect(mocks.launch).not.toHaveBeenCalled()
   })
 
-  it('discards a prepared Mac update on disconnect', async () => {
+  it('discards a prepared Mac update when disabled', async () => {
     setup('darwin')
     await vi.advanceTimersByTimeAsync(12_000)
     expect(state().phase).toBe('ready')
-    invoke(AROT_UPDATE.disconnect)
+    invoke(AROT_UPDATE.setEnabled, false)
     quit()
     expect(mocks.discard).toHaveBeenCalledOnce()
     expect(mocks.launch).not.toHaveBeenCalled()

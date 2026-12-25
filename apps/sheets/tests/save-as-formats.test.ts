@@ -1,3 +1,4 @@
+// Modified for arot-office from IeumOffice / GenOffice (Apache-2.0).
 /**
  * Save As keeps the workbook editable. PDF and other exports are separate.
  * The spreadsheet engine, archive writer and PDF renderer are stubs.
