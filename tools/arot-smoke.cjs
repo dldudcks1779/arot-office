@@ -52,11 +52,32 @@ async function run() {
       assert((await button.textContent()).includes(title))
       await button.click({timeout:10000})
       await page.locator('.tab-item.active:not(.tab-home)').waitFor({timeout:12000})
-      await sleep(3300)
+      // A selected tab is not a loaded editor. Wait for a usable control
+      // in the same view as the document tests before taking a screenshot.
+      const kind = ({ hwpx:'hwp', xlsx:'sheets', pptx:'slides', docx:'docs' })[ext]
+      const selector = {
+        hwp: '.hwp-app[data-phase="ready"] .hwp-editor-host iframe',
+        sheets: '[data-u-comp="defined-name"] input',
+        slides: '.thumb',
+        docs: '.ProseMirror[contenteditable=true]',
+      }[kind]
+      const deadline=Date.now()+40000
+      let ready=false
+      while(Date.now()<deadline){
+        ready=await inspectApp(app, async ({webContents}, {kind,selector})=>{
+          const view=webContents.getAllWebContents().find(w=>w.getURL().startsWith('genoffice-app://'+kind+'/'))
+          if(!view) return false
+          if(view.isCrashed()) throw Error('Editor crashed: '+kind)
+          return view.executeJavaScript('!!document.querySelector('+JSON.stringify(selector)+')')
+        },{kind,selector})
+        if(ready) break
+        await sleep(300)
+      }
+      assert(ready, 'Editor did not load: '+kind)
+      await sleep(500)
       const views = await inspectApp(app, ({webContents})=>webContents.getAllWebContents()
          .map(w=>[w.getURL().split('?')[0].slice(-120),w.isCrashed()]))
       console.log(ext,await page.locator('.tab-item.active').innerText(),views)
-      const kind = ({ hwpx:'hwp', xlsx:'sheets', pptx:'slides', docx:'docs' })[ext]
       const content = await inspectApp(app, async ({webContents},kind)=>{
         const view = webContents.getAllWebContents().find(w=>w.getURL().startsWith('genoffice-app://'+kind+'/'))
         if(!view || view.isCrashed()) throw Error('Editor unavailable: '+kind)
@@ -89,8 +110,9 @@ async function run() {
         }
       }
       await drop(files)
-      await sleep(5000)
       const tabs=page.locator('.tab-item:not(.tab-home)')
+      await tabs.nth(7).waitFor({state:'attached',timeout:30000})
+      await sleep(1500)
       console.log('Drop result',await tabs.allInnerTexts())
       assert.equal(await tabs.count(),8)
       const home=page.locator('.tab-item.tab-home').first()
