@@ -1,0 +1,32 @@
+import type { zh } from './zh'
+
+export const ja = {
+  noticeAskBreak: '{minutes}分途切れた後、録音が続いています',
+  noticeAskBreakBody: 'その後の録音を残しますか？破棄して終了しますか？',
+  noticeAskSleep: 'コンピューターのスリープ中に録音が止まりました',
+  noticeAskSleepBody: '録音を再開しますか？ここで終了しますか？',
+  noticeSwitched: '別のマイクで録音しています',
+  noticeNoMicrophone: '使えるマイクがありません',
+  noticeNoMicrophoneBody: 'マイクを接続すると録音を続けます。',
+  noticeNotAllowed: 'GenOffice はマイクを使えません',
+  noticeNotAllowedBody: 'システムの設定で許可すると録音を続けます。',
+  noticeNotRecording: '今は録音されていません',
+  noticeNotRecordingBody: 'ほかのプログラムかシステムがマイクを使っています。',
+  noticeNoSound: 'マイクから音が入っていません',
+  noticeNoSoundBody: 'ミュートになっていないか確認してください。録音は続いています。',
+  noticeNoSpeech: '30分間、話し声がありません',
+  noticeNoSpeechBody: 'まだ録音を続けていますか？',
+  noticePausedLong: '録音が30分間、一時停止しています',
+  noticePausedLongBody: '録音を再開しますか？終了しますか？',
+  noticeDiskLow: 'ディスクの空きがほとんどありません',
+  noticeDiskLowBody: '空きがなくなると、録音を保存して終了します。',
+  noticeCannotWrite: '録音をディスクに書き込めません',
+  noticeCannotWriteBody: 'メモリに残し、書き込みを繰り返し試しています。',
+  noticeMaySleep: 'コンピューターのスリープを防げませんでした',
+  noticeMaySleepBody:
+    'スリープになると録音が止まります。録音中はときどきコンピューターを操作してください。',
+  noticeLost: '録音が止まり、再開できませんでした',
+  noticeLostBody: 'これまでの録音は残っています。録音を開いてください。',
+  noticeEndedDisk: 'ディスクがいっぱいになり、録音を終了しました',
+  noticeEndedBody: 'それまでの録音は残っています。',
+} satisfies Record<keyof typeof zh, string>

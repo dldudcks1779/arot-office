@@ -1,0 +1,27 @@
+import type { zh } from './zh'
+
+export const zhTW = {
+  scanHomeActionDocument: '文件',
+  scanHomeActionBook: '書籍',
+  scanHomeActionPhotos: '從相片匯入',
+  scanHomeDraftsHeading: '進行中的掃描',
+  scanHomeDraftPages: '{n}頁',
+  scanHomeDraftExported: '已匯出',
+  scanHomeDraftMenu: '{name} 選單',
+  scanHomeDraftDelete: '刪除',
+  scanHomeDraftDeleteConfirm: '確定要永久刪除「{name}」嗎？此動作無法復原。',
+  scanHomeDraftDeletedToast: '已刪除掃描組。',
+  scanHomeEmptyTitle: '目前沒有進行中的掃描。',
+  scanHomeEmptyBody: '在上方開始文件掃描或匯入相片後，進度會保留在這裡。',
+  scanHomeMlKitDeclinedHint: '您已拒絕 Google 掃描器說明：「文件」將改為匯入相片，文字辨識已關閉。',
+  scanStorageTitle: '進行中的掃描',
+  scanStorageSummary: '{count} 組 · {size}',
+  scanStorageDeleteAll: '全部刪除',
+  scanStorageDeleteAllAria: '刪除全部進行中的掃描',
+  scanStorageDeleteAllTitle: '要刪除全部進行中的掃描嗎？',
+  scanStorageDeleteAllBody: '將永久刪除 {count} 組已儲存的掃描（{size}）。此動作無法復原。',
+  scanShortcutDisabledToast: '請在設定中開啟 PDF 工具以使用文件掃描。',
+  scanHomeDraftDeleteBusy: '無法刪除正在開啟或拍攝中的掃描組。',
+  scanStorageDeleteAllPartial: '已釋放 {size}。保留了 {remaining} 個使用中的掃描組。',
+  scanStorageDeleteAllBusy: '無法刪除目前使用中的 {remaining} 個掃描組。',
+} as const satisfies Record<keyof typeof zh, string>

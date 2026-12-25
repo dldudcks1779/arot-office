@@ -1,0 +1,32 @@
+import type { zh } from './zh'
+
+export const es = {
+  noticeAskBreak: 'La grabación siguió tras una interrupción de {minutes} minutos',
+  noticeAskBreakBody: '¿Conservar lo grabado desde entonces o descartarlo y terminar?',
+  noticeAskSleep: 'La grabación se detuvo mientras el equipo estaba en suspensión',
+  noticeAskSleepBody: '¿Seguir grabando o terminar aquí?',
+  noticeSwitched: 'Ahora se graba con otro micrófono',
+  noticeNoMicrophone: 'Ningún micrófono funciona',
+  noticeNoMicrophoneBody: 'La grabación seguirá cuando conectes uno.',
+  noticeNotAllowed: 'GenOffice no puede usar el micrófono',
+  noticeNotAllowedBody: 'Permítelo en los ajustes del sistema y la grabación seguirá.',
+  noticeNotRecording: 'Ahora mismo no se está grabando nada',
+  noticeNotRecordingBody: 'Otro programa o el sistema está usando el micrófono.',
+  noticeNoSound: 'No llega sonido del micrófono',
+  noticeNoSoundBody: 'Comprueba si está silenciado. La grabación sigue.',
+  noticeNoSpeech: 'Nadie ha hablado en 30 minutos',
+  noticeNoSpeechBody: '¿Sigues grabando?',
+  noticePausedLong: 'La grabación lleva 30 minutos en pausa',
+  noticePausedLongBody: '¿Seguir grabando o terminar?',
+  noticeDiskLow: 'El disco está casi lleno',
+  noticeDiskLowBody: 'Cuando se acabe el espacio, la grabación se guardará y terminará.',
+  noticeCannotWrite: 'No se puede escribir la grabación en el disco',
+  noticeCannotWriteBody: 'Se mantiene en la memoria y se vuelve a intentar.',
+  noticeMaySleep: 'No se pudo mantener el equipo activo',
+  noticeMaySleepBody:
+    'Si entra en suspensión, la grabación se detiene. Usa el equipo de vez en cuando mientras graba.',
+  noticeLost: 'La grabación se detuvo y no se pudo reanudar',
+  noticeLostBody: 'Lo grabado hasta ahora se conserva. Abre la grabación.',
+  noticeEndedDisk: 'La grabación terminó porque el disco está lleno',
+  noticeEndedBody: 'Lo grabado hasta entonces se conserva.',
+} satisfies Record<keyof typeof zh, string>

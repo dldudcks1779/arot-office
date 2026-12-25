@@ -1,0 +1,3 @@
+/* Shown when the app first asks for the microphone. A language without this file shows the English text
+   of voice-fragment.plist. Put behind InfoPlist.strings, only in builds with voice notes. */
+"NSMicrophoneUsageDescription" = "녹음 노트를 녹음할 때와, 시작하기 전에 소리 세기를 보여 줄 때 마이크를 씁니다. 앱이 스스로 녹음을 다른 곳에 보내지 않습니다.";

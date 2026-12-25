@@ -1,0 +1,94 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>voice recorder in the app</title>
+<body style="font: 20px sans-serif; padding: 80px 20px">
+  <script>
+    // The whole app for app-test.sh, with this page in place of the screens. It tells what it found by
+    // the names of the folders it records into, because a simulator lets a script look at files.
+    const call = (name, args) => window.__TAURI_INTERNALS__.invoke(name, args)
+    const sleep = (ms) => new Promise((done) => setTimeout(done, ms))
+    const say = (text) => document.body.append(text, document.createElement('br'))
+    // How far a step got, for app-test.sh to read when the screen shows nothing.
+    const mark = (at) => localStorage.setItem('at', at)
+    const begin = async (session, resume = false) => {
+      mark('begin ' + session)
+      await call('mobile_voice_begin', { what: { session, language: 'ko', resume } })
+      mark('begun ' + session)
+    }
+    let told = 0
+    addEventListener('ieum:voice-recorder', () => (told += 1))
+
+    async function state() {
+      mark('state')
+      const now = await call('mobile_voice_state')
+      say(JSON.stringify(now))
+      return now
+    }
+    function expect(what, is) {
+      if (!is) throw new Error(what)
+    }
+    async function finish() {
+      await call('mobile_voice_send', { request: { type: 'finish' } })
+      for (let i = 0; i < 50; i++) {
+        const now = await state()
+        if (now.news.some((n) => n.type === 'finished' && n.complete)) return
+        await sleep(200)
+      }
+      throw new Error('never-finished')
+    }
+
+    const steps = [
+      async () => {
+        const before = await state()
+        expect('available', before.available)
+        expect('idle', before.session === null && before.interrupted === null)
+        expect('granted', before.permission === 'granted')
+        const hearing = await call('mobile_voice_hear_state')
+        say(JSON.stringify(hearing))
+        expect('can-hear', hearing.available && !hearing.models.ready)
+        await begin('app-ended')
+        await sleep(4000)
+        const now = await state()
+        expect('recording', now.session === 'app-ended' && now.status.state === 'recording')
+        expect('told', told > 0)
+        // app-test.sh ends the app now.
+      },
+      async () => {
+        const before = await state()
+        expect('interrupted', before.session === null && before.interrupted === 'app-ended')
+        await begin('app-ended', true)
+        await sleep(4000)
+        await finish()
+        const after = await state()
+        expect('over', after.session === null && after.interrupted === null)
+        await begin('all-well')
+        await sleep(2000)
+        await finish()
+      },
+      // The simulator's own microphone, if this Mac has one: only looked at.
+      async () => {
+        await begin('real-microphone')
+        await sleep(5000)
+        await state()
+        await finish()
+      },
+    ]
+
+    ;(async () => {
+      const step = Number(localStorage.getItem('step') ?? 0)
+      localStorage.setItem('step', step + 1)
+      mark('step ' + step)
+      say('step ' + step)
+      try {
+        await steps[step]?.()
+        mark('done ' + step)
+        say('done')
+      } catch (error) {
+        const why = String(error?.message ?? error).replace(/[^A-Za-z0-9]+/g, '-')
+        mark('failed ' + why)
+        say('failed: ' + why)
+        await begin(('failed-' + step + '-' + why).slice(0, 60)).catch(() => {})
+      }
+    })()
+  </script>
+</body>

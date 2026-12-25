@@ -1,0 +1,32 @@
+/* Mobile PDF eraser (spec S7): its page surface, its reach circle and its window body. */
+
+.m-pdf-ink-erase {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: var(--m-z-page-4);
+  overflow: visible;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.m-pdf-ink-eraser-cursor {
+  fill: none;
+  stroke: var(--text-secondary);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 3;
+  pointer-events: none;
+}
+
+.m-pdf-ink-erase-anchor {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.m-pdf-ink-eraser {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-2);
+}

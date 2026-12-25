@@ -1,0 +1,345 @@
+# Codemagic builds of IeumOffice Mobile for iOS (Mac mini M2, no Mac of our own needed).
+# Same steps as .github/workflows/mobile-ios-testflight.yml; used because GitHub's
+# hosted macOS runners often go unassigned for hours. Setup: docs/mobile-ios-signing.md.
+#
+# Started by hand or through the Codemagic API only (no push or pull request trigger).
+# The `ios_signing` group (secure variables in Codemagic) holds the same values as the
+# GitHub secrets: IOS_CERTIFICATE, IOS_CERTIFICATE_PASSWORD, IOS_MOBILE_PROVISION,
+# APP_STORE_CONNECT_KEY_ID, APP_STORE_CONNECT_ISSUER_ID, APP_STORE_CONNECT_KEY_P8.
+# Set UPLOAD_TESTFLIGHT=true when starting a build from main to upload the IPA.
+#
+# `mac-desktop` is the desktop macOS build of .github/workflows/mac-build.yml on the
+# same kind of machine: Developer ID signing and notarization (decision 0196) with the
+# `mac_signing` group (MAC_CSC_LINK, MAC_CSC_KEY_PASSWORD) and the App Store Connect key
+# from `ios_signing`, and the Google Drive client from `google_drive` (decisions 0033,
+# 0085). It leaves the dmgs, zips and latest-mac.yml as build artifacts and attaches
+# nothing to a release: when GitHub's Mac runners go unassigned, the maintainer
+# uploads these artifacts to the release (docs/releasing.ko.md, "Mac 설치 파일").
+
+workflows:
+  mac-desktop:
+    name: Desktop macOS (Developer ID)
+    instance_type: mac_mini_m2
+    max_build_duration: 120
+    environment:
+      xcode: latest
+      node: 22
+      groups:
+        - mac_signing
+        - ios_signing
+        - google_drive
+      vars:
+        GENOFFICE_MAC_X64: '1'
+        # the Developer ID comes only from CSC_LINK in the Package step
+        CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        NODE_OPTIONS: --max-old-space-size=6144
+        RUNNER_TEMP: /tmp/ieum-ci
+    cache:
+      cache_paths:
+        - $HOME/.npm
+        - $HOME/.cargo/registry
+        - $HOME/Library/Caches/electron
+        - $HOME/Library/Caches/electron-builder
+    scripts:
+      - name: Check that every secret this run needs is set
+        script: |
+          set -euo pipefail
+          for name in MAC_CSC_LINK MAC_CSC_KEY_PASSWORD APP_STORE_CONNECT_KEY_ID APP_STORE_CONNECT_ISSUER_ID APP_STORE_CONNECT_KEY_P8 GENOFFICE_GOOGLE_CLIENT_ID GENOFFICE_GOOGLE_CLIENT_SECRET; do
+            [ -n "${!name:-}" ] || { echo "Missing Codemagic variable: $name" >&2; exit 1; }
+          done
+          mkdir -p "$RUNNER_TEMP"
+
+      - name: Install Rust (both Mac CPUs)
+        script: |
+          set -euo pipefail
+          if ! command -v rustup >/dev/null 2>&1; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable
+          fi
+          . "$HOME/.cargo/env"
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          # The Opus codec of the voice recorder is built with it.
+          command -v cmake >/dev/null 2>&1 || brew install cmake
+          echo "PATH=$HOME/.cargo/bin:$PATH" >> "$CM_ENV"
+          rustc --version
+
+      - name: Install dependencies
+        # dependency install scripts never see the signing secrets
+        script: env -u MAC_CSC_LINK -u MAC_CSC_KEY_PASSWORD -u IOS_CERTIFICATE -u IOS_CERTIFICATE_PASSWORD -u IOS_MOBILE_PROVISION -u APP_STORE_CONNECT_KEY_P8 -u APP_STORE_CONNECT_KEY_ID -u APP_STORE_CONNECT_ISSUER_ID -u GENOFFICE_GOOGLE_CLIENT_ID -u GENOFFICE_GOOGLE_CLIENT_SECRET npm ci
+
+      - name: Build apps and the sidecars for both CPUs
+        script: |
+          set -euo pipefail
+          clean="env -u MAC_CSC_LINK -u MAC_CSC_KEY_PASSWORD -u IOS_CERTIFICATE -u IOS_CERTIFICATE_PASSWORD -u IOS_MOBILE_PROVISION -u APP_STORE_CONNECT_KEY_P8 -u APP_STORE_CONNECT_KEY_ID -u APP_STORE_CONNECT_ISSUER_ID"
+          $clean npm run build:all
+          $clean npm run native:build:universal -w @genoffice/sheets
+          $clean npm run native:build:universal -w @genoffice/file-parse
+          # nothing until apps/voice/release.json says that voice notes are released
+          $clean node tools/prepare-voice.mjs
+
+      - name: Package (Developer ID, notarized)
+        script: |
+          set -euo pipefail
+          key="$RUNNER_TEMP/notary/AuthKey_$APP_STORE_CONNECT_KEY_ID.p8"
+          mkdir -p "$(dirname "$key")"
+          trap 'rm -rf "$RUNNER_TEMP/notary"; security delete-keychain "$RUNNER_TEMP/ieum-devid.keychain-db" 2>/dev/null || true' EXIT
+          (umask 077 && printf '%s' "$APP_STORE_CONNECT_KEY_P8" > "$key")
+          . apps/shell/build/mac-ci-keychain.sh
+          export GENOFFICE_MAC_SIGN=1
+          export APPLE_API_KEY="$key" APPLE_API_KEY_ID="$APP_STORE_CONNECT_KEY_ID" APPLE_API_ISSUER="$APP_STORE_CONNECT_ISSUER_ID"
+          unset MAC_CSC_LINK MAC_CSC_KEY_PASSWORD APP_STORE_CONNECT_KEY_P8 IOS_CERTIFICATE IOS_CERTIFICATE_PASSWORD IOS_MOBILE_PROVISION
+          npm run dist:mac -w @genoffice/shell -- --publish never
+
+      # same check as mac-build.yml: a release build carries the Drive client
+      - name: The Google Drive client is in the build
+        script: |
+          grep -rqs "apps.googleusercontent.com" apps/shell/out/main || {
+            echo "the Google Drive client did not reach the shell build" >&2
+            exit 1
+          }
+
+      - name: Check the signatures and the bundled programs
+        script: |
+          set -euo pipefail
+          for pair in mac-arm64:arm64 mac:x86_64; do
+            dir="${pair%%:*}"
+            cpu="${pair##*:}"
+            app="apps/shell/release/$dir/IeumOffice.app"
+            codesign --verify --deep --strict --verbose=2 "$app"
+            signature="$(codesign -dvv "$app" 2>&1)"
+            echo "$signature"
+            grep -q 'Authority=Developer ID Application: Junil Park (7WD2WB9YBH)' <<<"$signature"
+            grep -q 'flags=.*(runtime)' <<<"$signature"
+            assessment="$(spctl --assess --type execute -vv "$app" 2>&1)"
+            echo "$assessment"
+            grep -q 'source=Notarized Developer ID' <<<"$assessment"
+            xcrun stapler validate "$app"
+            for bin in \
+              "$app/Contents/MacOS/IeumOffice" \
+              "$app/Contents/Resources/native/xlsx-sidecar" \
+              "$app/Contents/Resources/native/ieum-parse-sidecar" \
+              "$app/Contents/Resources/ocr/vision-ocr"; do
+              test -f "$bin" || { echo "missing: $bin"; exit 1; }
+              lipo -archs "$bin" | grep -qw "$cpu" || { echo "not $cpu: $bin"; exit 1; }
+            done
+            test -f "$app/Contents/Resources/wasm/hwp5_bg.wasm" || { echo "missing: hwp5_bg.wasm"; exit 1; }
+            test -f "$app/Contents/Resources/wasm/print_layout_bg.wasm" || { echo "missing: print_layout_bg.wasm"; exit 1; }
+          done
+          node tools/check-voice-packaged.mjs apps/shell/release/mac-arm64/IeumOffice.app/Contents/Resources --arch arm64
+          node tools/check-voice-packaged.mjs apps/shell/release/mac/IeumOffice.app/Contents/Resources --arch x64
+          ls apps/shell/release/IeumOffice-*-arm64.dmg apps/shell/release/IeumOffice-*-x64.dmg
+          for dmg in apps/shell/release/IeumOffice-*.dmg; do
+            xcrun stapler validate "$dmg"
+            spctl --assess --type open --context context:primary-signature -vv "$dmg"
+          done
+
+      # same check as mac-build.yml: each update zip unpacks into one signed app
+      # of the feed's version, and the real swap script installs the arm64 one
+      - name: Check the update zips and the swap
+        script: |
+          set -euo pipefail
+          release=apps/shell/release
+          feed=$(ls $release/*-mac.yml)
+          version=$(sed -n 's/^version: *//p' "$feed" | tr -d "'\"")
+          id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$release/mac-arm64/IeumOffice.app/Contents/Info.plist")
+          for name in "IeumOffice-$version-arm64-mac.zip" "IeumOffice-$version-mac.zip"; do
+            grep -qF "url: $name" "$feed" || { echo "not in $feed: $name"; exit 1; }
+            out="$RUNNER_TEMP/unzip-$name"
+            rm -rf "$out"
+            mkdir -p "$out"
+            ditto -x -k "$release/$name" "$out"
+            shopt -s nullglob
+            apps=("$out"/*.app)
+            shopt -u nullglob
+            [ "${#apps[@]}" -eq 1 ] || { echo "$name holds ${#apps[@]} apps"; exit 1; }
+            plist="${apps[0]}/Contents/Info.plist"
+            test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")" = "$version"
+            test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")" = "$id"
+            codesign --verify --deep --strict "${apps[0]}"
+          done
+          node -e '
+            const fs = require("fs")
+            const src = fs.readFileSync("apps/shell/src/main/mac-update.ts", "utf8")
+            const m = /export const MAC_SWAP_SCRIPT = `([\s\S]*?)`\n/.exec(src)
+            fs.writeFileSync(process.argv[1], m[1].replace(/\\\\n/g, "\\n"))
+          ' "$RUNNER_TEMP/swap.sh"
+          apps_dir="$RUNNER_TEMP/Applications"
+          rm -rf "$apps_dir"
+          mkdir -p "$apps_dir/.IeumOffice.app.update"
+          ditto "$release/mac/IeumOffice.app" "$apps_dir/IeumOffice.app"
+          ditto -x -k "$release/IeumOffice-$version-arm64-mac.zip" "$apps_dir/.IeumOffice.app.update"
+          true & gone=$!
+          wait "$gone"
+          /bin/sh -c "$(cat "$RUNNER_TEMP/swap.sh")" ieumoffice-update "$gone" \
+            "$apps_dir/IeumOffice.app" "$apps_dir/.IeumOffice.app.update/IeumOffice.app" \
+            "$apps_dir/.IeumOffice.app.update" "$apps_dir/.IeumOffice.app.previous" \
+            "$RUNNER_TEMP/update-log.txt" /usr/bin/true
+          cat "$RUNNER_TEMP/update-log.txt"
+          grep -q 'installed the new version' "$RUNNER_TEMP/update-log.txt"
+          test "$(ls -A "$apps_dir")" = "IeumOffice.app"
+          lipo -archs "$apps_dir/IeumOffice.app/Contents/MacOS/IeumOffice" | grep -qw arm64
+          codesign --verify --deep --strict "$apps_dir/IeumOffice.app"
+
+      - name: Smoke test the packaged apps
+        script: |
+          set -euo pipefail
+          arch -x86_64 /usr/bin/true 2>/dev/null ||
+            sudo softwareupdate --install-rosetta --agree-to-license
+          for pair in mac-arm64:arm64 mac:x86_64; do
+            dir="${pair%%:*}"
+            cpu="${pair##*:}"
+            exe="apps/shell/release/$dir/IeumOffice.app/Contents/MacOS/IeumOffice"
+            work="$RUNNER_TEMP/smoke-$cpu"
+            mkdir -p "$work"
+            printf '# Smoke test\n\nHello from the macOS build.\n' > "$work/note.md"
+            printf 'name,count\napple,3\npear,5\n' > "$work/table.csv"
+            for input in note.md table.csv; do
+              arch "-$cpu" "$exe" --headless-export "$work/$input" --to pdf --out "$work/$input.pdf" --json
+              test -s "$work/$input.pdf"
+            done
+          done
+    artifacts:
+      - apps/shell/release/*.dmg
+      - apps/shell/release/*.zip
+      - apps/shell/release/*.blockmap
+      - apps/shell/release/*-mac.yml
+
+  ios-testflight:
+    name: Mobile iOS TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 120
+    environment:
+      xcode: latest
+      node: 22
+      groups:
+        - ios_signing
+      vars:
+        APPLE_DEVELOPMENT_TEAM: 7WD2WB9YBH
+        # The mobile web bundle runs out of Node's default heap (same as on GitHub).
+        NODE_OPTIONS: --max-old-space-size=6144
+        # Above the builds GitHub Actions already uploaded (run numbers).
+        BUILD_NUMBER_OFFSET: '100'
+    cache:
+      cache_paths:
+        - $HOME/.npm
+        - $HOME/.cargo/registry
+    scripts:
+      - name: Check that every secret this run needs is set
+        script: |
+          set -euo pipefail
+          missing=""
+          names="IOS_CERTIFICATE IOS_CERTIFICATE_PASSWORD IOS_MOBILE_PROVISION"
+          if [ "${UPLOAD_TESTFLIGHT:-false}" = "true" ]; then
+            names="$names APP_STORE_CONNECT_KEY_ID APP_STORE_CONNECT_ISSUER_ID APP_STORE_CONNECT_KEY_P8"
+            if [ "${CM_BRANCH:-}" != "main" ]; then
+              echo "TestFlight uploads run from main only (this build: ${CM_BRANCH:-unknown})" >&2
+              exit 1
+            fi
+          fi
+          for name in $names; do
+            if [ -z "${!name:-}" ]; then missing="$missing $name"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "Missing Codemagic variables in the ios_signing group:$missing" >&2
+            exit 1
+          fi
+
+      - name: Install Rust (iOS aarch64)
+        script: |
+          set -euo pipefail
+          if ! command -v rustup >/dev/null 2>&1; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable
+          fi
+          . "$HOME/.cargo/env"
+          rustup target add aarch64-apple-ios
+          # swift-rs needs llvm-objcopy, or Xcode 27 hides the plugins' @_cdecl symbols at link time.
+          rustup component add llvm-tools
+          # The speech engine and the Opus codec of the voice notes are built with it.
+          command -v cmake >/dev/null 2>&1 || brew install cmake
+          echo "PATH=$HOME/.cargo/bin:$PATH" >> "$CM_ENV"
+          rustc --version
+
+      - name: Install dependencies
+        # Dependency install scripts never see the signing secrets.
+        script: env -u IOS_CERTIFICATE -u IOS_CERTIFICATE_PASSWORD -u IOS_MOBILE_PROVISION -u APP_STORE_CONNECT_KEY_P8 -u APP_STORE_CONNECT_KEY_ID -u APP_STORE_CONNECT_ISSUER_ID npm ci
+
+      - name: Build frontend and rhwp studio bundle
+        script: |
+          set -euo pipefail
+          env -u IOS_CERTIFICATE -u IOS_CERTIFICATE_PASSWORD -u IOS_MOBILE_PROVISION -u APP_STORE_CONNECT_KEY_P8 -u APP_STORE_CONNECT_KEY_ID -u APP_STORE_CONNECT_ISSUER_ID npm run studio -w @genoffice/hwp
+          env -u IOS_CERTIFICATE -u IOS_CERTIFICATE_PASSWORD -u IOS_MOBILE_PROVISION -u APP_STORE_CONNECT_KEY_P8 -u APP_STORE_CONNECT_KEY_ID -u APP_STORE_CONNECT_ISSUER_ID npm run build -w @genoffice/mobile
+          test -f apps/mobile/dist/studio/index.html
+
+      - name: Initialize iOS project and inject native config
+        working_directory: apps/mobile
+        script: |
+          set -euo pipefail
+          env -u IOS_CERTIFICATE -u IOS_CERTIFICATE_PASSWORD -u IOS_MOBILE_PROVISION -u APP_STORE_CONNECT_KEY_P8 -u APP_STORE_CONNECT_KEY_ID -u APP_STORE_CONNECT_ISSUER_ID npx --yes @tauri-apps/cli@2 ios init --ci
+          env -u IOS_CERTIFICATE -u IOS_CERTIFICATE_PASSWORD -u IOS_MOBILE_PROVISION -u APP_STORE_CONNECT_KEY_P8 -u APP_STORE_CONNECT_KEY_ID -u APP_STORE_CONNECT_ISSUER_ID node scripts/apply-native-config.mjs ios
+
+      # Manual signing on purpose, as on GitHub: the build gets the distribution
+      # certificate and one App Store profile, and no App Store Connect key.
+      - name: Build the signed App Store IPA
+        working_directory: apps/mobile
+        script: |
+          set -euo pipefail
+          build_number=$((BUILD_NUMBER + BUILD_NUMBER_OFFSET))
+          echo "BUILD_VERSION=$build_number" >> "$CM_ENV"
+          config="{\"build\":{\"beforeBuildCommand\":\"\"},\"bundle\":{\"iOS\":{\"bundleVersion\":\"$build_number\"}}}"
+          env -u APP_STORE_CONNECT_KEY_P8 -u APP_STORE_CONNECT_KEY_ID -u APP_STORE_CONNECT_ISSUER_ID \
+            npx --yes @tauri-apps/cli@2 ios build \
+              --target aarch64 \
+              --export-method app-store-connect \
+              --ci \
+              -c "$config"
+          ipa="$(find src-tauri/gen/apple/build -name '*.ipa' -type f | head -n 1)"
+          if [ -z "$ipa" ]; then
+            echo "No IPA was produced" >&2
+            exit 1
+          fi
+          mkdir -p dist-ipa
+          cp "$ipa" dist-ipa/IeumOffice.ipa
+
+      - name: Audit the IPA
+        working_directory: apps/mobile
+        script: |
+          set -euo pipefail
+          work="$CM_BUILD_DIR/ipa-audit"
+          mkdir -p "$work"
+          unzip -q dist-ipa/IeumOffice.ipa -d "$work"
+          app="$(find "$work/Payload" -maxdepth 1 -name '*.app' -type d | head -n 1)"
+          test -n "$app"
+          codesign --verify --deep --strict "$app"
+          bundle_id="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")"
+          build="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$app/Info.plist")"
+          version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Info.plist")"
+          expected_version="$(node -p 'const fs = require("node:fs"); const base = require("./src-tauri/tauri.conf.json"); (fs.existsSync("./src-tauri/tauri.ios.conf.json") && require("./src-tauri/tauri.ios.conf.json").version) || base.version')"
+          echo "bundle id: $bundle_id, version: $version, build: $build"
+          test "$version" = "$expected_version"
+          test "$bundle_id" = "com.ieumoffice.mobile"
+          test "$build" = "$BUILD_VERSION"
+          test -f "$app/PrivacyInfo.xcprivacy"
+          codesign -d --entitlements :- "$app" > "$work/entitlements.plist"
+          debuggable="$(/usr/libexec/PlistBuddy -c 'Print :get-task-allow' "$work/entitlements.plist" 2>/dev/null || true)"
+          if [ "$debuggable" = "true" ]; then
+            echo "get-task-allow must not be true in a store build" >&2
+            exit 1
+          fi
+          rm -rf "$work"
+
+      - name: Upload to TestFlight
+        working_directory: apps/mobile
+        script: |
+          set -euo pipefail
+          if [ "${UPLOAD_TESTFLIGHT:-false}" != "true" ]; then
+            echo "Upload off: the IPA is kept as a build artifact only."
+            exit 0
+          fi
+          # altool looks for the key under this folder of the home directory.
+          keys="$HOME/.appstoreconnect/private_keys"
+          mkdir -p "$keys"
+          trap 'rm -rf "$keys"' EXIT
+          (umask 077 && printf '%s' "$APP_STORE_CONNECT_KEY_P8" > "$keys/AuthKey_$APP_STORE_CONNECT_KEY_ID.p8")
+          xcrun altool --upload-app --type ios --file dist-ipa/IeumOffice.ipa \
+            --apiKey "$APP_STORE_CONNECT_KEY_ID" --apiIssuer "$APP_STORE_CONNECT_ISSUER_ID"
+    artifacts:
+      - apps/mobile/dist-ipa/IeumOffice.ipa

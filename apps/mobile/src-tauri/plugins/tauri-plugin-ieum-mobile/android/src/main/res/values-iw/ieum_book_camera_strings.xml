@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ieum_book_camera_title">סריקת ספר</string>
+    <string name="ieum_book_camera_close">סגירה</string>
+    <string name="ieum_book_camera_done">סיום</string>
+    <string name="ieum_book_camera_captured_count">צולמו %1$d</string>
+    <string name="ieum_book_camera_shutter">צילום</string>
+    <string name="ieum_book_camera_guide_place_book">הנח את הספר בתוך המסגרת</string>
+    <string name="ieum_book_camera_guide_move_farther">הרחק מעט</string>
+    <string name="ieum_book_camera_guide_move_closer">קרב מעט</string>
+    <string name="ieum_book_camera_guide_hold_steady">החזק יציב</string>
+    <string name="ieum_book_camera_guide_ready">מוכן לצילום</string>
+    <string name="ieum_book_camera_guide_turn_page">הפוך לעמוד הבא</string>
+    <string name="ieum_book_camera_layout_label">פריסת עמוד</string>
+    <string name="ieum_book_camera_layout_single">עמוד אחד</string>
+    <string name="ieum_book_camera_layout_spread">שני עמודים</string>
+    <string name="ieum_book_camera_layout_auto">אוטומטי</string>
+    <string name="ieum_book_camera_mode_label">מצב צילום</string>
+    <string name="ieum_book_camera_mode_page_turn">בהפיכת עמוד</string>
+    <string name="ieum_book_camera_mode_interval">במרווחי זמן</string>
+    <string name="ieum_book_camera_mode_manual">ידני</string>
+    <string name="ieum_book_camera_interval_label">מרווח</string>
+    <string name="ieum_book_camera_interval_seconds">%1$d שנ׳</string>
+    <string name="ieum_book_camera_interval_start">התחלה</string>
+    <string name="ieum_book_camera_interval_pause">השהיה</string>
+    <string name="ieum_book_camera_interval_resume">המשך</string>
+    <string name="ieum_book_camera_interval_countdown">צילום בעוד %1$d שנ׳</string>
+    <string name="ieum_book_camera_finger_label">הסרת אצבעות</string>
+    <string name="ieum_book_camera_on">פועל</string>
+    <string name="ieum_book_camera_off">כבוי</string>
+    <string name="ieum_book_camera_order_label">סדר העמודים</string>
+    <string name="ieum_book_camera_order_left_first">שמאל קודם</string>
+    <string name="ieum_book_camera_order_right_first">ימין קודם</string>
+    <string name="ieum_book_camera_flash_label">מבזק</string>
+    <string name="ieum_book_camera_settings">הגדרות צילום</string>
+    <string name="ieum_book_camera_permission_title">נדרשת הרשאת מצלמה</string>
+    <string name="ieum_book_camera_permission_body">אפשר גישה למצלמה כדי לסרוק ספרים. התמונות שצולמו נשארות במכשיר שלך בלבד.</string>
+    <string name="ieum_book_camera_open_settings">פתיחת הגדרות</string>
+    <string name="ieum_book_camera_import_photos">ייבוא מתמונות</string>
+    <string name="ieum_book_camera_low_storage_title">אין מספיק שטח אחסון</string>
+    <string name="ieum_book_camera_low_storage_body">הצילום נעצר עקב מחסור במקום פנוי. העמודים שצולמו עד כה נשמרו.</string>
+    <string name="ieum_book_camera_init_error">לא ניתן לפתוח את המצלמה</string>
+</resources>

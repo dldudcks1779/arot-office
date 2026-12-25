@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ieum_voice_channel_recording">Nagrywanie</string>
+    <string name="ieum_voice_channel_alerts">Alerty nagrywania</string>
+    <string name="ieum_voice_recording">Trwa nagrywanie</string>
+    <string name="ieum_voice_paused">Wstrzymano</string>
+    <string name="ieum_voice_waiting">Oczekiwanie na mikrofon</string>
+    <string name="ieum_voice_waiting_call">Ruszy dalej po połączeniu lub innym dźwięku</string>
+    <string name="ieum_voice_saving">Zapisywanie nagrania</string>
+    <string name="ieum_voice_so_far">Nagrano dotąd: %1$s</string>
+    <string name="ieum_voice_finish">Zakończ</string>
+    <string name="ieum_voice_mic_phone">Mikrofon telefonu</string>
+    <string name="ieum_voice_mic_headset">Mikrofon słuchawek</string>
+    <string name="ieum_voice_mic_usb">Mikrofon USB</string>
+
+    <string name="ieum_voice_ask_break">Zachować część po przerwie?</string>
+    <string name="ieum_voice_ask_break_text">Nagrywanie było przerwane (czas przerwy: %1$s) i znów trwa. Dotknij, aby wybrać. Do tego czasu nagrywanie trwa.</string>
+    <string name="ieum_voice_not_recording">W tej chwili nic się nie nagrywa</string>
+    <string name="ieum_voice_not_recording_text">Czas od przerwania: %1$s. Nagrywanie ruszy dalej, gdy mikrofon będzie wolny.</string>
+    <string name="ieum_voice_no_microphone">Żaden mikrofon nie działa</string>
+    <string name="ieum_voice_no_microphone_text">Nagrywanie ruszy dalej, gdy tylko któryś zadziała.</string>
+    <string name="ieum_voice_not_allowed">Brak zgody na mikrofon</string>
+    <string name="ieum_voice_not_allowed_text">Zezwól na to w ustawieniach, aby nagrywać dalej.</string>
+    <string name="ieum_voice_open_app">Nagrywanie zostało zatrzymane</string>
+    <string name="ieum_voice_open_app_text">Dotknij, aby kontynuować. To, co nagrano, jest bezpieczne.</string>
+    <string name="ieum_voice_no_sound">Mikrofon nie daje dźwięku</string>
+    <string name="ieum_voice_no_sound_text">Nagrywanie nadal trwa.</string>
+    <string name="ieum_voice_no_speech">Nagrywanie nadal trwa</string>
+    <string name="ieum_voice_no_speech_text">Od 30 minut nikt nic nie mówił.</string>
+    <string name="ieum_voice_paused_long">Nagrywanie jest nadal wstrzymane</string>
+    <string name="ieum_voice_paused_long_text">Jest wstrzymane od 30 minut.</string>
+    <string name="ieum_voice_disk_low">Zostało mało miejsca</string>
+    <string name="ieum_voice_disk_low_text">Gdy się skończy, nagranie zostanie zapisane i zakończone.</string>
+    <string name="ieum_voice_cannot_write">Nie można zapisać nagrania</string>
+    <string name="ieum_voice_cannot_write_text">Zwolnij miejsce. Do tego czasu dźwięk pozostaje w pamięci RAM.</string>
+    <string name="ieum_voice_switched">Zmieniono mikrofon</string>
+    <string name="ieum_voice_switched_text">Nagrywa teraz: %1$s</string>
+    <string name="ieum_voice_ended">Nagrywanie zakończone</string>
+    <string name="ieum_voice_ended_text">Dotknij, aby zapisać.</string>
+    <string name="ieum_voice_ended_disk">Nagrywanie zakończone: brak miejsca</string>
+    <string name="ieum_voice_ended_disk_text">Wszystko do tej chwili jest bezpieczne. Dotknij, aby zapisać.</string>
+
+    <string name="ieum_voice_channel_hearing">Transkrypcja</string>
+    <string name="ieum_voice_hearing">Trwa transkrypcja</string>
+    <string name="ieum_voice_hearing_voices">Rozróżnianie mówiących</string>
+    <string name="ieum_voice_hearing_resting">Ruszy dalej po nagraniu</string>
+    <string name="ieum_voice_hearing_stop">Zatrzymaj</string>
+    <string name="ieum_voice_fetching">Pobieranie modeli mowy</string>
+    <string name="ieum_voice_fetching_wifi">Pobieranie ruszy dalej, gdy telefon połączy się z Wi‑Fi</string>
+    <string name="ieum_voice_fetching_network">Pobieranie ruszy dalej, gdy telefon połączy się z internetem</string>
+    <string name="ieum_voice_fetching_ended">Pobieranie nie jest ukończone. Możesz je kontynuować w aplikacji.</string>
+    <string name="ieum_voice_fetching_stopped">Pobieranie zatrzymane</string>
+    <string name="ieum_voice_fetched">Gotowe do transkrypcji</string>
+    <string name="ieum_voice_fetched_text">Ten telefon może teraz zamieniać notatki głosowe na tekst.</string>
+    <string name="ieum_voice_heard">Tekst gotowy</string>
+    <string name="ieum_voice_heard_text">Dotknij, aby zobaczyć.</string>
+    <string name="ieum_voice_hearing_ended">Transkrypcja zatrzymana</string>
+    <string name="ieum_voice_hearing_ended_text">To, co zrobiono, pozostało. Możesz kontynuować w aplikacji.</string>
+    <string name="ieum_voice_hearing_hot">Telefon jest zbyt gorący, więc transkrypcja została zatrzymana. Spróbuj ponownie, gdy ostygnie.</string>
+    <string name="ieum_voice_hearing_memory">Zabrakło pamięci na transkrypcję. Zamknij inne aplikacje i spróbuj ponownie.</string>
+    <string name="ieum_voice_hearing_disk">Na telefonie brakuje miejsca.</string>
+</resources>

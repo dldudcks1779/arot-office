@@ -1,0 +1,34 @@
+/* The bar for going through the AI's changes. It sits over the document, not in its way. */
+.mobile-ai-review {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-2);
+}
+
+.mobile-ai-review-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-half);
+  font-size: var(--m-text-body-s);
+  line-height: var(--m-line-body);
+}
+
+.mobile-ai-review-line {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.mobile-ai-review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-inline-start: calc(-1 * var(--m-space-3));
+}
+
+.mobile-ai-review-space {
+  flex: 1;
+}

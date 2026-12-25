@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ieum_book_camera_title">पुस्तक स्कैन</string>
+    <string name="ieum_book_camera_close">बंद करें</string>
+    <string name="ieum_book_camera_done">पूरा हुआ</string>
+    <string name="ieum_book_camera_captured_count">%1$d खींचे गए</string>
+    <string name="ieum_book_camera_shutter">कैप्चर करें</string>
+    <string name="ieum_book_camera_guide_place_book">किताब को फ्रेम के अंदर रखें</string>
+    <string name="ieum_book_camera_guide_move_farther">थोड़ा दूर ले जाएँ</string>
+    <string name="ieum_book_camera_guide_move_closer">थोड़ा पास लाएँ</string>
+    <string name="ieum_book_camera_guide_hold_steady">स्थिर रखें</string>
+    <string name="ieum_book_camera_guide_ready">कैप्चर के लिए तैयार</string>
+    <string name="ieum_book_camera_guide_turn_page">अगला पृष्ठ पलटें</string>
+    <string name="ieum_book_camera_layout_label">पृष्ठ लेआउट</string>
+    <string name="ieum_book_camera_layout_single">एक पृष्ठ</string>
+    <string name="ieum_book_camera_layout_spread">दो पृष्ठ</string>
+    <string name="ieum_book_camera_layout_auto">स्वतः</string>
+    <string name="ieum_book_camera_mode_label">कैप्चर मोड</string>
+    <string name="ieum_book_camera_mode_page_turn">पृष्ठ पलटने पर</string>
+    <string name="ieum_book_camera_mode_interval">अंतराल पर</string>
+    <string name="ieum_book_camera_mode_manual">मैन्युअल</string>
+    <string name="ieum_book_camera_interval_label">अंतराल</string>
+    <string name="ieum_book_camera_interval_seconds">%1$d से.</string>
+    <string name="ieum_book_camera_interval_start">शुरू करें</string>
+    <string name="ieum_book_camera_interval_pause">रोकें</string>
+    <string name="ieum_book_camera_interval_resume">फिर से शुरू करें</string>
+    <string name="ieum_book_camera_interval_countdown">%1$d से. में कैप्चर</string>
+    <string name="ieum_book_camera_finger_label">अँगुलियाँ हटाएँ</string>
+    <string name="ieum_book_camera_on">चालू</string>
+    <string name="ieum_book_camera_off">बंद</string>
+    <string name="ieum_book_camera_order_label">पृष्ठ क्रम</string>
+    <string name="ieum_book_camera_order_left_first">बायाँ पहले</string>
+    <string name="ieum_book_camera_order_right_first">दायाँ पहले</string>
+    <string name="ieum_book_camera_flash_label">फ्लैश</string>
+    <string name="ieum_book_camera_settings">कैप्चर सेटिंग्स</string>
+    <string name="ieum_book_camera_permission_title">कैमरा अनुमति आवश्यक है</string>
+    <string name="ieum_book_camera_permission_body">किताबें स्कैन करने के लिए कैमरा एक्सेस की अनुमति दें। खींची गई तस्वीरें आपके डिवाइस पर ही रहती हैं।</string>
+    <string name="ieum_book_camera_open_settings">सेटिंग्स खोलें</string>
+    <string name="ieum_book_camera_import_photos">फ़ोटो से आयात करें</string>
+    <string name="ieum_book_camera_low_storage_title">स्टोरेज कम है</string>
+    <string name="ieum_book_camera_low_storage_body">पर्याप्त स्टोरेज न होने के कारण कैप्चर रोका गया। अब तक खींचे गए पृष्ठ सुरक्षित हैं।</string>
+    <string name="ieum_book_camera_init_error">कैमरा नहीं खुल सका</string>
+</resources>

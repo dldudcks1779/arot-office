@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ieum_voice_channel_recording">Opname</string>
+    <string name="ieum_voice_channel_alerts">Meldingen over opnamen</string>
+    <string name="ieum_voice_recording">Opname loopt</string>
+    <string name="ieum_voice_paused">Gepauzeerd</string>
+    <string name="ieum_voice_waiting">Wachten op een microfoon</string>
+    <string name="ieum_voice_waiting_call">Gaat verder na het gesprek of ander geluid</string>
+    <string name="ieum_voice_saving">Opname wordt opgeslagen</string>
+    <string name="ieum_voice_so_far">Tot nu toe opgenomen: %1$s</string>
+    <string name="ieum_voice_finish">Beëindigen</string>
+    <string name="ieum_voice_mic_phone">Telefoonmicrofoon</string>
+    <string name="ieum_voice_mic_headset">Headsetmicrofoon</string>
+    <string name="ieum_voice_mic_usb">USB-microfoon</string>
+
+    <string name="ieum_voice_ask_break">Het deel na de onderbreking bewaren?</string>
+    <string name="ieum_voice_ask_break_text">De opname was onderbroken (%1$s) en loopt weer. Tik om te kiezen. Tot die tijd wordt er doorgegaan met opnemen.</string>
+    <string name="ieum_voice_not_recording">Er wordt nu niets opgenomen</string>
+    <string name="ieum_voice_not_recording_text">De opname is %1$s geleden onderbroken. Ze gaat verder zodra de microfoon vrij is.</string>
+    <string name="ieum_voice_no_microphone">Geen enkele microfoon werkt</string>
+    <string name="ieum_voice_no_microphone_text">De opname gaat verder zodra er een werkt.</string>
+    <string name="ieum_voice_not_allowed">De microfoon is niet toegestaan</string>
+    <string name="ieum_voice_not_allowed_text">Sta het toe in de instellingen om verder op te nemen.</string>
+    <string name="ieum_voice_open_app">De opname is gestopt</string>
+    <string name="ieum_voice_open_app_text">Tik om verder te gaan. Wat is opgenomen, is bewaard.</string>
+    <string name="ieum_voice_no_sound">De microfoon geeft geen geluid</string>
+    <string name="ieum_voice_no_sound_text">De opname loopt nog.</string>
+    <string name="ieum_voice_no_speech">Er wordt nog opgenomen</string>
+    <string name="ieum_voice_no_speech_text">Er is al 30 minuten niet gesproken.</string>
+    <string name="ieum_voice_paused_long">De opname is nog gepauzeerd</string>
+    <string name="ieum_voice_paused_long_text">Ze is al 30 minuten gepauzeerd.</string>
+    <string name="ieum_voice_disk_low">Weinig ruimte over</string>
+    <string name="ieum_voice_disk_low_text">Als de ruimte op is, wordt de opname opgeslagen en beëindigd.</string>
+    <string name="ieum_voice_cannot_write">De opname kan niet worden opgeslagen</string>
+    <string name="ieum_voice_cannot_write_text">Maak ruimte vrij. Tot die tijd blijft het geluid in het geheugen.</string>
+    <string name="ieum_voice_switched">Andere microfoon</string>
+    <string name="ieum_voice_switched_text">Er wordt nu opgenomen met: %1$s</string>
+    <string name="ieum_voice_ended">Opname beëindigd</string>
+    <string name="ieum_voice_ended_text">Tik om op te slaan.</string>
+    <string name="ieum_voice_ended_disk">Opname beëindigd: geen ruimte meer</string>
+    <string name="ieum_voice_ended_disk_text">Alles tot hier is bewaard. Tik om op te slaan.</string>
+
+    <string name="ieum_voice_channel_hearing">Uitschrijven</string>
+    <string name="ieum_voice_hearing">Bezig met uitschrijven</string>
+    <string name="ieum_voice_hearing_voices">Sprekers onderscheiden</string>
+    <string name="ieum_voice_hearing_resting">Gaat verder na de opname</string>
+    <string name="ieum_voice_hearing_stop">Stoppen</string>
+    <string name="ieum_voice_fetching">Spraakmodellen worden gedownload</string>
+    <string name="ieum_voice_fetching_wifi">Het downloaden gaat verder zodra de telefoon wifi heeft</string>
+    <string name="ieum_voice_fetching_network">Het downloaden gaat verder zodra de telefoon online is</string>
+    <string name="ieum_voice_fetching_ended">Het downloaden is niet klaar. Je kunt ermee doorgaan in de app.</string>
+    <string name="ieum_voice_fetching_stopped">Downloaden gestopt</string>
+    <string name="ieum_voice_fetched">Klaar om uit te schrijven</string>
+    <string name="ieum_voice_fetched_text">Spraaknotities kunnen nu op deze telefoon worden uitgeschreven.</string>
+    <string name="ieum_voice_heard">Tekst klaar</string>
+    <string name="ieum_voice_heard_text">Tik om te bekijken.</string>
+    <string name="ieum_voice_hearing_ended">Uitschrijven gestopt</string>
+    <string name="ieum_voice_hearing_ended_text">Wat klaar is, blijft bewaard. Je kunt doorgaan in de app.</string>
+    <string name="ieum_voice_hearing_hot">De telefoon is te heet, dus het uitschrijven is gestopt. Probeer het opnieuw als hij is afgekoeld.</string>
+    <string name="ieum_voice_hearing_memory">Er is niet genoeg geheugen om dit uit te schrijven. Sluit andere apps en probeer het opnieuw.</string>
+    <string name="ieum_voice_hearing_disk">Er is niet genoeg ruimte op de telefoon.</string>
+</resources>

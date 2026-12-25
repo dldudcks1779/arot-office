@@ -1,0 +1,32 @@
+import type { zh } from './zh'
+
+export const vi = {
+  noticeAskBreak: 'Việc ghi âm tiếp tục sau khi gián đoạn {minutes} phút',
+  noticeAskBreakBody: 'Giữ phần đã ghi từ lúc đó, hay bỏ đi và kết thúc?',
+  noticeAskSleep: 'Ghi âm đã dừng khi máy tính ngủ',
+  noticeAskSleepBody: 'Ghi âm tiếp, hay kết thúc tại đây?',
+  noticeSwitched: 'Hiện đang ghi âm bằng micrô khác',
+  noticeNoMicrophone: 'Không có micrô nào hoạt động',
+  noticeNoMicrophoneBody: 'Việc ghi âm sẽ tiếp tục khi bạn kết nối một micrô.',
+  noticeNotAllowed: 'GenOffice không được phép dùng micrô',
+  noticeNotAllowedBody: 'Hãy cho phép trong cài đặt hệ thống và việc ghi âm sẽ tiếp tục.',
+  noticeNotRecording: 'Hiện không ghi được âm thanh nào',
+  noticeNotRecordingBody: 'Chương trình khác hoặc hệ thống đang giữ micrô.',
+  noticeNoSound: 'Micrô không có âm thanh',
+  noticeNoSoundBody: 'Hãy kiểm tra xem micrô có bị tắt tiếng không. Việc ghi âm vẫn tiếp tục.',
+  noticeNoSpeech: 'Đã 30 phút không có ai nói',
+  noticeNoSpeechBody: 'Bạn vẫn đang ghi âm chứ?',
+  noticePausedLong: 'Việc ghi âm đã tạm dừng 30 phút',
+  noticePausedLongBody: 'Ghi âm tiếp, hay kết thúc?',
+  noticeDiskLow: 'Ổ đĩa gần đầy',
+  noticeDiskLowBody: 'Khi hết dung lượng, bản ghi sẽ được lưu và kết thúc.',
+  noticeCannotWrite: 'Không thể ghi bản ghi âm vào ổ đĩa',
+  noticeCannotWriteBody: 'Bản ghi được giữ trong bộ nhớ và sẽ thử ghi lại.',
+  noticeMaySleep: 'Không thể giữ cho máy tính không ngủ',
+  noticeMaySleepBody:
+    'Nếu máy ngủ, việc ghi âm sẽ dừng. Thỉnh thoảng hãy chạm vào máy tính khi đang ghi âm.',
+  noticeLost: 'Ghi âm đã dừng và không thể bắt đầu lại',
+  noticeLostBody: 'Phần đã ghi đến lúc này vẫn còn. Hãy mở bản ghi.',
+  noticeEndedDisk: 'Ghi âm đã kết thúc vì ổ đĩa đầy',
+  noticeEndedBody: 'Phần đã ghi đến lúc đó vẫn còn.',
+} satisfies Record<keyof typeof zh, string>

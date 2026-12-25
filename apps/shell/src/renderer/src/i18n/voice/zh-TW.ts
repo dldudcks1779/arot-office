@@ -1,0 +1,25 @@
+import type { zh } from './zh'
+
+export const zhTW = {
+  recording: '正在錄音',
+  paused: '已暫停',
+  showRecording: '前往錄音',
+  unsavedTitle: '未儲存的錄音',
+  recordedOn: '錄於 {when}',
+  addedTo: '接在 {name} 後面錄音',
+  unread: '有無法讀取的聲音',
+  endedDisk: '儲存空間已滿，錄音已結束',
+  endedAppAbsent: '應用程式已關閉，錄音已結束',
+  endedSystem: '電腦關機或登出，錄音已結束',
+  endedBroken: '錄音中斷了',
+  checking: '正在檢查',
+  open: '開啟',
+  delete: '刪除',
+  openOne: '開啟 {name}',
+  deleteOne: '刪除 {name}',
+  models: '語音轉文字模型',
+  modelsDesc: '把錄音轉成文字的模型在這台電腦上佔用 {size}。刪除後，下次需要時會重新下載。',
+  modelsDelete: '刪除模型',
+  modelsConfirm: '要刪除語音轉文字模型嗎？正在轉文字的會停止。錄音和文字會保留。',
+  modelsFailed: '無法刪除模型。',
+} satisfies Record<keyof typeof zh, string>

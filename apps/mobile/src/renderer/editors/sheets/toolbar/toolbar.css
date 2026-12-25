@@ -1,0 +1,396 @@
+/* Track T1 sheets: the edit toolbar groups and their sheets (XLS-T9). Colors are tokens only. */
+
+/* Group buttons carry their name beside the icon (design system 5.6). */
+/* four named groups share the phone's bar with insert, keyboard and AI */
+.mobile-shell-phone .ds-edit-bar-btn[data-item^='sheetsGroup-'] {
+  padding: 0 var(--m-space-2);
+  font-size: var(--m-text-caption);
+  font-weight: 600;
+}
+
+/* On a phone a group's sheet stands on the toolbar instead of covering it,
+   so another group is one tap away (design system 5.6). */
+.mobile-shell-phone [data-testid='sheets-toolbar-sheet-format'],
+.mobile-shell-phone [data-testid='sheets-toolbar-sheet-rows'],
+.mobile-shell-phone [data-testid='sheets-toolbar-sheet-sort'],
+.mobile-shell-phone [data-testid='sheets-toolbar-sheet-insert'],
+.mobile-shell-phone [data-testid='sheets-toolbar-sheet-conditionalFormat'] {
+  bottom: calc(var(--m-toolbar-h) + var(--m-safe-bottom));
+}
+
+.m-sheets-tb-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-4);
+  padding: 0 var(--m-space-4) var(--m-space-4);
+}
+
+.m-sheets-tb-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-2);
+}
+
+.m-sheets-tb-section-title {
+  margin: 0;
+  font-size: var(--m-text-caption);
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.m-sheets-tb-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--m-space-2);
+}
+
+/* faces are letters and marks of different widths */
+.m-sheets-tb-keys .m-sheets-tb-key {
+  width: auto;
+  min-width: var(--m-hit);
+  padding: 0 var(--m-space-2);
+  border: 1px solid var(--border);
+  font-size: var(--m-text-body);
+}
+
+.m-sheets-tb-keys .m-sheets-tb-key[aria-pressed='true'] {
+  border-color: var(--m-selected-border);
+}
+
+/* marks such as A− and .0+ read the same way in every language */
+.m-sheets-tb-face {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.m-sheets-tb-face[data-face='bold'] {
+  font-weight: 700;
+}
+.m-sheets-tb-face[data-face='italic'] {
+  font-style: italic;
+}
+.m-sheets-tb-face[data-face='underline'] {
+  text-decoration: underline;
+}
+.m-sheets-tb-face[data-face='strike'] {
+  text-decoration: line-through;
+}
+
+.m-sheets-tb-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--m-space-2);
+}
+
+.m-sheets-tb-section .ds-list-row {
+  border: 1px solid var(--border);
+  border-radius: var(--m-radius-control);
+}
+
+.m-sheets-tb-section .ds-list-row-trailing {
+  gap: var(--m-space-2);
+  max-width: 60%;
+}
+
+.m-sheets-tb-picker-value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[dir='rtl'] .m-sheets-tb-chevron {
+  transform: scaleX(-1);
+}
+
+.m-sheets-tb-back {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--m-space-2);
+  font-size: var(--m-text-body-s);
+}
+
+.m-sheets-tb-back-title {
+  min-width: 0;
+  color: var(--text-secondary);
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+
+/* the name at the start, its detail at the end */
+.m-sheets-tb-choices .ds-choice-group-list .ds-choice {
+  justify-content: space-between;
+}
+
+.m-sheets-tb-choice-detail {
+  max-width: 55%;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: var(--m-text-caption);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  direction: ltr;
+}
+
+.m-sheets-tb-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--m-space-1);
+}
+
+.m-sheets-tb-note,
+.m-sheets-tb-body,
+.m-sheets-tb-find-status {
+  margin: 0;
+  font-size: var(--m-text-body-s);
+  line-height: var(--m-line-body);
+  color: var(--text-secondary);
+}
+
+.m-sheets-tb-find-status {
+  min-height: var(--m-space-6);
+}
+
+.m-sheets-tb-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-1);
+  font-size: var(--m-text-caption);
+  color: var(--text-secondary);
+}
+
+.m-sheets-tb-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--m-space-2);
+}
+
+/* Conditional formatting sheet (V5). Colors are tokens only. */
+.m-sheets-cf-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-3);
+  padding: 0 var(--m-space-4) var(--m-space-4);
+}
+
+.m-sheets-cf-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.m-sheets-cf-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--m-radius-control);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.m-sheets-cf-card-body {
+  display: flex;
+  align-items: center;
+  gap: var(--m-space-3);
+  width: 100%;
+  min-height: var(--m-hit);
+  padding: var(--m-space-3);
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.m-sheets-cf-card-body:disabled {
+  cursor: default;
+}
+
+.m-sheets-cf-card-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-half);
+  flex: 1;
+  min-width: 0;
+}
+
+.m-sheets-cf-card-title {
+  font-size: var(--m-text-body-s);
+  font-weight: 600;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.m-sheets-cf-card-meta {
+  font-size: var(--m-text-caption);
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.m-sheets-cf-card-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--m-space-1);
+  padding: 0 var(--m-space-2) var(--m-space-1);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.m-sheets-cf-swatch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 64px;
+  height: 36px;
+  border: 1px solid var(--border);
+  border-radius: var(--m-radius-sm);
+  overflow: hidden;
+  font-size: var(--m-text-caption);
+  background: var(--bg);
+  color: var(--text);
+}
+
+.m-sheets-cf-swatch-hl {
+  padding: 0 var(--m-space-1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.m-sheets-cf-swatch-bar {
+  justify-content: flex-start;
+  padding: var(--m-space-1);
+}
+
+.m-sheets-cf-bar-fill {
+  display: block;
+  width: 72%;
+  height: 100%;
+  border-radius: var(--m-radius-xs);
+}
+
+.m-sheets-cf-swatch-icons {
+  gap: var(--m-space-half);
+  padding: 0 var(--m-space-half);
+}
+
+.m-sheets-cf-icon-img {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.m-sheets-cf-section,
+.m-sheets-cf-subsection,
+.m-sheets-cf-threshold,
+.m-sheets-cf-stop,
+.m-sheets-cf-thresholds {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-2);
+}
+
+.m-sheets-cf-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--m-space-2);
+}
+
+.m-sheets-cf-error {
+  color: var(--danger);
+  font-size: var(--m-text-caption);
+}
+
+.m-sheets-cf-live-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--m-hit);
+  padding: var(--m-space-2) var(--m-space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--m-radius-control);
+  font-size: var(--m-text-body);
+  background: var(--bg);
+  color: var(--text);
+}
+
+.m-sheets-cf-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--m-space-2);
+}
+
+.m-sheets-cf-scale-presets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--m-space-2);
+}
+
+.m-sheets-cf-scale-preset {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--m-hit);
+  padding: var(--m-space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--m-radius-control);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.m-sheets-cf-scale-strip {
+  display: block;
+  width: 100%;
+  height: 16px;
+  border-radius: var(--m-radius-xs);
+  border: 1px solid var(--border-subtle);
+}
+
+.m-sheets-cf-iconset-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--m-space-2);
+}
+
+.m-sheets-cf-iconset-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--m-space-1);
+  min-height: var(--m-hit);
+  padding: var(--m-space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--m-radius-control);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.m-sheets-cf-iconset-btn[aria-checked='true'] {
+  background: var(--m-selected-bg);
+  border-color: var(--m-selected-border);
+  box-shadow: 0 0 0 var(--m-selected-ring-w) var(--m-selected-ring);
+}
+
+.m-sheets-cf-icon-th-row {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--m-space-2);
+}
+
+.m-sheets-cf-th-type {
+  min-width: 0;
+}
+
+.m-sheets-cf-delete-btn {
+  color: var(--danger);
+}

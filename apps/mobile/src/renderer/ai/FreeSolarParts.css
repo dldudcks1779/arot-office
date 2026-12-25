@@ -1,0 +1,206 @@
+/* Solar Free on the phone (decision 0239): the settings card, the start sheet and the
+ * AI sheet's offer. The notice and consent parts are @genoffice/ui's FreeSolarTerms; on the
+ * phone their small print is read at body-s and every box is a full-height row. Tokens only. */
+
+.m-free-solar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-3);
+}
+
+.m-free-solar-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--m-space-2);
+}
+
+.m-free-solar-name {
+  font-size: var(--m-text-body);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.m-free-solar-desc {
+  margin: 0;
+  font-size: var(--m-text-body-s);
+  line-height: var(--m-line-body);
+  color: var(--text-secondary);
+}
+
+.m-free-solar-by {
+  margin: 0;
+  font-size: var(--m-text-caption);
+  color: var(--text-secondary);
+}
+
+/* Solar Free's own page in the settings: what is left today, then the notice and the boxes */
+.m-free-solar-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-4);
+}
+
+/* the folded notice brings its own room to press */
+.m-free-solar-page > .m-free-solar:has(> [data-free-solar-notice]) {
+  padding-block: var(--m-space-1);
+}
+
+.m-free-solar-today {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-2);
+  padding: 0 var(--m-space-half);
+}
+
+.m-free-solar-left {
+  margin: 0;
+  font-size: var(--m-text-title-l);
+  font-weight: 700;
+  line-height: var(--m-line-tight);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-strong);
+}
+
+.m-free-solar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--m-space-2);
+}
+
+/* the shared terms parts, phone-sized */
+.m-free-solar .ai-sub-start-terms,
+.m-free-solar-sheet .ai-sub-start-terms {
+  gap: var(--m-space-4);
+}
+
+.m-free-solar .ai-sub-terms,
+.m-free-solar-sheet .ai-sub-terms,
+.m-free-solar .ai-sub-terms-text,
+.m-free-solar-sheet .ai-sub-terms-text {
+  gap: var(--m-space-1);
+  font-size: var(--m-text-body-s);
+  line-height: var(--m-line-body);
+  color: var(--text-secondary);
+}
+
+.m-free-solar .ai-sub-terms-head,
+.m-free-solar-sheet .ai-sub-terms-head {
+  font-size: var(--m-text-body-s);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.m-free-solar .ai-sub-terms-list,
+.m-free-solar-sheet .ai-sub-terms-list {
+  margin: 0;
+  padding-inline-start: var(--m-space-5);
+}
+
+.m-free-solar .ai-sub-check,
+.m-free-solar-sheet .ai-sub-check {
+  display: flex;
+  align-items: center;
+  gap: var(--m-space-3);
+  min-height: var(--m-hit);
+  font-size: var(--m-text-body-s);
+  color: var(--text-primary);
+}
+
+.m-free-solar .ai-sub-check input,
+.m-free-solar-sheet .ai-sub-check input {
+  flex: none;
+  width: var(--m-icon-m);
+  height: var(--m-icon-m);
+  margin: 0;
+  accent-color: var(--m-primary);
+}
+
+.m-free-solar .ai-sub-consent-item,
+.m-free-solar-sheet .ai-sub-consent-item {
+  padding-inline-start: 0;
+}
+
+.m-free-solar .ai-sub-consent-item > .ai-sub-check,
+.m-free-solar-sheet .ai-sub-consent-item > .ai-sub-check {
+  margin-inline-start: 0;
+}
+
+.m-free-solar .ai-sub-terms-fold > summary,
+.m-free-solar-sheet .ai-sub-terms-fold > summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--m-hit);
+  padding-inline-start: calc(var(--m-icon-m) + var(--m-space-3));
+  font-size: var(--m-text-body-s);
+  color: var(--m-accent);
+}
+
+.m-free-solar .ai-sub-link,
+.m-free-solar-sheet .ai-sub-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--m-accent);
+  text-decoration: underline;
+}
+
+.m-free-solar-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-4);
+}
+
+.m-free-solar-offer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-3);
+  max-width: var(--m-measure);
+  text-align: center;
+}
+
+/* Settings, once on: the notice folded under its first sentence, read as small print.
+ * The sentence keeps its fold mark, so it reads as something to open. */
+.m-free-solar [data-free-solar-notice] > summary {
+  display: list-item;
+  min-height: 0;
+  padding-block: var(--m-space-3);
+  padding-inline-start: 0;
+  line-height: var(--m-line-body);
+  color: var(--text-secondary);
+}
+
+.m-free-solar-problem {
+  margin: 0;
+  font-size: var(--m-text-body-s);
+  line-height: var(--m-line-body);
+  color: var(--danger);
+}
+
+/* the start sheet's fixed foot: each line of text on a row of its own above the button */
+.m-free-solar-sheet .ds-sticky-actions > p {
+  flex: 1 0 100%;
+}
+
+/* the sheet body already has the side padding */
+.m-free-solar-sheet .ds-sticky-actions {
+  padding-inline: 0;
+}
+
+/* a link inside a sentence keeps the sentence's line height (the links on a row of their own keep the full press height) */
+.m-free-solar-sheet .ds-sticky-actions .ai-sub-link {
+  display: inline;
+  min-height: 0;
+}
+
+/* the AI sheet's offer: the two buttons one above the other */
+.mobile-empty-state:has(.m-free-solar-offer) .ds-empty-actions {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-self: stretch;
+}
+
+.mobile-empty-state:has(.m-free-solar-offer) .ds-btn-wide {
+  flex: none;
+}

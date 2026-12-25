@@ -1,0 +1,307 @@
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import type { Transport } from '@modelcontextprotocol/server'
+import { PRODUCT_NAME } from '@genoffice/i18n'
+import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js'
+import type { BatchCounts } from '../batch'
+import { defaultRegistry, VERSION } from '../cli'
+import type { OpFailure } from '../op-errors'
+import type { CommandRegistry } from '../registry'
+import type { JsonOk } from '../result'
+import { stopBackgroundJobs } from '../pdf-jobs'
+import { DECK_TOOLS, runDeckTool } from './deck'
+import { loadTypedSchemas, type TypedSchemas } from './op-schemas'
+import {
+  attachOutputs,
+  defaultOut,
+  materializeInputs,
+  urlErrorOutcome,
+  withLegacyHttpInputs,
+} from './remote'
+import {
+  createContext,
+  disposeContext,
+  imageBlocks,
+  runJson,
+  runWithInline,
+  type McpContext,
+  type McpToolScope,
+  type Outcome,
+} from './run'
+import { buildArgv, resolveTools, toolShape, type ResolvedTool, type ZodShape } from './tools'
+
+export function serverInfo() {
+  return { name: 'ieumoffice', version: VERSION }
+}
+
+const ABOUT = `${PRODUCT_NAME}: create, read, convert, edit and render Office documents locally (docx, xlsx, pptx, pdf, md, html, csv). The app need not be running; render, convert-to-pdf and create_pdf start a hidden ${PRODUCT_NAME} process for a few seconds.`
+const WORKFLOW = [
+  'Editing: read the file with the *_read tool, write the ops with the op reference from guide (or the ieumoffice://guide/* resources), then *_apply. After an atomic failure that wrote no file, fix the rejected op and resend the batch. After a partial result, re-read the actual output and replan failed and skipped ops without repeating successful ones.',
+  'A new presentation: a short deck (up to about 5 slides, or concrete content without a design brief) is one create_pptx call with ops or a spec, then slides_render. Longer or design-sensitive decks a person will present: deck_start (style sheet + outline), deck_page once per page in order, deck_build, then slides_render to look and slides_audit for geometry, deck_replace to fix a page. Edits to an existing deck: slides_read + slides_apply, keeping its design.',
+]
+
+/** What the client shows the model about this server before any tool is called. */
+export const INSTRUCTIONS = [
+  ABOUT,
+  `Paths are absolute, or relative to the working directory the server was started in. Only search, image, media, read_url, pdf_ai_read, pdf_translate and epub_translate send data off the machine: search, image and media to the provider configured in ${PRODUCT_NAME}, read_url the address it is given; pdf_ai_read, pdf_translate and epub_translate send nothing until called with yes=true.`,
+  ...WORKFLOW,
+  `A file open in a ${PRODUCT_NAME} tab is not written unless force is set. Do not call open unless the user asks to see the file.`,
+].join('\n')
+
+/** The http-mode variant: the client is on another machine, so files travel as URLs and result content. */
+export function remoteInstructions(baseUrl: string, stateless = false): string {
+  const base = baseUrl.replace(/\/$/, '')
+  const location = stateless
+    ? 'Work with file URLs on this local HTTP connection.'
+    : 'This server runs on another machine: paths you know are not visible to it.'
+  return [
+    ABOUT,
+    `${location} To work on a file you have, upload it first (curl -T report.docx ${base}/files/ — the reply carries its url) and pass that url wherever a tool takes a file; any other http(s) URL the server can reach works too. ${stateless ? 'For a staged deck, pass a work name to deck_start and use its returned detail.deck as dir in later deck calls. Pass the result output_url to other tools.' : 'Relative paths and deck folders live in a private scratch directory of this session.'}`,
+    `Omit out: the file a tool writes comes back in the result as output_url (download it with curl -o) and, when small, as an embedded resource with the bytes. Only search, image, media, read_url, pdf_ai_read, pdf_translate and epub_translate send data off the machine: search, image and media to the provider configured in ${PRODUCT_NAME}, read_url the address it is given.`,
+    ...WORKFLOW,
+  ].join('\n')
+}
+
+const GUIDES: { uri: string; name: string; argv: string[]; description: string }[] = [
+  {
+    uri: 'ieumoffice://guide/docs',
+    name: 'Word ops reference',
+    argv: ['guide', 'docs'],
+    description: 'every docs_apply op with its fields and the restricted-HTML rules',
+  },
+  {
+    uri: 'ieumoffice://guide/sheets',
+    name: 'Excel ops reference',
+    argv: ['guide', 'sheets'],
+    description: 'every sheet_apply DSL op with its fields',
+  },
+  {
+    uri: 'ieumoffice://guide/hwp',
+    name: 'Hangul ops reference',
+    argv: ['guide', 'hwp'],
+    description: 'every hwp_apply / create_hwp op with its fields',
+  },
+  {
+    uri: 'ieumoffice://guide/diagram',
+    name: 'Diagram ops reference',
+    argv: ['guide', 'diagram'],
+    description: 'every diagram_apply / create_drawio op with its fields',
+  },
+  {
+    uri: 'ieumoffice://guide/map',
+    name: 'Mind map ops reference',
+    argv: ['guide', 'map'],
+    description: 'every map_apply op with its fields',
+  },
+  {
+    uri: 'ieumoffice://guide/slides',
+    name: 'PowerPoint ops reference',
+    argv: ['guide', 'slides'],
+    description: 'the slides_apply op groups and vocabulary',
+  },
+  {
+    uri: 'ieumoffice://guide/slides/design',
+    name: 'Deck design guide',
+    argv: ['guide', 'slides', 'design'],
+    description: 'the staged deck workflow: style sheet, outline, one page at a time, build, QC',
+  },
+  {
+    uri: 'ieumoffice://guide/slides/spec',
+    name: 'Deck spec format',
+    argv: ['guide', 'slides', 'spec'],
+    description: 'the outline and one-page spec JSON the deck_* tools take',
+  },
+  {
+    uri: 'ieumoffice://guide/slides/templates',
+    name: 'Deck templates',
+    argv: ['guide', 'slides', 'templates'],
+    description:
+      'the built-in design templates: id, name, scheme, description and fonts, one per line',
+  },
+]
+
+/** One resource per built-in template: its style sheet, ready to save as the deck's style.md. */
+async function templateGuides(): Promise<typeof GUIDES> {
+  const { listSlideTemplates } = await import('@genoffice/pipelines/slides/templates')
+  return listSlideTemplates().map((t) => ({
+    uri: `ieumoffice://guide/slides/templates/${t.id}`,
+    name: `Deck template: ${t.name}`,
+    argv: ['guide', 'slides', 'templates', t.id],
+    description: `the ${t.name} template as a style sheet (${t.scheme}): ${t.description}`,
+  }))
+}
+
+export interface ServerOptions {
+  registry?: CommandRegistry
+  /** advertise ops / cells / data as untyped `array | object` (GENOFFICE_MCP_COMPACT_SCHEMAS=1, --compact-schemas) */
+  compactSchemas?: boolean
+}
+
+let typedSchemas: Promise<TypedSchemas> | undefined
+
+export interface CatalogTool {
+  name: string
+  description: string
+  inputSchema: ZodShape
+  annotations: { readOnlyHint: boolean; openWorldHint: boolean }
+  call(args: Record<string, unknown>): Promise<CallToolResult>
+}
+
+export async function catalogTools(
+  ctx: McpContext,
+  opts: ServerOptions,
+  scope?: McpToolScope,
+): Promise<CatalogTool[]> {
+  const registry = opts.registry ?? defaultRegistry()
+  const typed = opts.compactSchemas ? undefined : await (typedSchemas ??= loadTypedSchemas())
+  const commands = resolveTools(registry)
+    .filter((tool) => ctx.mode !== 'http' || !tool.localOnly)
+    .map((tool): CatalogTool => ({
+      name: tool.name,
+      description: tool.description,
+      inputSchema: toolShape(tool, ctx.mode, typed),
+      annotations: { readOnlyHint: tool.readOnly === true, openWorldHint: tool.openWorld === true },
+      call: (args) => {
+        const respond = (
+          outcome: Outcome,
+          callCtx: McpContext,
+          present?: (raw: Outcome) => Outcome,
+        ) =>
+          toResult(
+            outcome,
+            { images: tool.images, plainText: tool.plainText, ctx: callCtx },
+            present,
+          )
+        return scope
+          ? scope(tool.name, args, ctx, (input, scoped) => runTool(tool, input, scoped), respond)
+          : withLegacyHttpInputs(ctx, async (scoped) =>
+              respond(await runTool(tool, args, scoped), scoped),
+            )
+      },
+    }))
+  const decks = DECK_TOOLS.map((tool): CatalogTool => ({
+    name: tool.name,
+    description: tool.description,
+    inputSchema: tool.shape,
+    annotations: { readOnlyHint: tool.readOnly === true, openWorldHint: false },
+    call: async (args) => {
+      const respond = (
+        outcome: Outcome,
+        callCtx: McpContext,
+        present?: (raw: Outcome) => Outcome,
+      ) => toResult(outcome, { ctx: callCtx }, present)
+      return scope
+        ? scope(tool.name, args, ctx, (input, scoped) => runDeckTool(tool, input, scoped), respond)
+        : respond(await runDeckTool(tool, args, ctx), ctx)
+    },
+  }))
+  return [...commands, ...decks]
+}
+
+export async function catalogGuides(ctx: McpContext) {
+  const guides = [...GUIDES, ...(await templateGuides())]
+  return guides.map(({ uri, name, argv, description }) => ({
+    uri,
+    name,
+    metadata: { description, mimeType: 'text/plain' },
+    read: async (resource: URL) => {
+      const result = await runJson(argv, ctx)
+      const text = result.ok ? result.ok.summary : result.error.message
+      return { contents: [{ uri: resource.href, mimeType: 'text/plain', text }] }
+    },
+  }))
+}
+
+export async function createMcpServer(
+  ctx: McpContext,
+  opts: ServerOptions = {},
+): Promise<McpServer> {
+  const server = new McpServer(serverInfo(), {
+    instructions: ctx.mode === 'http' ? remoteInstructions(ctx.baseUrl ?? '') : INSTRUCTIONS,
+  })
+  for (const { name, inputSchema, description, annotations, call } of await catalogTools(
+    ctx,
+    opts,
+  )) {
+    server.registerTool(name, { inputSchema, description, annotations }, call)
+  }
+  for (const { name, uri, metadata, read } of await catalogGuides(ctx)) {
+    server.registerResource(name, uri, metadata, read)
+  }
+  return server
+}
+
+async function runTool(
+  tool: ResolvedTool,
+  args: Record<string, unknown>,
+  ctx: McpContext,
+): Promise<Outcome> {
+  if (ctx.mode === 'http') {
+    try {
+      await materializeInputs(tool, args, ctx)
+    } catch (err) {
+      return urlErrorOutcome(tool, err)
+    }
+    defaultOut(tool, args, ctx)
+  }
+  const { argv, inline } = buildArgv(tool, args)
+  return runWithInline(argv, inline, ctx)
+}
+
+function toResult(
+  outcome: Outcome,
+  opts: { images?: boolean; plainText?: boolean; ctx: McpContext },
+  present?: (raw: Outcome) => Outcome,
+): CallToolResult {
+  const raw = outcome.ok
+  const outputs = raw && opts.ctx.mode === 'http' ? attachOutputs(raw, opts.ctx) : []
+  const { images, omitted } = raw && opts.images ? imageBlocks(raw) : { images: [], omitted: 0 }
+  const view = present ? present(outcome) : outcome
+  if (view.error) {
+    return { isError: true, content: [{ type: 'text', text: JSON.stringify(view.error) }] }
+  }
+  const ok = view.ok
+  const content: CallToolResult['content'] = [
+    ...(ok.status === 'partial' ? [{ type: 'text' as const, text: partialSummary(ok) }] : []),
+    { type: 'text', text: opts.plainText ? ok.summary : JSON.stringify(ok) },
+    ...outputs,
+    ...images,
+  ]
+  if (omitted) {
+    content.push({
+      type: 'text',
+      text: `${omitted} more page(s) written to disk but not attached; render them one at a time`,
+    })
+  }
+  return { content }
+}
+
+/** A partial batch is not an error, so the model needs the lost ops spelled out ahead of the envelope. */
+function partialSummary(ok: JsonOk): string {
+  const batch = ok.detail?.batch as BatchCounts | undefined
+  const failures = (ok.detail?.failures as OpFailure[] | undefined) ?? []
+  const head = batch
+    ? `partial: ${batch.applied} of ${batch.total} ops applied, ${batch.failed} failed${batch.skipped ? `, ${batch.skipped} skipped` : ''}`
+    : `partial: ${ok.summary}`
+  const lines = failures.map((f) => `  op ${f.index} (${f.op}): ${f.error}`)
+  return [head, ...lines].join('\n')
+}
+
+export interface ServeOptions extends ServerOptions {
+  cwd: string
+  env: NodeJS.ProcessEnv
+  log: (message: string) => void
+  transport?: Transport
+}
+
+/** Serves on stdin/stdout until the client closes the transport. */
+export async function serveStdio(opts: ServeOptions): Promise<void> {
+  const ctx = createContext(opts)
+  try {
+    const { serveProtocolStdio } = await import('./protocol')
+    await serveProtocolStdio(ctx, opts)
+  } finally {
+    // A PDF job started by a tool call ends with the server ('interrupted'); what it stored stays.
+    await stopBackgroundJobs()
+    disposeContext(ctx)
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "name": "@genoffice/voice-recorder",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "description": "The desktop recorder: a small native program that writes the microphone to disk on its own, and the code that starts it and attaches to it again",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "native:build": "node scripts/build-native.mjs",
+    "native:build:universal": "node scripts/build-universal.mjs",
+    "native:test": "node scripts/build-native.mjs --test",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run native:test && npm run native:build && vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12"
+  }
+}

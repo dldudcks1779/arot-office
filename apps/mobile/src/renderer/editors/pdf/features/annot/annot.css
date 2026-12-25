@@ -1,0 +1,508 @@
+/* Mobile PDF annotations (track T2, PDF-T5). Chrome colors come from the design
+   tokens; markup and note colors are document colors set inline (as on the PC). */
+
+.m-pdf-annot-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* pending markups: never in the way of the page underneath */
+.m-pdf-annot-markup {
+  position: absolute;
+  pointer-events: none;
+}
+
+.m-pdf-annot-highlight {
+  mix-blend-mode: multiply;
+}
+
+.m-pdf-annot-strikeout {
+  background-repeat: no-repeat;
+  background-size: 100% 2px;
+  background-position: 0 46%;
+}
+
+.m-pdf-annot-squiggle {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  overflow: visible;
+}
+
+/* the highlighter tool's gesture surface: vertical swipes still scroll. It sits above
+   the PDF.js text layer (its spans have z-index 1, view/pdfView.css), or a press on
+   glyphs would go to the text layer; it stays below the link layer (z-index 3). Only
+   there while the highlighter is on. */
+.m-pdf-annot-surface {
+  position: absolute;
+  inset: 0;
+  z-index: var(--m-z-page-2);
+  pointer-events: auto;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.m-pdf-annot-surface[data-mode='note'] {
+  cursor: crosshair;
+}
+
+/* note pins stay tappable over the text layer and the highlighter surface */
+.m-pdf-annot-pin {
+  position: absolute;
+  z-index: var(--m-z-page-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--m-hit);
+  height: var(--m-hit);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.m-pdf-annot-pin-face {
+  border-radius: var(--radius-8);
+  box-shadow: var(--m-elev-1);
+}
+
+/* ── the text highlighter's window, inside the handwriting bar's window (ink.css) ── */
+.m-pdf-annot-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-3);
+}
+
+.m-pdf-annot-panel-slots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--m-space-2);
+}
+
+.m-pdf-annot-panel-sep {
+  flex-shrink: 0;
+  width: 1px;
+  height: var(--m-space-6);
+  background: var(--border);
+}
+
+/* a slot's look: a color bar (highlight) or a sample letter marked under / through */
+.m-pdf-annot-glyph {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--m-hit) - var(--m-space-4));
+  height: var(--m-icon-l);
+  flex-shrink: 0;
+}
+
+.m-pdf-annot-glyph-bar {
+  width: 100%;
+  height: var(--m-space-3);
+  border-radius: var(--m-space-half);
+}
+
+.m-pdf-annot-glyph-text {
+  font-family: var(--m-font-ui);
+  font-size: var(--m-text-body);
+  line-height: 1;
+  color: var(--text-primary);
+}
+
+.m-pdf-annot-glyph-line {
+  position: absolute;
+  inset-inline: 0;
+  height: var(--m-space-half);
+}
+
+.m-pdf-annot-glyph[data-kind='underline'] .m-pdf-annot-glyph-line {
+  bottom: 0;
+}
+
+.m-pdf-annot-glyph[data-kind='strikeout'] .m-pdf-annot-glyph-line {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.m-pdf-annot-glyph-wave {
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(-1 * var(--m-space-half));
+  width: 100%;
+  height: var(--m-space-2);
+  overflow: visible;
+}
+
+.m-pdf-annot-glyph-wave path {
+  stroke-width: var(--m-space-half);
+  vector-effect: non-scaling-stroke;
+}
+
+/* the chosen slot's type and color, under the slots */
+.m-pdf-annot-slot-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-2);
+}
+
+.m-pdf-annot-slot-label {
+  margin: 0;
+  font-size: var(--m-text-caption);
+  line-height: var(--m-line-tight);
+  color: var(--text-secondary);
+}
+
+.m-pdf-annot-slot-editor .ds-choice {
+  flex-direction: column;
+  gap: var(--m-space-1);
+  min-height: var(--m-hit);
+  padding: var(--m-space-1);
+}
+
+.m-pdf-annot-slot-kind-name {
+  font-size: var(--m-text-caption);
+  line-height: var(--m-line-tight);
+}
+
+.m-pdf-annot-slot-colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--m-space-1);
+}
+
+/* ── sheets ── */
+.m-pdf-annot-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-3);
+}
+
+/* the memo windows (spec 3.6): as tall as their content (the auto stop) and riding on
+   the keyboard (the sheet layer pads by --m-kb); the page behind is not dimmed, so the
+   marked text above the window stays readable. A press outside still closes it. */
+.mobile-sheet-backdrop[data-testid='pdf-annot-note-sheet'],
+.mobile-sheet-backdrop[data-testid='pdf-annot-thread-sheet'] {
+  background: transparent;
+}
+
+.mobile-sheet-backdrop[data-testid='pdf-annot-note-sheet'] .mobile-sheet-surface,
+.mobile-sheet-backdrop[data-testid='pdf-annot-thread-sheet'] .mobile-sheet-surface {
+  box-shadow:
+    0 0 0 1px var(--border),
+    var(--m-elev-3);
+}
+
+.m-pdf-annot-memo {
+  gap: var(--m-space-2);
+}
+
+/* the name line and the main button share one row under the text */
+.m-pdf-annot-memo-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--m-space-2);
+}
+
+.m-pdf-annot-author-line {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--m-space-1);
+  min-width: 0;
+  margin: 0;
+  font-size: var(--m-text-caption);
+  line-height: var(--m-line-tight);
+  color: var(--text-secondary);
+}
+
+.m-pdf-annot-author-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* a text button with a full touch target */
+.m-pdf-annot-author-change {
+  min-height: var(--m-hit);
+  padding: 0 var(--m-space-1);
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.m-pdf-annot-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--m-space-1);
+}
+
+.m-pdf-annot-text {
+  resize: vertical;
+}
+
+.m-pdf-annot-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--m-space-2);
+}
+
+.m-pdf-annot-thread {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.m-pdf-annot-comment {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-1);
+  padding: var(--m-space-2) var(--m-space-3);
+  border-radius: var(--m-radius-card);
+  background: var(--surface-subtle);
+}
+
+.m-pdf-annot-comment[data-reply='true'] {
+  margin-inline-start: var(--m-space-6);
+}
+
+.m-pdf-annot-meta {
+  font-size: var(--m-text-caption);
+  color: var(--text-tertiary);
+}
+
+.m-pdf-annot-body {
+  font-size: var(--m-text-body);
+  color: var(--text-primary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.m-pdf-annot-composer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-2);
+}
+
+/* ── the edit strip of a tapped markup (spec 3.3) ── */
+/* Over the pages inside the stage, out of the flow and after the pages in the DOM, so
+   it never moves the document (I1). Above the markup (pulled up by its own height), or
+   below it when there is no room. */
+.m-pdf-annot-strip {
+  position: absolute;
+  inset-inline: calc(var(--m-space-2) + var(--m-safe-left))
+    calc(var(--m-space-2) + var(--m-safe-right));
+  z-index: var(--m-z-floating);
+  max-inline-size: var(--m-measure);
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-1);
+  padding: var(--m-space-2) var(--m-space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--m-radius-card);
+  background: var(--surface);
+  box-shadow: var(--m-elev-2);
+}
+
+.m-pdf-annot-strip[data-place='above'] {
+  transform: translateY(-100%);
+}
+
+.m-pdf-annot-strip-author {
+  margin: 0;
+  font-size: var(--m-text-caption);
+  line-height: var(--m-line-tight);
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.m-pdf-annot-strip-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--m-space-2);
+  min-width: 0;
+}
+
+/* the eight colors in two rows of four, each a full touch target with 8 px between:
+   4 × 48 + 3 × 8 = 216 px, plus the button column, fits a 360 px phone */
+.m-pdf-annot-strip-colors {
+  display: grid;
+  grid-template-columns: repeat(4, var(--m-hit));
+  gap: var(--m-space-2);
+  flex-shrink: 0;
+}
+
+.m-pdf-annot-strip-colors .ds-swatch {
+  width: var(--m-hit);
+  min-width: var(--m-hit);
+  height: var(--m-hit);
+  min-height: var(--m-hit);
+}
+
+/* [Add memo] or [Open memo] over [Delete], one per color row */
+.m-pdf-annot-strip-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-2);
+  flex-shrink: 0;
+}
+
+.m-pdf-annot-strip-actions .ds-icon-btn {
+  min-width: var(--m-hit);
+  min-height: var(--m-hit);
+}
+
+.m-pdf-annot-strip-divider {
+  align-self: stretch;
+  width: 1px;
+  margin-block: var(--m-space-2);
+  background: var(--border);
+}
+
+.m-pdf-annot-strip-delete {
+  color: var(--danger);
+}
+
+/* ── the annotation list sheet (spec 3.7) ── */
+/* Page groups: a heading, then one bordered block of rows (no card per row). */
+.m-pdf-annot-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-6);
+}
+
+.m-pdf-annot-list-filling {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-2);
+}
+
+.m-pdf-annot-list-filling .m-pdf-sheet-note {
+  margin: 0;
+}
+
+.m-pdf-annot-list-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-2);
+}
+
+.m-pdf-annot-list-block {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--m-radius-card);
+  background: var(--m-surface-raised);
+  overflow: hidden;
+}
+
+.m-pdf-annot-list-row {
+  display: flex;
+  align-items: center;
+  gap: var(--m-space-1);
+  padding-inline-end: var(--m-space-2);
+}
+
+.m-pdf-annot-list-row + .m-pdf-annot-list-row {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.m-pdf-annot-list-go {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--m-space-3);
+  min-height: var(--m-row-h);
+  padding: var(--m-space-3) var(--m-space-4);
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.m-pdf-annot-list-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: calc(var(--m-hit) - var(--m-space-2));
+  height: calc(var(--m-hit) - var(--m-space-2));
+  border-radius: var(--m-radius-control);
+  color: var(--text-primary);
+}
+
+.m-pdf-annot-list-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-half);
+  padding-top: var(--m-space-half);
+}
+
+.m-pdf-annot-list-marked,
+.m-pdf-annot-list-memo {
+  font-size: var(--m-text-body-s);
+  line-height: var(--m-line-body);
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+.m-pdf-annot-list-marked {
+  color: var(--text-secondary);
+}
+
+.m-pdf-annot-list-meta {
+  font-size: var(--m-text-caption);
+  color: var(--text-secondary);
+}
+
+/* the place a list row led to, marked briefly (ANNOT_LIST_FLASH_MS) */
+.m-pdf-annot-flash {
+  position: absolute;
+  pointer-events: none;
+  border-radius: var(--m-space-half);
+  background: var(--m-selected-bg);
+  box-shadow: 0 0 0 var(--m-selected-ring-w) var(--m-selected-ring);
+  opacity: 0.8;
+  animation: m-pdf-annot-flash 1600ms var(--m-ease-standard) forwards;
+}
+
+@keyframes m-pdf-annot-flash {
+  0%,
+  60% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .m-pdf-annot-flash {
+    animation: none;
+  }
+}

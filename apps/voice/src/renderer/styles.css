@@ -1,0 +1,1455 @@
+/*
+ * The screens of voice notes. Every colour is a token from @genoffice/ui; only
+ * the spots that tell speakers apart have colours of their own, for both themes.
+ * Any two of those eight stay apart for colour-blind eyes too (OKLab distance of
+ * 9 or more), so measure before changing one.
+ */
+
+:root {
+  --accent: var(--brand-accent);
+  --accent-dark: var(--brand-accent-hover);
+  --accent-soft: var(--brand-accent-soft);
+  /* on the yellow of a found word, in both themes */
+  --vn-hit-ink: #232425;
+  --vn-speaker-0: #236dc4;
+  --vn-speaker-1: #992f01;
+  --vn-speaker-2: #036148;
+  --vn-speaker-3: #522f8c;
+  --vn-speaker-4: #e0666b;
+  --vn-speaker-5: #2b9e9e;
+  --vn-speaker-6: #91781c;
+  --vn-speaker-7: #a2428b;
+}
+
+[data-theme='dark'] {
+  --vn-speaker-0: #53a2fd;
+  --vn-speaker-1: #fcb75a;
+  --vn-speaker-2: #6fedb5;
+  --vn-speaker-3: #d8c0fe;
+  --vn-speaker-4: #b8573e;
+  --vn-speaker-5: #23857e;
+  --vn-speaker-6: #999b0c;
+  --vn-speaker-7: #d072c0;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --vn-speaker-0: #53a2fd;
+    --vn-speaker-1: #fcb75a;
+    --vn-speaker-2: #6fedb5;
+    --vn-speaker-3: #d8c0fe;
+    --vn-speaker-4: #b8573e;
+    --vn-speaker-5: #23857e;
+    --vn-speaker-6: #999b0c;
+    --vn-speaker-7: #d072c0;
+  }
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: var(--surface);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+body {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+*,
+*::before {
+  box-sizing: border-box;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+h1,
+h2,
+p,
+ul {
+  margin: 0;
+  padding: 0;
+}
+
+ul {
+  list-style: none;
+}
+
+h1 {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+h2 {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---- around every screen ---- */
+
+.vn-app {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.vn-quick {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  height: 36px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--border);
+  user-select: none;
+}
+
+.vn-auto {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.vn-auto input {
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.vn-rule {
+  width: 1px;
+  height: 16px;
+  margin: 0 8px;
+  background: var(--border);
+}
+
+/* the tab one is in; there is only this one so far */
+.vn-tab {
+  display: flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 12px;
+  border-bottom: 2px solid var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.vn-status {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: 28px;
+  padding: 0 12px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.vn-mid {
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  min-height: 0;
+  padding: 32px;
+  overflow: auto;
+}
+
+.vn-quiet {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  height: 100%;
+  padding: 24px;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+.vn-quiet h1 {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* ---- parts ---- */
+
+.vn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.vn-icon:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.vn-icon:disabled,
+.vn-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.vn-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--surface);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.vn-btn:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.vn-btn.primary {
+  padding: 0 16px;
+  border-color: var(--color-btn-primary);
+  background: var(--color-btn-primary);
+  color: var(--color-btn-primary-text);
+  font-weight: 600;
+}
+
+.vn-btn.primary:hover:not(:disabled) {
+  background: var(--color-btn-primary-hover);
+}
+
+.vn-btn.danger {
+  border-color: var(--danger-border);
+  color: var(--danger);
+}
+
+.vn-btn.danger:hover:not(:disabled) {
+  background: var(--danger-bg);
+}
+
+.vn-btn.link {
+  padding: 0;
+  border-color: transparent;
+  background: none;
+  color: var(--accent);
+}
+
+.vn-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.vn-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.vn-grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.vn-dim {
+  color: var(--text-secondary);
+}
+
+.vn-num,
+.vn-time {
+  font-variant-numeric: tabular-nums;
+}
+
+.vn-time,
+.vn-cap,
+.vn-label {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.vn-label {
+  font-weight: 500;
+}
+
+.vn-error {
+  color: var(--danger);
+}
+
+.vn-say {
+  display: block;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--surface-subtle);
+}
+
+.vn-say.danger,
+.vn-line.danger {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.vn-say > span {
+  display: block;
+}
+
+.vn-say .vn-btn {
+  display: flex;
+  margin-top: 8px;
+}
+
+.vn-others {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.vn-others > p {
+  flex: 1 0 100%;
+}
+
+.vn-others > .vn-btn {
+  max-width: 100%;
+  margin-top: 0;
+  white-space: normal;
+}
+
+.vn-field {
+  width: 100%;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+.vn-field::placeholder {
+  color: var(--text-tertiary);
+}
+
+/* As high as its text, which stands behind the field once more and makes the room. */
+.vn-text-box {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.vn-text-box::after {
+  content: attr(data-written) ' ';
+  visibility: hidden;
+}
+
+.vn-text-box > textarea {
+  resize: none;
+  overflow: hidden;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  word-break: inherit;
+}
+
+.vn-text-box::after,
+.vn-text-box > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.vn-text-box > textarea::placeholder {
+  color: var(--text-tertiary);
+}
+
+/* The button of a line is there for whoever points at the line or writes in it. */
+:is(.vn-pad-line, .vn-item, .vn-items li):not(:hover, :focus-within) > .vn-icon {
+  opacity: 0;
+}
+
+/* So is the hint that a mark can have words. */
+.vn-item:not(:hover, :focus-within) textarea::placeholder {
+  color: transparent;
+}
+
+/* ---- start ---- */
+
+.vn-start {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 480px;
+  max-width: 100%;
+  margin: auto;
+}
+
+.vn-lead {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.vn-start .gs-dd,
+.vn-choice {
+  width: 100%;
+}
+
+.vn-start .gs-dd-btn,
+.vn-choice .gs-dd-btn {
+  height: 32px;
+  padding-inline-start: 8px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+.vn-meter {
+  display: flex;
+  gap: 2px;
+  margin-top: 2px;
+}
+
+.vn-meter i {
+  flex: 1;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--border);
+}
+
+.vn-meter i.on {
+  background: var(--success);
+}
+
+/* ---- recording ---- */
+
+/* The notes take what is left of the window, and never less than a few lines. */
+.vn-mid:has(> .vn-record) {
+  padding: 24px 32px 0;
+}
+
+.vn-record {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 840px;
+  max-width: 100%;
+}
+
+.vn-record > * {
+  flex: none;
+}
+
+.vn-clock {
+  gap: 12px;
+}
+
+.vn-actions {
+  margin-inline-start: auto;
+}
+
+.vn-dot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--text-tertiary);
+}
+
+.vn-record[data-state='recording'] .vn-dot {
+  background: var(--danger);
+}
+
+.vn-ask {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+}
+
+.vn-ask h2 {
+  font-size: 14px;
+}
+
+.vn-ask.danger {
+  border-color: var(--danger-border);
+  background: var(--danger-bg);
+}
+
+.vn-wave {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: var(--surface-subtle);
+}
+
+.vn-wave i {
+  flex: 1;
+  border-radius: 1px;
+  background: var(--text-tertiary);
+}
+
+.vn-record > .vn-notes {
+  display: flex;
+  flex: 1 0 200px;
+  flex-direction: column;
+  min-height: 0;
+  padding: 16px 24px 0;
+  border: 1px solid var(--border-strong);
+  border-bottom: 0;
+  border-radius: 8px 8px 0 0;
+}
+
+.vn-notes h2 {
+  font-size: 14px;
+}
+
+.vn-notes > .vn-cap {
+  padding-block: 8px;
+}
+
+.vn-pad {
+  flex: 1;
+  min-height: 0;
+  padding-block: 8px;
+  scroll-padding-block: 24px;
+  overflow: auto;
+  cursor: text;
+}
+
+.vn-pad-line {
+  display: flex;
+  gap: 8px;
+  max-width: 720px;
+  padding: 6px 0;
+  font-size: 14px;
+  line-height: 24px;
+}
+
+.vn-pad-line > .vn-time {
+  flex: none;
+  width: 48px;
+  line-height: 24px;
+}
+
+.vn-pad-line:focus-within > .vn-time,
+.vn-pad-line[data-kind='mark'],
+.vn-pad-line[data-kind='mark'] textarea::placeholder {
+  color: var(--accent);
+}
+
+.vn-pad-line > svg {
+  flex: none;
+  margin-top: 4px;
+}
+
+.vn-pad-line textarea {
+  color: var(--text-primary);
+}
+
+/* The caret and the time beside it say where one writes, as on a page. */
+.vn-pad-line textarea:focus-visible {
+  outline: 0;
+}
+
+.vn-pad-line > .vn-icon {
+  width: 24px;
+  height: 24px;
+}
+
+/* ---- writing down ---- */
+
+.vn-line,
+.vn-hearing {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-subtle);
+}
+
+.vn-hearing .vn-btn,
+.vn-line .vn-btn {
+  height: 28px;
+}
+
+.vn-hearing progress,
+.vn-row progress {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--accent);
+}
+
+.vn-done {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--success);
+  font-weight: 500;
+}
+
+/* ---- the text ---- */
+
+.vn-text {
+  flex: 1;
+  min-height: 0;
+  padding: 24px;
+  overflow: auto;
+}
+
+.vn-text > div {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.vn-text > div > .vn-cap {
+  padding: 16px 8px;
+}
+
+.vn-turn {
+  display: grid;
+  grid-template-columns: 104px 1fr;
+  gap: 16px;
+  padding: 8px;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 64px;
+}
+
+.vn-who {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.vn-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.vn-name bdi {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vn-spot {
+  background: var(--vn-who, var(--text-tertiary));
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+}
+
+/* The model tells eight people apart. Whoever a person adds after that is grey. */
+[data-color='0'] {
+  --vn-who: var(--vn-speaker-0);
+}
+
+[data-color='1'] {
+  --vn-who: var(--vn-speaker-1);
+}
+
+[data-color='2'] {
+  --vn-who: var(--vn-speaker-2);
+}
+
+[data-color='3'] {
+  --vn-who: var(--vn-speaker-3);
+}
+
+[data-color='4'] {
+  --vn-who: var(--vn-speaker-4);
+}
+
+[data-color='5'] {
+  --vn-who: var(--vn-speaker-5);
+}
+
+[data-color='6'] {
+  --vn-who: var(--vn-speaker-6);
+}
+
+[data-color='7'] {
+  --vn-who: var(--vn-speaker-7);
+}
+
+.vn-turn p,
+.vn-item > .vn-text-box {
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+/* What was noted, at its time. */
+.vn-item {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr) auto;
+  gap: 16px;
+  margin: 4px 0;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--surface-subtle);
+}
+
+.vn-item .vn-name {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.vn-item > .vn-icon {
+  width: 24px;
+  height: 24px;
+  margin-inline-start: -8px;
+}
+
+.vn-bone {
+  height: 12px;
+  margin-top: 6px;
+  border-radius: 4px;
+  background: var(--border);
+}
+
+.vn-gap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+button.vn-name,
+.vn-seek {
+  align-self: flex-start;
+  max-width: 100%;
+  min-height: 24px;
+  margin-inline-start: -4px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  cursor: pointer;
+}
+
+.vn-seek {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+button.vn-name:hover,
+.vn-seek:hover {
+  background: var(--hover);
+}
+
+.vn-who > .vn-cap {
+  font-size: 11px;
+}
+
+.vn-turn {
+  border-radius: 8px;
+}
+
+.vn-turn[data-now] {
+  background: var(--surface-subtle);
+}
+
+/* it may be empty, and has to be found by a click all the same */
+.vn-turn p[contenteditable] {
+  align-self: start;
+  min-height: 24px;
+  border-radius: 4px;
+}
+
+.vn-turn p[contenteditable]:focus {
+  outline: 0;
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+::highlight(vn-found) {
+  background-color: var(--search-hit-bg);
+  color: var(--vn-hit-ink);
+}
+
+::highlight(vn-found-now) {
+  background-color: var(--search-hit-active-bg);
+  color: var(--search-hit-active-ink);
+}
+
+::highlight(vn-heard) {
+  background-color: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* What the AI wrote, until the person takes the marks away. */
+::highlight(vn-ai) {
+  background-color: var(--color-ai-changed-bg);
+  text-decoration: underline var(--color-ai-changed-line);
+}
+
+.vn-people [data-changed] .vn-name-field {
+  background: var(--color-ai-changed-bg);
+}
+
+/* ---- tools ---- */
+
+.vn-tools {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  min-height: 40px;
+  padding: 4px 12px;
+  border-bottom: 1px solid var(--border);
+  user-select: none;
+}
+
+.vn-tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.vn-tool:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.vn-tool.on {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.vn-tool.ai svg {
+  color: var(--accent);
+}
+
+.vn-tool:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.vn-menu {
+  position: fixed;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 200px;
+  max-width: 320px;
+  max-height: 60vh;
+  padding: 8px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+}
+
+.vn-menu > .vn-cap {
+  padding: 4px 8px;
+  font-weight: 500;
+}
+
+.vn-menu button {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  text-align: start;
+  cursor: pointer;
+}
+
+.vn-menu button:hover:not([aria-disabled='true']),
+.vn-menu button:focus-visible {
+  background: var(--hover);
+}
+
+.vn-menu button[aria-checked='true'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.vn-menu button[aria-disabled='true'] {
+  color: var(--text-tertiary);
+  cursor: default;
+}
+
+.vn-menu button .vn-cap {
+  flex-basis: 100%;
+}
+
+/* ---- people and memos ---- */
+
+.vn-body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+html[data-ai-panel-side='right'] .vn-body > .ai-dock {
+  order: 1;
+}
+
+.vn-side {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 24px;
+  width: 248px;
+  padding: 16px 12px;
+  overflow: auto;
+  border-inline-end: 1px solid var(--border);
+}
+
+.vn-side section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vn-head {
+  min-height: 24px;
+}
+
+.vn-head h2:focus {
+  outline: 0;
+}
+
+.vn-alike {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--surface-subtle);
+}
+
+.vn-alike .vn-row {
+  gap: 4px;
+}
+
+.vn-alike [data-heard] {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.vn-btn.small {
+  height: 24px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
+.vn-people {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vn-person {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.vn-people li > .vn-cap {
+  display: block;
+  padding-inline-start: 12px;
+}
+
+.vn-name-field {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  font-weight: 500;
+}
+
+/* "Speaker 1" is a name like any other, only nobody typed it */
+.vn-name-field::placeholder {
+  color: var(--text-primary);
+}
+
+.vn-name-field:focus::placeholder {
+  color: var(--text-tertiary);
+}
+
+.vn-pick {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 28px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.vn-pick input {
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.vn-pick bdi {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vn-items li {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  min-height: 28px;
+}
+
+.vn-items li > * {
+  flex: none;
+  margin-block: 4px;
+}
+
+.vn-items li > .vn-seek {
+  min-height: 20px;
+}
+
+.vn-items li > svg {
+  color: var(--accent);
+}
+
+.vn-items li > .vn-text-box {
+  flex: 1;
+}
+
+.vn-items li > .vn-text-box:not(:focus-within) {
+  max-height: 1lh;
+  overflow: hidden;
+}
+
+.vn-items li > .vn-icon {
+  width: 24px;
+  height: 24px;
+  margin-block: 2px;
+}
+
+/* ---- listening ---- */
+
+.vn-player {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 16px;
+  max-height: 160px;
+  padding: 8px 16px;
+  border-top: 1px solid var(--border);
+}
+
+.vn-tight {
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+
+.vn-icon.round {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+}
+
+.vn-times {
+  min-width: 80px;
+  white-space: nowrap;
+}
+
+.vn-lanes {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(48px, max-content) 1fr;
+  gap: 8px;
+  min-width: 0;
+  max-height: 144px;
+  overflow: auto;
+}
+
+.vn-lane-names {
+  max-width: 96px;
+}
+
+.vn-lane-names bdi {
+  display: block;
+  overflow: hidden;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vn-track {
+  position: relative;
+  min-height: 16px;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.vn-lane {
+  fill: var(--vn-who, var(--text-tertiary));
+  display: block;
+  width: 100%;
+  height: 8px;
+  margin: 4px 0;
+  border-radius: 2px;
+  background: var(--fill-subtle);
+}
+
+/* Time runs from the right there, and back and forward point along it. */
+[dir='rtl'] .vn-player .vn-icon:not(.round) svg {
+  transform: scaleX(-1);
+}
+
+[dir='rtl'] .vn-lane {
+  transform: scaleX(-1);
+}
+
+.vn-lane + .vn-lane {
+  margin-top: 8px;
+}
+
+.vn-playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--accent);
+  pointer-events: none;
+}
+
+.vn-speed {
+  flex: none;
+  width: 72px;
+}
+
+.vn-player .vn-auto {
+  flex: none;
+  padding: 0;
+  white-space: nowrap;
+}
+
+.vn-toast {
+  position: absolute;
+  bottom: 104px;
+  left: 50%;
+  z-index: 15;
+  max-width: 80%;
+  padding: 8px 16px;
+  border-radius: 8px;
+  background: var(--color-btn-primary);
+  color: var(--color-btn-primary-text);
+  box-shadow: var(--shadow-md);
+  transform: translateX(-50%);
+}
+
+@media (width <= 900px) {
+  .vn-side {
+    width: 208px;
+  }
+
+  .vn-text {
+    padding: 16px;
+  }
+
+  /* Beside the AI panel there is no room for two columns. */
+  .vn-body:has(> .ai-dock:not(.collapsed)) .vn-turn {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+
+  .vn-body:has(> .ai-dock:not(.collapsed)) .vn-item {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px;
+  }
+
+  .vn-body:has(> .ai-dock:not(.collapsed)) .vn-who {
+    flex-flow: row wrap;
+    column-gap: 8px;
+    grid-column: 1 / -1;
+  }
+
+  .vn-player {
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    max-height: none;
+  }
+
+  .vn-lanes {
+    order: 1;
+    flex-basis: 100%;
+  }
+}
+
+/* ---- dialogs ---- */
+
+.vn-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--color-bg-overlay);
+}
+
+.vn-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 440px;
+  max-width: 100%;
+  max-height: 100%;
+  padding: 24px;
+  overflow: auto;
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+
+.vn-dialog.wide {
+  width: 720px;
+}
+
+.vn-two {
+  display: grid;
+  grid-template-columns: 208px 1fr;
+  gap: 24px;
+}
+
+.vn-kinds {
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.vn-kinds label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.vn-kinds label:hover {
+  background: var(--hover);
+}
+
+.vn-kinds label[data-on] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.vn-kinds label:has(:disabled) {
+  opacity: 0.4;
+  background: none;
+  cursor: default;
+}
+
+.vn-kinds input {
+  position: absolute;
+  opacity: 0;
+}
+
+.vn-kinds label:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.vn-parts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vn-parts input {
+  accent-color: var(--accent);
+}
+
+.vn-parts label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.vn-preview {
+  height: 336px;
+  padding: 16px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  line-height: 1.6;
+  user-select: none;
+}
+
+.vn-preview p,
+.vn-preview ul {
+  margin: 0 0 12px;
+}
+
+.vn-preview pre {
+  margin: 0 0 12px;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  white-space: pre-wrap;
+}
+
+.vn-preview li {
+  white-space: pre-line;
+}
+
+.vn-preview table {
+  width: 100%;
+  margin: 0 0 12px;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.vn-preview caption {
+  padding-bottom: 4px;
+  font-weight: 600;
+  text-align: start;
+}
+
+.vn-preview :is(th, td) {
+  padding: 4px 6px;
+  border: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+  text-align: start;
+  vertical-align: top;
+  white-space: pre-line;
+}
+
+.vn-preview th {
+  background: var(--surface-subtle);
+  font-weight: 600;
+}
+
+/* Times and names keep to one line, and the words get the rest. */
+.vn-preview :is(th, td):not(:last-child) {
+  max-width: 10em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vn-preview-title {
+  display: block;
+  margin-bottom: 12px;
+  font-size: 14px;
+}
+
+.vn-dialog:focus {
+  outline: 0;
+}
+
+.vn-dialog h2 {
+  font-size: 17px;
+}
+
+.vn-dialog > p:not(.vn-cap) {
+  font-size: 14px;
+}
+
+.vn-dialog > p:not(.vn-cap, .vn-error) {
+  color: var(--text-secondary);
+}
+
+.vn-box {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.vn-box li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 32px;
+  padding: 0 12px;
+}
+
+.vn-box li + li {
+  border-top: 1px solid var(--border);
+}
+
+.vn-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

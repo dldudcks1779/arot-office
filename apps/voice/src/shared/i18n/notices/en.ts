@@ -1,0 +1,32 @@
+import type { zh } from './zh'
+
+export const en = {
+  noticeAskBreak: 'The recording went on after a break of {minutes} minutes',
+  noticeAskBreakBody: 'Keep what was recorded since, or discard it and finish?',
+  noticeAskSleep: 'Recording stopped while the computer slept',
+  noticeAskSleepBody: 'Go on recording, or finish here?',
+  noticeSwitched: 'Recording with another microphone now',
+  noticeNoMicrophone: 'No microphone works',
+  noticeNoMicrophoneBody: 'Recording goes on when you connect one.',
+  noticeNotAllowed: 'GenOffice may not use the microphone',
+  noticeNotAllowedBody: 'Allow it in the system settings and recording goes on.',
+  noticeNotRecording: 'Nothing is being recorded right now',
+  noticeNotRecordingBody: 'Another program or the system holds the microphone.',
+  noticeNoSound: 'No sound comes from the microphone',
+  noticeNoSoundBody: 'Check whether it is muted. Recording goes on.',
+  noticeNoSpeech: 'Nobody has spoken for 30 minutes',
+  noticeNoSpeechBody: 'Are you still recording?',
+  noticePausedLong: 'The recording has been paused for 30 minutes',
+  noticePausedLongBody: 'Go on recording, or finish?',
+  noticeDiskLow: 'The disk is almost full',
+  noticeDiskLowBody: 'When the space runs out, the recording is saved and ends.',
+  noticeCannotWrite: 'The recording cannot be written to the disk',
+  noticeCannotWriteBody: 'It is kept in memory and tried again.',
+  noticeMaySleep: 'The computer could not be kept awake',
+  noticeMaySleepBody:
+    'If it goes to sleep, the recording stops. Touch the computer now and then while it records.',
+  noticeLost: 'The recording stopped and could not be started again',
+  noticeLostBody: 'What was recorded until now is kept. Open the recording.',
+  noticeEndedDisk: 'The recording ended because the disk is full',
+  noticeEndedBody: 'What was recorded until then is kept.',
+} satisfies Record<keyof typeof zh, string>

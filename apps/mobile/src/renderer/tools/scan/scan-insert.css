@@ -1,0 +1,9 @@
+/* Ephemeral "Scan to insert" start and review hints.
+ * Semantic design tokens only (apps/mobile/DESIGN.md & tests/ds-guard.test.ts). */
+
+.scan-insert-hint {
+  margin: 0;
+  font-size: var(--m-text-body-s);
+  line-height: var(--m-line-body);
+  color: var(--text-secondary);
+}

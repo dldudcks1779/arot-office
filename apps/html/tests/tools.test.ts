@@ -1,0 +1,1079 @@
+import { describe, expect, it, vi } from 'vitest'
+import { buildParseMap, type ParseMap } from '../src/renderer/document/parse-map'
+import { compileOps, type HtmlOp } from '../src/renderer/document/ops'
+import { applyPatches } from '../src/renderer/document/patch'
+import { buildProjection } from '../src/renderer/ai/redact'
+import {
+  AGENT_TOOLS,
+  createHtmlSkill,
+  createHtmlSkillCore,
+  expandAttachmentRefs,
+  findTruncatedDataUrl,
+  findWholeDocumentOp,
+  buildOutline,
+  type HtmlDocAccess,
+} from '../src/renderer/ai/tools'
+import type { Brief } from '../src/renderer/document/brief'
+import { readPageSetup } from '../src/renderer/document/page-setup'
+import type { PageWriteSpec } from '../src/renderer/ai/page-writer'
+import type { BriefPlanSpec } from '../src/renderer/ai/brief-writer'
+
+/** in-memory stand-in for the App: same compile → apply → version bookkeeping */
+function fakeAccess(initial: string) {
+  let text = initial
+  let version = 1
+  let lastManual = 0
+  let map: ParseMap | null = null
+  const getMap = () => {
+    if (!map || map.version !== version) map = buildParseMap(text, version, map)
+    return map
+  }
+  const access: HtmlDocAccess = {
+    getText: () => text,
+    getVersion: () => version,
+    getMap,
+    getLastManualVersion: () => lastManual,
+    getFilePath: () => '/tmp/page.html',
+    getSelectedSid: () => null,
+    applyOps: (ops: HtmlOp[]) => {
+      const compiled = compileOps(text, getMap(), ops)
+      if (compiled.errors.length) return { ok: false, errors: compiled.errors }
+      const ranges: Array<[number, number]> = []
+      let delta = 0
+      for (const p of [...compiled.patches].sort((a, b) => a.from - b.from)) {
+        ranges.push([p.from + delta, p.from + delta + p.text.length])
+        delta += p.text.length - (p.to - p.from)
+      }
+      text = applyPatches(text, compiled.patches)
+      version++
+      return { ok: true, ranges }
+    },
+    replaceAll: (html) => {
+      text = html
+      version++
+    },
+  }
+  return {
+    access,
+    userTypes(next: string) {
+      text = next
+      version++
+      lastManual = version
+    },
+    get text() {
+      return text
+    },
+  }
+}
+
+const DOC = `<!doctype html>
+<html>
+<head><title>Report</title></head>
+<body>
+<h1 id="t">Quarterly</h1>
+<section class="kpis">
+  <div class="card">Revenue</div>
+  <div class="card">Margin</div>
+</section>
+<p>Closing note.</p>
+</body>
+</html>`
+
+const call = (name: string, input: Record<string, unknown>) => ({ id: 'c1', name, input })
+/** the brief writer stub: plan_page hands the drafted JSON to the card */
+const drafts = (access: HtmlDocAccess, raw: Record<string, unknown>) => {
+  access.planBrief = async () => ({ ok: true, raw })
+}
+
+describe('html skill tools', () => {
+  it('context and outline list sids with line ranges and previews', () => {
+    const doc = fakeAccess(DOC)
+    const core = createHtmlSkillCore(doc.access)
+    const ctx = core.buildContext()
+    expect(ctx).toContain('title: Report')
+    expect(ctx).toMatch(/sid=\d+\s+h1#t\s+"Quarterly"/)
+    const map = buildParseMap(DOC, 1)
+    const outline = buildOutline(buildProjection(DOC, map), map, { depth: 4 })
+    expect(outline).toMatch(/L6-L9\s+sid=\d+\s+section\.kpis/)
+    expect(outline).toContain('div.card  "Revenue"')
+  })
+
+  it('read_source addresses by sid and by lines with line numbers', () => {
+    const doc = fakeAccess(DOC)
+    const core = createHtmlSkillCore(doc.access)
+    const sid = doc.access.getMap().elements.find((e) => e.tag === 'p')!.sid
+    const bySid = core.executeTool(call('read_source', { sid }))
+    expect(bySid.output).toBe('   10| <p>Closing note.</p>')
+    const byLines = core.executeTool(call('read_source', { start_line: 5, end_line: 6 }))
+    expect(byLines.output.split('\n')).toEqual([
+      '    5| <h1 id="t">Quarterly</h1>',
+      '    6| <section class="kpis">',
+    ])
+  })
+
+  it('apply_ops applies a mixed batch atomically and reports locations', () => {
+    const doc = fakeAccess(DOC)
+    const core = createHtmlSkillCore(doc.access)
+    core.buildContext()
+    const map = doc.access.getMap()
+    const h1 = map.elements.find((e) => e.tag === 'h1')!.sid
+    const cards = map.elements.filter((e) => e.tag === 'div')
+    const r = core.executeTool(
+      call('apply_ops', {
+        ops: [
+          { op: 'set_text', sid: h1, text: 'Q3 Results' },
+          { op: 'set_attr', sid: cards[1]!.sid, name: 'data-metric', value: 'margin' },
+          { op: 'str_replace', old: 'Closing note.', new: 'Closing remarks.' },
+        ],
+        summary: 'tidy',
+      }),
+    )
+    expect(r.isError).toBeFalsy()
+    expect(r.mutated).toBe(true)
+    expect(r.output).toMatch(/Applied 3 op\(s\) at L5, L8, L10/)
+    expect(doc.text).toContain('<h1 id="t">Q3 Results</h1>')
+    expect(doc.text).toContain('<div class="card" data-metric="margin">Margin</div>')
+    expect(doc.text).toContain('Closing remarks.')
+  })
+
+  it('a failing op rejects the whole batch with per-op reasons', () => {
+    const doc = fakeAccess(DOC)
+    const core = createHtmlSkillCore(doc.access)
+    core.buildContext()
+    const before = doc.text
+    const r = core.executeTool(
+      call('apply_ops', {
+        ops: [
+          { op: 'str_replace', old: 'Closing note.', new: 'x' },
+          { op: 'str_replace', old: '<div class="card">', new: '<div class="card big">' },
+        ],
+      }),
+    )
+    expect(r.isError).toBe(true)
+    expect(r.output).toContain('0 of 2 ops applied')
+    expect(r.output).toMatch(
+      /Op 2\/2 FAILED \(AMBIGUOUS\): old text matches 2 locations \(lines 7, 8\)/,
+    )
+    expect(doc.text).toBe(before)
+  })
+
+  it('refuses to edit after the user typed since the model last looked', () => {
+    const doc = fakeAccess(DOC)
+    const core = createHtmlSkillCore(doc.access)
+    core.buildContext()
+    doc.userTypes(DOC.replace('Closing note.', 'Closing NOTE.'))
+    const r = core.executeTool(
+      call('apply_ops', { ops: [{ op: 'str_replace', old: 'Quarterly', new: 'Q' }] }),
+    )
+    expect(r.isError).toBe(true)
+    expect(r.output).toMatch(/changed since you last looked/)
+    // re-reading clears the staleness
+    core.executeTool(call('get_outline', {}))
+    const ok = core.executeTool(
+      call('apply_ops', { ops: [{ op: 'str_replace', old: 'Quarterly', new: 'Q' }] }),
+    )
+    expect(ok.isError).toBeFalsy()
+  })
+
+  it('context tells an empty document how it gets created', () => {
+    const core = createHtmlSkillCore(fakeAccess('').access)
+    expect(core.buildContext()).toContain('The document is empty')
+    expect(core.buildContext()).toContain('plan_page')
+  })
+})
+
+describe('generation flow tools', () => {
+  it('has no questionnaire tool of its own: the shared ask_questions card asks', async () => {
+    expect(AGENT_TOOLS.map((tool) => tool.name)).not.toContain('ask_clarification')
+    const r = await createHtmlSkillCore(fakeAccess('').access).executeTool(
+      call('ask_clarification', { questions: [{ id: 'a', label: 'x', options: ['1'] }] }),
+    )
+    expect(r.isError).toBe(true)
+  })
+
+  it('plan_page drafts the brief through the writer and relays confirm / redo / dismiss decisions', async () => {
+    const doc = fakeAccess('')
+    const core = createHtmlSkillCore(doc.access)
+    core.buildContext()
+    doc.access.confirmBrief = async (brief) => ({ kind: 'confirmed', brief })
+    doc.access.planBrief = async () => ({ ok: false, error: 'connection dropped' })
+    const nothing = await core.executeTool(call('plan_page', { mode: 'extract' }))
+    expect(nothing.isError).toBe(true)
+    expect(nothing.output).toContain('connection dropped')
+    drafts(doc.access, { core_hook: '', style: { tone: 'x' }, sections: [] })
+    const bad = await core.executeTool(call('plan_page', { mode: 'extract' }))
+    expect(bad.isError).toBe(true)
+    expect(bad.output).toContain('core_hook is required')
+    const proposal = {
+      core_hook: 'Costs fell 20% while output doubled',
+      style: {
+        tone: 'executive',
+        palette: { primary: '#123456' },
+        typography: { heading: 'Inter' },
+      },
+      alternatives: [
+        { tone: 'playful', name: 'Candy grid', tokens: { radius: '16px' } },
+        { tone: '' },
+        { tone: 'dark', name: 'Night' },
+        { tone: 'fourth', name: 'Dropped' },
+      ],
+      sections: [
+        { title: 'Summary', brief: 'three numbers' },
+        { title: 'Detail', brief: 'table' },
+      ],
+      meta: { audience: 'board' },
+    }
+    let spec: BriefPlanSpec | undefined
+    doc.access.planBrief = async (s) => {
+      spec = s
+      return { ok: true, raw: proposal }
+    }
+    let shown: Brief | undefined
+    doc.access.confirmBrief = async (brief) => {
+      shown = brief
+      return {
+        kind: 'confirmed',
+        brief: { ...brief, core_hook: 'Edited hook', user_edited: ['core_hook'] },
+      }
+    }
+    const ok = await core.executeTool(
+      call('plan_page', { mode: 'extract', notes: 'board wants numbers' }),
+    )
+    expect(ok.isError).toBeFalsy()
+    // the writer gets the mode, the notes and the page to read
+    expect(spec?.mode).toBe('extract')
+    expect(spec?.notes).toBe('board wants numbers')
+    expect(spec?.page).toBe('')
+    // invalid directions are dropped and at most two alternatives survive; docx_friendly defaults off
+    expect(shown?.alternatives?.map((s) => s.name)).toEqual(['Candy grid', 'Night'])
+    expect(shown?.alternatives?.[0]?.tokens?.radius).toBe('16px')
+    expect(shown?.style.docx_friendly).toBe(false)
+    expect(ok.output).toContain('Fields the user edited (keep them exactly): core_hook')
+    expect(ok.output).toContain('Edited hook')
+    expect(ok.output).toContain('pinned')
+    doc.access.confirmBrief = async () => ({ kind: 'redo', note: 'warmer colors' })
+    const redo = await core.executeTool(call('plan_page', { mode: 'extract' }))
+    expect(redo.output).toContain('different brief: warmer colors')
+    // the rejected proposal travels back so the next notes can say what must change
+    expect(redo.output).toContain('Costs fell 20%')
+    doc.access.confirmBrief = async () => ({ kind: 'cancelled' })
+    const cancelled = await core.executeTool(call('plan_page', { mode: 'extract' }))
+    expect(cancelled.output).toMatch(/dismissed/)
+  })
+
+  it('plan_page in new mode hands the confirmed brief to the page writer and lands the page', async () => {
+    const doc = fakeAccess('')
+    let spec: PageWriteSpec | undefined
+    doc.access.confirmBrief = async (brief) => ({ kind: 'confirmed', brief })
+    doc.access.getInstruction = () => 'landing page for Acme'
+    doc.access.writePage = async (s) => {
+      spec = s
+      return {
+        ok: true,
+        html: '<!doctype html><html><body><section data-section="hero">Hi</section></body></html>',
+      }
+    }
+    drafts(doc.access, {
+      core_hook: 'Ship in a day',
+      style: { tone: 'technical' },
+      sections: [{ title: 'Hero', brief: 'x' }],
+      context: 'Acme sells widgets since 1999',
+    })
+    const core = createHtmlSkillCore(doc.access)
+    const r = await core.executeTool(call('plan_page', { mode: 'new' }))
+    expect(r.isError).toBeFalsy()
+    expect(r.mutated).toBe(true)
+    expect(doc.text).toContain('data-section="hero"')
+    expect(r.output).toContain('Page written by the system')
+    expect(r.output).toContain('sections: hero')
+    expect(r.output).not.toContain('<section')
+    expect(spec?.kind).toBe('design')
+    expect(spec?.instruction).toBe('landing page for Acme')
+    expect(spec?.context).toBe('Acme sells widgets since 1999')
+    if (spec?.kind === 'design') expect(spec.brief.core_hook).toBe('Ship in a day')
+  })
+
+  it('plan_page passes structured reference material to the page writer as text', async () => {
+    const doc = fakeAccess('')
+    let spec: PageWriteSpec | undefined
+    doc.access.confirmBrief = async (brief) => ({ kind: 'confirmed', brief })
+    doc.access.writePage = async (s) => {
+      spec = s
+      return { ok: true, html: '<html></html>' }
+    }
+    drafts(doc.access, {
+      core_hook: 'h',
+      style: { tone: 't' },
+      sections: [{ title: 'A', brief: 'x' }],
+      context: { facts: ['founded 1999'], sources: [{ url: 'https://acme.test' }] },
+    })
+    await createHtmlSkillCore(doc.access).executeTool(call('plan_page', { mode: 'new' }))
+    expect(spec?.context).toContain('founded 1999')
+    expect(spec?.context).toContain('https://acme.test')
+    expect(spec?.context).not.toContain('[object Object]')
+  })
+
+  it('plan_page reports a failed or partial page write', async () => {
+    const doc = fakeAccess('')
+    doc.access.confirmBrief = async (brief) => ({ kind: 'confirmed', brief })
+    drafts(doc.access, {
+      core_hook: 'h',
+      style: { tone: 't' },
+      sections: [{ title: 'A', brief: 'x' }],
+    })
+    const proposal = { mode: 'new' }
+    doc.access.writePage = async () => ({ ok: false, error: 'connection dropped' })
+    const failed = await createHtmlSkillCore(doc.access).executeTool(call('plan_page', proposal))
+    expect(failed.isError).toBe(true)
+    expect(failed.output).toContain('connection dropped')
+    expect(doc.text).toBe('')
+    doc.access.writePage = async () => ({ ok: true, html: '<html><body>half', truncated: true })
+    const partial = await createHtmlSkillCore(doc.access).executeTool(call('plan_page', proposal))
+    expect(partial.mutated).toBe(true)
+    expect(partial.output).toContain('INCOMPLETE')
+    expect(doc.text).toBe('<html><body>half')
+  })
+
+  it('plan_page without a mode writes an empty document and only pins on an existing one', async () => {
+    const proposal = {
+      core_hook: 'h',
+      style: { tone: 't' },
+      sections: [{ title: 'A', brief: 'x' }],
+    }
+    const empty = fakeAccess('')
+    let writes = 0
+    drafts(empty.access, proposal)
+    empty.access.confirmBrief = async (brief) => ({ kind: 'confirmed', brief })
+    empty.access.writePage = async () => {
+      writes++
+      return { ok: true, html: '<html></html>' }
+    }
+    await createHtmlSkillCore(empty.access).executeTool(call('plan_page', {}))
+    expect(writes).toBe(1)
+    const existing = fakeAccess(DOC)
+    let spec: BriefPlanSpec | undefined
+    existing.access.planBrief = async (s) => {
+      spec = s
+      return { ok: true, raw: proposal }
+    }
+    existing.access.confirmBrief = async (brief) => ({ kind: 'confirmed', brief })
+    existing.access.writePage = async () => {
+      writes++
+      return { ok: true, html: '<html></html>' }
+    }
+    const existingCore = createHtmlSkillCore(existing.access)
+    existingCore.buildContext()
+    const r = await existingCore.executeTool(call('plan_page', {}))
+    expect(writes).toBe(1)
+    expect(r.output).toContain('extract')
+    expect(spec?.page).toContain('<title>Report</title>')
+    expect(existing.text.replace(/\n<meta name="genoffice:brief"[^>]*>/, '')).toBe(DOC)
+  })
+
+  it('write_document routes a content plan to the page writer', async () => {
+    const doc = fakeAccess('')
+    let spec: PageWriteSpec | undefined
+    doc.access.writePage = async (s) => {
+      spec = s
+      return { ok: true, html: '<html><body><h1>Guide</h1></body></html>' }
+    }
+    const core = createHtmlSkillCore(doc.access)
+    const bad = await core.executeTool(call('write_document', { plan: '' }))
+    expect(bad.isError).toBe(true)
+    const r = await core.executeTool(
+      call('write_document', { title: 'Guide', plan: '1. intro 2. steps', context: 'facts' }),
+    )
+    expect(r.mutated).toBe(true)
+    expect(spec?.kind).toBe('content')
+    if (spec?.kind === 'content') {
+      expect(spec.title).toBe('Guide')
+      expect(spec.plan).toBe('1. intro 2. steps')
+    }
+    expect(doc.text).toContain('<h1>Guide</h1>')
+  })
+
+  it('plan_page in extract mode pins the brief into the open document with one edit', async () => {
+    const doc = fakeAccess(DOC)
+    doc.access.confirmBrief = async (brief) => ({ kind: 'confirmed', brief })
+    const core = createHtmlSkillCore(doc.access)
+    core.buildContext()
+    drafts(doc.access, {
+      core_hook: 'Quarterly numbers',
+      style: { tone: 'plain' },
+      sections: [{ title: 'Body', brief: 'x' }],
+    })
+    const proposal = { mode: 'extract' }
+    const r = await core.executeTool(call('plan_page', proposal))
+    expect(r.mutated).toBe(true)
+    expect(r.output).toContain('now pinned')
+    expect(doc.text).toMatch(/<head>\n<meta name="genoffice:brief"[^>]*><title>Report<\/title>/)
+    expect(doc.text.replace(/\n<meta name="genoffice:brief"[^>]*>/, '')).toBe(DOC)
+    const again = await core.executeTool(call('plan_page', proposal))
+    expect(again.mutated).toBeFalsy()
+    expect(again.output).toContain('already current')
+  })
+
+  it('pinning falls back to a whole-document write that keeps edits flushed by applyOps', async () => {
+    const doc = fakeAccess(DOC)
+    doc.access.confirmBrief = async (brief) => ({ kind: 'confirmed', brief })
+    const realApply = doc.access.applyOps
+    // the app wrapper lands pending live edits before compiling; simulate that landing plus a failed op
+    doc.access.applyOps = (ops) => {
+      realApply([{ op: 'str_replace', old: 'Quarterly', new: 'Quarterly (live)' }])
+      return {
+        ok: false,
+        errors: [{ index: 0, kind: 'not_found', message: `gone: ${ops.length} op` }],
+      }
+    }
+    drafts(doc.access, {
+      core_hook: 'h',
+      style: { tone: 't' },
+      sections: [{ title: 'A', brief: 'x' }],
+    })
+    const core = createHtmlSkillCore(doc.access)
+    core.buildContext()
+    const r = await core.executeTool(call('plan_page', { mode: 'extract' }))
+    expect(r.mutated).toBe(true)
+    expect(doc.text).toContain('Quarterly (live)')
+    expect(doc.text).toMatch(/<meta name="genoffice:brief"/)
+  })
+
+  it('plan_page refuses to overwrite text the user typed while the brief card was open', async () => {
+    const doc = fakeAccess('')
+    let writes = 0
+    doc.access.writePage = async () => {
+      writes++
+      return { ok: true, html: '<html></html>' }
+    }
+    doc.access.confirmBrief = async (brief) => {
+      doc.userTypes('<p>my draft</p>')
+      return { kind: 'confirmed', brief }
+    }
+    drafts(doc.access, {
+      core_hook: 'h',
+      style: { tone: 't' },
+      sections: [{ title: 'A', brief: 'x' }],
+    })
+    const r = await createHtmlSkillCore(doc.access).executeTool(call('plan_page', { mode: 'new' }))
+    expect(r.isError).toBe(true)
+    expect(writes).toBe(0)
+    expect(doc.text).toBe('<p>my draft</p>')
+  })
+
+  it('context surfaces a pinned brief', () => {
+    const html =
+      '<html><head><meta charset="utf-8"><meta name="genoffice:brief" content=\'{"core_hook":"Ship faster","style":{"tone":"technical","palette":{},"typography":{}},"sections":[{"title":"Why","brief":"x"}],"version":1}\'></head><body><p>x</p></body></html>'
+    const core = createHtmlSkillCore(fakeAccess(html).access)
+    const ctx = core.buildContext()
+    expect(ctx).toContain('## Brief')
+    expect(ctx).toContain('core hook: Ship faster')
+    expect(ctx).toContain('sections: Why')
+  })
+})
+
+describe('write_page on a connection without a page writer (decision 0192)', () => {
+  const PAGE = '<!doctype html><html><head><title>New</title></head><body><p>Hi</p></body></html>'
+  const call = (html: string) => ({ id: 'w', name: 'write_page', input: { html } })
+
+  it('replaces the tools that start a second model request', () => {
+    const doc = fakeAccess('')
+    let writes = false
+    const skill = createHtmlSkill({ ...doc.access, modelWritesPage: () => writes }, 'base')
+    const names = () => skill.tools.map((tool) => tool.name)
+    expect(names()).toEqual(expect.arrayContaining(['plan_page', 'write_document']))
+    expect(names()).not.toContain('write_page')
+    writes = true
+    const plan = skill.tools.filter((tool) => tool.name === 'plan_page')
+    expect(plan).toHaveLength(1)
+    expect(plan[0]!.inputSchema.properties).toHaveProperty('brief')
+    expect(names()).not.toContain('write_document')
+    expect(names()).toContain('write_page')
+    expect(skill.systemPrompt).toContain('write_page with the complete HTML document')
+    expect(skill.buildContext!()).toContain('write_page creates it')
+  })
+
+  it('writes a complete page and refuses a fragment, a stale page and a page with withheld parts', async () => {
+    const doc = fakeAccess('')
+    const skill = createHtmlSkillCore({ ...doc.access, modelWritesPage: () => true })
+    skill.buildContext()
+    expect((await skill.executeTool(call('<p>part</p>'))).isError).toBe(true)
+    expect(doc.text).toBe('')
+    const written = await skill.executeTool(call(PAGE))
+    expect(written.isError).toBeFalsy()
+    expect(written.mutated).toBe(true)
+    expect(doc.text).toBe(PAGE)
+
+    doc.userTypes(PAGE.replace('Hi', 'Mine'))
+    expect((await skill.executeTool(call(PAGE))).isError).toBe(true)
+    expect(doc.text).toContain('Mine')
+
+    doc.userTypes(PAGE.replace('Hi', '<span data-gx-redact="NAME">Kim</span>'))
+    skill.buildContext()
+    expect(buildProjection(doc.text, doc.access.getMap()).empty).toBe(false)
+    const withheld = await skill.executeTool(call(PAGE))
+    expect(withheld.isError).toBe(true)
+    expect(doc.text).toContain('Kim')
+  })
+
+  it('shows the brief card for the brief the model drafted, and starts no request', async () => {
+    const doc = fakeAccess('')
+    const planBrief = vi.fn()
+    const writePage = vi.fn()
+    const confirmBrief = vi.fn(async (brief: Brief) => ({ kind: 'confirmed' as const, brief }))
+    const skill = createHtmlSkillCore({
+      ...doc.access,
+      planBrief,
+      writePage,
+      confirmBrief,
+      modelWritesPage: () => true,
+    })
+    const plan = (input: Record<string, unknown>) =>
+      skill.executeTool({ id: 'p', name: 'plan_page', input })
+    const format = await plan({ mode: 'new' })
+    expect(format.isError).toBeFalsy()
+    expect(format.output).toContain('## The brief')
+    expect(format.summary).not.toContain('{n}')
+    expect(confirmBrief).not.toHaveBeenCalled()
+
+    const confirmed = await plan({
+      mode: 'new',
+      brief: {
+        core_hook: 'Bees do the work',
+        style: { name: 'Warm', tone: 'warm', palette: { primary: '#aa5500' }, typography: {} },
+        sections: [{ title: 'Hero', type: 'hero', brief: 'what bees do', layout: 'hero_split' }],
+      },
+    })
+    expect(confirmed.isError).toBeFalsy()
+    expect(confirmBrief).toHaveBeenCalledOnce()
+    expect(confirmed.output).toContain('pass the document to write_page')
+    expect(confirmed.output).toContain('Bees do the work')
+    expect(planBrief).not.toHaveBeenCalled()
+    expect(writePage).not.toHaveBeenCalled()
+    expect(doc.text).toBe('')
+  })
+
+  it('is refused where the page writer runs', async () => {
+    const doc = fakeAccess('')
+    const result = await createHtmlSkillCore(doc.access).executeTool(call(PAGE))
+    expect(result.isError).toBe(true)
+    expect(doc.text).toBe('')
+  })
+})
+
+describe('attachment:// references in apply_ops', () => {
+  const resolver = async (name: string) =>
+    name === 'logo.png'
+      ? ({ ok: true, src: 'assets/logo.png' } as const)
+      : ({ ok: false, error: `no attachment named "${name}"` } as const)
+
+  it('expands refs in html, value and style urls before applying', async () => {
+    const doc = fakeAccess(DOC)
+    doc.access.resolveAttachmentSrc = resolver
+    const core = createHtmlSkillCore(doc.access)
+    core.buildContext()
+    const map = doc.access.getMap()
+    const h1 = map.elements.find((e) => e.tag === 'h1')!.sid
+    const section = map.elements.find((e) => e.tag === 'section')!.sid
+    const r = await core.executeTool(
+      call('apply_ops', {
+        ops: [
+          {
+            op: 'insert_html',
+            sid: h1,
+            position: 'before',
+            html: '<img src="attachment://logo.png" alt="logo" width="120">',
+          },
+          {
+            op: 'set_style',
+            sid: section,
+            styles: { 'background-image': 'url(attachment://logo.png)' },
+          },
+        ],
+        summary: 'embed the logo',
+      }),
+    )
+    expect(r.isError).toBeFalsy()
+    expect(r.mutated).toBe(true)
+    expect(doc.text).toContain('<img src="assets/logo.png" alt="logo" width="120">')
+    expect(doc.text).toContain('url(assets/logo.png)')
+    expect(doc.text).not.toContain('attachment://')
+  })
+
+  it('an unresolved ref fails the whole batch with the resolver message', async () => {
+    const doc = fakeAccess(DOC)
+    doc.access.resolveAttachmentSrc = resolver
+    const core = createHtmlSkillCore(doc.access)
+    core.buildContext()
+    const h1 = doc.access.getMap().elements.find((e) => e.tag === 'h1')!.sid
+    const r = await core.executeTool(
+      call('apply_ops', {
+        ops: [
+          { op: 'set_text', sid: h1, text: 'New title' },
+          { op: 'set_attr', sid: h1, name: 'data-logo', value: 'attachment://missing.png' },
+        ],
+      }),
+    )
+    expect(r.isError).toBe(true)
+    expect(r.output).toContain('no attachment named "missing.png"')
+    expect(doc.text).toContain('Quarterly')
+  })
+
+  it('without a resolver the reference stays literal text (no crash)', () => {
+    const doc = fakeAccess(DOC)
+    const core = createHtmlSkillCore(doc.access)
+    core.buildContext()
+    const h1 = doc.access.getMap().elements.find((e) => e.tag === 'h1')!.sid
+    const r = core.executeTool(
+      call('apply_ops', {
+        ops: [{ op: 'set_attr', sid: h1, name: 'data-x', value: 'attachment://logo.png' }],
+      }),
+    ) as { isError?: boolean }
+    expect(r.isError).toBeFalsy()
+    expect(doc.text).toContain('data-x="attachment://logo.png"')
+  })
+
+  it('a manual edit while the image is being read makes the batch stale', async () => {
+    const doc = fakeAccess(DOC)
+    doc.access.resolveAttachmentSrc = async () => {
+      doc.userTypes(DOC.replace('Quarterly', 'Typed meanwhile'))
+      return { ok: true, src: 'assets/logo.png' }
+    }
+    const core = createHtmlSkillCore(doc.access)
+    core.buildContext()
+    const h1 = doc.access.getMap().elements.find((e) => e.tag === 'h1')!.sid
+    const r = await core.executeTool(
+      call('apply_ops', {
+        ops: [{ op: 'set_attr', sid: h1, name: 'data-logo', value: 'attachment://logo.png' }],
+      }),
+    )
+    expect(r.isError).toBe(true)
+    expect(r.output).toContain('The document changed')
+    expect(doc.text).not.toContain('assets/logo.png')
+  })
+})
+
+describe('expandAttachmentRefs', () => {
+  it('never rewrites str_replace old (it must match the document)', async () => {
+    const { ops, errors } = await expandAttachmentRefs(
+      [
+        {
+          op: 'str_replace',
+          old: 'src="attachment://logo.png"',
+          new: 'a attachment://logo.png b',
+        },
+      ],
+      async () => ({ ok: true, src: 'assets/logo.png' }),
+    )
+    expect(errors).toEqual([])
+    expect(ops[0]).toMatchObject({
+      old: 'src="attachment://logo.png"',
+      new: 'a assets/logo.png b',
+    })
+  })
+
+  it('URL-encoded names decode before resolution and resolve once per ref', async () => {
+    const seen: string[] = []
+    const { ops } = await expandAttachmentRefs(
+      [
+        { op: 'set_attr', sid: 1, name: 'src', value: 'attachment://my%20logo.png' },
+        {
+          op: 'insert_html',
+          sid: 2,
+          position: 'after',
+          html: '<img src="attachment://my%20logo.png">',
+        },
+      ],
+      async (name) => {
+        seen.push(name)
+        return { ok: true, src: 'assets/my logo.png' }
+      },
+    )
+    expect(seen).toEqual(['my logo.png'])
+    expect(ops[0]).toMatchObject({ value: 'assets/my logo.png' })
+    expect(ops[1]).toMatchObject({ html: '<img src="assets/my logo.png">' })
+  })
+
+  it('known names with spaces and parentheses match whole, in any casing or encoding', async () => {
+    const seen: string[] = []
+    const names = ['logo (1).png', 'Screenshot 2024.png']
+    const { ops, errors } = await expandAttachmentRefs(
+      [
+        {
+          op: 'insert_html',
+          sid: 1,
+          position: 'after',
+          html: '<img src="attachment://logo (1).png"> <img src="attachment://screenshot 2024.png">',
+        },
+        {
+          op: 'set_style',
+          sid: 2,
+          styles: { 'background-image': 'url(attachment://logo (1).png) no-repeat' },
+        },
+        { op: 'set_attr', sid: 3, name: 'src', value: 'attachment://logo%20(1).png' },
+      ],
+      async (name) => {
+        seen.push(name)
+        return { ok: true, src: `assets/${name}` }
+      },
+      names,
+    )
+    expect(errors).toEqual([])
+    expect(seen.sort()).toEqual(['Screenshot 2024.png', 'logo (1).png'])
+    expect(ops[0]).toMatchObject({
+      html: '<img src="assets/logo (1).png"> <img src="assets/Screenshot 2024.png">',
+    })
+    expect(ops[1]).toMatchObject({
+      styles: { 'background-image': 'url(assets/logo (1).png) no-repeat' },
+    })
+    expect(ops[2]).toMatchObject({ value: 'assets/logo (1).png' })
+  })
+
+  it('a known name is not matched as a prefix of a longer token', async () => {
+    const seen: string[] = []
+    const { errors } = await expandAttachmentRefs(
+      [
+        { op: 'set_attr', sid: 1, name: 'src', value: 'attachment://logo.png.bak' },
+        { op: 'set_attr', sid: 2, name: 'data-x', value: 'attachment://logo.png-dark.png' },
+      ],
+      async (name) => {
+        seen.push(name)
+        return { ok: false, error: 'no attachment' }
+      },
+      ['logo.png'],
+    )
+    expect(seen.sort()).toEqual(['logo.png-dark.png', 'logo.png.bak'])
+    expect(errors).toHaveLength(2)
+  })
+
+  it('a percent sign in an unknown name is passed through instead of throwing', async () => {
+    const seen: string[] = []
+    const { errors } = await expandAttachmentRefs(
+      [{ op: 'set_attr', sid: 1, name: 'src', value: 'attachment://100%.png' }],
+      async (name) => {
+        seen.push(name)
+        return { ok: false, error: 'no attachment' }
+      },
+    )
+    expect(seen).toEqual(['100%.png'])
+    expect(errors).toEqual(['attachment://100%.png: no attachment'])
+  })
+})
+
+describe('truncated data: URL guard in apply_ops', () => {
+  it('rejects the batch when an op re-types an ellipsized data: src', () => {
+    const doc = fakeAccess(DOC)
+    const core = createHtmlSkillCore(doc.access)
+    core.buildContext()
+    const h1 = doc.access.getMap().elements.find((e) => e.tag === 'h1')!.sid
+    const before = doc.text
+    const r = core.executeTool(
+      call('apply_ops', {
+        ops: [
+          { op: 'set_text', sid: h1, text: 'New title' },
+          {
+            op: 'insert_html',
+            sid: h1,
+            position: 'before',
+            html: '<img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUg\u2026" alt="logo">',
+          },
+        ],
+      }),
+    ) as { output: string; isError?: boolean }
+    expect(r.isError).toBe(true)
+    expect(r.output).toContain('op 2')
+    expect(r.output).toContain('truncated data: URL')
+    expect(doc.text).toBe(before)
+  })
+
+  it('catches three-dot truncation in str_replace old and in style urls', () => {
+    const ellipsized: HtmlOp[] = [
+      { op: 'str_replace', old: 'src="data:image/png;base64,iVBOR..."', new: 'src="x.png"' },
+    ]
+    expect(findTruncatedDataUrl(ellipsized)).toBe(0)
+    const styled = [
+      {
+        op: 'set_style',
+        sid: 1,
+        styles: { 'background-image': 'url(data:image/png;base64,AAA\u2026)' },
+      },
+    ] as HtmlOp[]
+    expect(findTruncatedDataUrl(styled)).toBe(0)
+  })
+
+  it('leaves complete data: URLs and prose ellipses alone', () => {
+    const doc = fakeAccess(DOC)
+    const core = createHtmlSkillCore(doc.access)
+    core.buildContext()
+    const h1 = doc.access.getMap().elements.find((e) => e.tag === 'h1')!.sid
+    const r = core.executeTool(
+      call('apply_ops', {
+        ops: [
+          {
+            op: 'insert_html',
+            sid: h1,
+            position: 'before',
+            html: '<img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="dot">',
+          },
+          { op: 'set_text', sid: h1, text: 'To be continued\u2026 (data: not a url)' },
+        ],
+      }),
+    ) as { output: string; isError?: boolean; mutated?: boolean }
+    expect(r.isError).toBeFalsy()
+    expect(r.mutated).toBe(true)
+    expect(doc.text).toContain('R0lGODlhAQABAAAAACw=')
+    expect(doc.text).toContain('To be continued\u2026')
+  })
+})
+
+describe('whole-document guard in apply_ops', () => {
+  const STYLED = `<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>Plan</title>
+<style>
+body { margin: 0 }
+</style>
+</head>
+<body>
+<h1>Plan</h1>
+<p>First.</p>
+</body>
+</html>`
+  const sidOf = (doc: ReturnType<typeof fakeAccess>, tag: string) =>
+    doc.access.getMap().elements.find((e) => e.tag === tag)!.sid
+  const run = (doc: ReturnType<typeof fakeAccess>, ops: unknown[]) => {
+    const core = createHtmlSkillCore(doc.access)
+    core.buildContext()
+    return core.executeTool(call('apply_ops', { ops })) as {
+      output: string
+      isError?: boolean
+      mutated?: boolean
+    }
+  }
+
+  it('refuses a whole document as the new <style>, and then as the new <title>', () => {
+    const doc = fakeAccess(STYLED)
+    const full = STYLED.replace('<h1>Plan</h1>', '<h1>Plan v2</h1>')
+    for (const tag of ['style', 'title']) {
+      const r = run(doc, [{ op: 'replace_element', sid: sidOf(doc, tag), html: full }])
+      expect(r.isError).toBe(true)
+      expect(r.output).toContain('0 of 1 ops applied')
+      expect(r.output).toContain('op 1 puts a whole document')
+      expect(r.output).toContain('<!doctype>')
+      expect(r.output).toContain('plan_page with mode "redesign"')
+      expect(r.output).toContain('replace_element')
+      expect(doc.text).toBe(STYLED)
+    }
+  })
+
+  it('refuses the whole batch when one op inserts a page skeleton', () => {
+    const doc = fakeAccess(STYLED)
+    const r = run(doc, [
+      { op: 'set_text', sid: sidOf(doc, 'h1'), text: 'Changed' },
+      { op: 'insert_html', sid: sidOf(doc, 'p'), position: 'after', html: '<body><p>x</p></body>' },
+    ])
+    expect(r.isError).toBe(true)
+    expect(r.output).toContain('op 2')
+    expect(r.output).toContain('<body>')
+    expect(doc.text).toBe(STYLED)
+  })
+
+  it('lets a str_replace change the attributes of <body> and <html>', () => {
+    const doc = fakeAccess(STYLED)
+    const r = run(doc, [
+      { op: 'str_replace', old: '<body>', new: '<body class="dark">' },
+      { op: 'str_replace', old: '<html lang="ko">', new: '<html lang="en">' },
+    ])
+    expect(r.isError).toBeFalsy()
+    expect(doc.text).toContain('<body class="dark">')
+    expect(doc.text).toContain('<html lang="en">')
+  })
+
+  it('lets replace_element rewrite the body through its own sid', () => {
+    const doc = fakeAccess(STYLED)
+    const r = run(doc, [
+      {
+        op: 'replace_element',
+        sid: sidOf(doc, 'body'),
+        html: '<body class="page">\n<h1>New</h1>\n</body>',
+      },
+    ])
+    expect(r.isError).toBeFalsy()
+    expect(r.mutated).toBe(true)
+    expect(doc.text).toContain('<body class="page">\n<h1>New</h1>\n</body>')
+    expect(doc.text.match(/<!doctype/gi)).toHaveLength(1)
+  })
+
+  it('lets an edit remove the duplicate copy from a page that already holds two', () => {
+    const copy = STYLED.replace('<p>First.</p>', '<p>Second.</p>')
+    const doubled = STYLED.replace('</body>\n</html>', `${copy}\n</body>\n</html>`)
+    expect(doubled.match(/<!doctype/gi)).toHaveLength(2)
+    const doc = fakeAccess(doubled)
+    const r = run(doc, [{ op: 'str_replace', old: `${copy}\n`, new: '' }])
+    expect(r.isError).toBeFalsy()
+    expect(doc.text.match(/<!doctype/gi)).toHaveLength(1)
+    expect(doc.text).not.toContain('Second.')
+
+    // the same cleanup by rewriting the outer body, which holds the second skeleton
+    const again = fakeAccess(doubled)
+    const r2 = run(again, [
+      {
+        op: 'replace_element',
+        sid: sidOf(again, 'body'),
+        html: '<body>\n<h1>Plan</h1>\n<p>First.</p>\n</body>',
+      },
+    ])
+    expect(r2.isError).toBeFalsy()
+    expect(again.text.match(/<!doctype/gi)).toHaveLength(1)
+  })
+
+  it('checks the batch result, so a rename to <html> is refused as well', () => {
+    const doc = fakeAccess(STYLED)
+    const r = run(doc, [{ op: 'set_tag', sid: sidOf(doc, 'p'), tag: 'html' }])
+    expect(r.isError).toBe(true)
+    expect(r.output).toContain('would raise the number of <html> (1 → 2)')
+    expect(r.output).toContain('plan_page with mode "redesign"')
+    expect(doc.text).toBe(STYLED)
+  })
+
+  it('tells the model how the line count changed', () => {
+    const doc = fakeAccess(STYLED)
+    const r = run(doc, [
+      { op: 'insert_html', sid: sidOf(doc, 'p'), position: 'after', html: '<p>A</p>\n<p>B</p>' },
+    ])
+    expect(r.isError).toBeFalsy()
+    expect(r.output).toMatch(/^Applied 1 op\(s\) at L\d+/)
+    expect(doc.text.split('\n')).toHaveLength(15)
+    expect(r.output).toContain('it went from 14 to 15 lines.')
+  })
+
+  it('compares each marker with the text the op replaces', () => {
+    const map = buildParseMap(STYLED, 1, null)
+    const head = map.elements.find((e) => e.tag === 'head')!.sid
+    const html = map.elements.find((e) => e.tag === 'html')!.sid
+    expect(
+      findWholeDocumentOp(
+        [{ op: 'set_inner_html', sid: html, html: '<head></head><body></body>' }],
+        STYLED,
+        map,
+      ),
+    ).toBeNull()
+    expect(
+      findWholeDocumentOp(
+        [{ op: 'replace_element', sid: html, html: '<!doctype html><html></html>' }],
+        STYLED,
+        map,
+      ),
+    ).toEqual({ index: 0, marker: '<!doctype>' })
+    expect(
+      findWholeDocumentOp(
+        [{ op: 'set_inner_html', sid: head, html: '<header>x</header>' }],
+        STYLED,
+        map,
+      ),
+    ).toBeNull()
+    expect(
+      findWholeDocumentOp(
+        [{ op: 'str_replace', old: '<!doctype html>', new: '<!DOCTYPE html>' }],
+        STYLED,
+        map,
+      ),
+    ).toBeNull()
+  })
+})
+
+describe('print layout check', () => {
+  const PAPER_DOC = `<!doctype html>
+<html>
+<head><style>@page{size:A4;margin:15mm}</style></head>
+<body>
+<section id="one" data-section="hero"><h1>Worksheet</h1></section>
+<section id="two" class="pb" data-section="content"><p>Answer here.</p></section>
+</body>
+</html>`
+  const A4 = readPageSetup(PAPER_DOC)
+
+  /** the preview's answer for the two sections: the second forced onto its own, almost empty page */
+  function measures(access: HtmlDocAccess) {
+    let asked = 0
+    access.measurePages = async () => {
+      asked++
+      const sid = (id: string) =>
+        access.getMap().elements.find((e) => {
+          const tag = access.getText().slice(e.startTag[0], e.startTag[1])
+          return tag.includes(`id="${id}"`)
+        })!.sid
+      return {
+        setup: A4,
+        measure: {
+          pages: 3,
+          fill: [0.95, 0.1, 0.4],
+          starts: [sid('one'), null, sid('two')],
+          splits: [[sid('one'), 0, 1]],
+          breaks: [[sid('two'), 2]],
+        },
+      }
+    }
+    return () => asked
+  }
+
+  it('check_pages reports the measured pages with the sids and previews of the outline', async () => {
+    const doc = fakeAccess(PAPER_DOC)
+    measures(doc.access)
+    const r = await createHtmlSkillCore(doc.access).executeTool(call('check_pages', {}))
+    expect(r.isError).toBeFalsy()
+    expect(r.mutated).toBeFalsy()
+    expect(r.output).toContain('3 pages; each page holds 180 \u00d7 267 mm of content')
+    expect(r.output).toMatch(/p1: 95% full; starts with sid=\d+ section#one "Worksheet"/)
+    expect(r.output).toMatch(/p2: 10% full; continues sid=\d+/)
+    expect(r.output).toMatch(
+      /p3: 40% full; starts with sid=\d+ section#two\.pb "Answer here\." \(forced page break before it\)/,
+    )
+    expect(r.output).toContain('Mostly empty before the last page: p2 (10%)')
+  })
+
+  it('check_pages says so instead of guessing when the preview cannot measure', async () => {
+    const doc = fakeAccess(PAPER_DOC)
+    const none = await createHtmlSkillCore(doc.access).executeTool(call('check_pages', {}))
+    expect(none.isError).toBe(true)
+    expect(none.output).toContain('could not be measured')
+    doc.access.measurePages = async () => null
+    const silent = await createHtmlSkillCore(doc.access).executeTool(call('check_pages', {}))
+    expect(silent.isError).toBe(true)
+  })
+
+  it('a page written for paper comes back with its print layout, any other page without', async () => {
+    const proposal = {
+      core_hook: 'Find the rule',
+      style: { tone: 'plain' },
+      sections: [{ title: 'Hero', brief: 'x' }],
+    }
+    const paper = fakeAccess('')
+    paper.access.confirmBrief = async (brief) => ({ kind: 'confirmed', brief })
+    paper.access.writePage = async () => ({ ok: true, html: PAPER_DOC })
+    drafts(paper.access, proposal)
+    const asked = measures(paper.access)
+    const written = await createHtmlSkillCore(paper.access).executeTool(
+      call('plan_page', { mode: 'new' }),
+    )
+    expect(asked()).toBe(1)
+    expect(written.output).toContain('Page written by the system')
+    expect(written.output).toContain('Mostly empty before the last page: p2 (10%)')
+    expect(written.output).toContain('meant for paper')
+
+    const web = fakeAccess('')
+    web.access.confirmBrief = async (brief) => ({ kind: 'confirmed', brief })
+    web.access.writePage = async () => ({
+      ok: true,
+      html: '<!doctype html><html><body><section data-section="hero">Hi</section></body></html>',
+    })
+    drafts(web.access, proposal)
+    const askedWeb = measures(web.access)
+    const landed = await createHtmlSkillCore(web.access).executeTool(
+      call('plan_page', { mode: 'new' }),
+    )
+    expect(askedWeb()).toBe(0)
+    expect(landed.output).not.toContain('Print layout')
+  })
+})

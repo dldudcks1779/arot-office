@@ -1,0 +1,44 @@
+/* Fixed slide canvas: the frame is the deck's own size and the app scales it, so the
+   deck's own scale stays about 1 and zoom really magnifies. */
+
+/* the previous frame stays on top (held first in the DOM, lifted by z-index), visible but
+   unreachable, while the reloaded one loads */
+.preview-frame-held {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: none;
+  background: transparent;
+  pointer-events: none;
+}
+
+.preview-stage[data-canvas='deck'] {
+  overflow: auto;
+  padding: 16px;
+  box-sizing: border-box;
+  background: var(--canvas);
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+/* margin: auto centres a slide smaller than the stage; a larger one keeps every edge reachable
+   (justify-content: center would cut off the start edge). Extra class outranks the device rules. */
+.preview-stage[data-canvas='deck'] .preview-host.preview-host {
+  flex: none;
+  margin: auto;
+}
+
+.preview-stage[data-canvas='deck'][data-pan='ready'],
+.preview-stage[data-canvas='deck'][data-pan='ready'] .preview-host,
+.preview-stage[data-canvas='deck'][data-pan='ready'] .preview-host iframe {
+  cursor: grab;
+}
+
+.preview-stage[data-canvas='deck'][data-pan='active'],
+.preview-stage[data-canvas='deck'][data-pan='active'] .preview-host,
+.preview-stage[data-canvas='deck'][data-pan='active'] .preview-host iframe {
+  cursor: grabbing;
+}

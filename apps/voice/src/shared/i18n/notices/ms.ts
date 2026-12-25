@@ -1,0 +1,32 @@
+import type { zh } from './zh'
+
+export const ms = {
+  noticeAskBreak: 'Rakaman diteruskan selepas gangguan {minutes} minit',
+  noticeAskBreakBody: 'Simpan apa yang dirakam sejak itu, atau buang dan tamatkan?',
+  noticeAskSleep: 'Rakaman terhenti semasa komputer tidur',
+  noticeAskSleepBody: 'Terus merakam, atau tamatkan di sini?',
+  noticeSwitched: 'Kini merakam dengan mikrofon lain',
+  noticeNoMicrophone: 'Tiada mikrofon yang berfungsi',
+  noticeNoMicrophoneBody: 'Rakaman diteruskan apabila anda menyambungkan mikrofon.',
+  noticeNotAllowed: 'GenOffice tidak boleh menggunakan mikrofon',
+  noticeNotAllowedBody: 'Benarkan dalam tetapan sistem dan rakaman diteruskan.',
+  noticeNotRecording: 'Tiada apa-apa yang dirakam sekarang',
+  noticeNotRecordingBody: 'Program lain atau sistem sedang menggunakan mikrofon.',
+  noticeNoSound: 'Tiada bunyi daripada mikrofon',
+  noticeNoSoundBody: 'Semak sama ada ia diredamkan. Rakaman diteruskan.',
+  noticeNoSpeech: 'Tiada sesiapa bertutur selama 30 minit',
+  noticeNoSpeechBody: 'Adakah anda masih merakam?',
+  noticePausedLong: 'Rakaman telah dijeda selama 30 minit',
+  noticePausedLongBody: 'Terus merakam, atau tamatkan?',
+  noticeDiskLow: 'Cakera hampir penuh',
+  noticeDiskLowBody: 'Apabila ruang habis, rakaman disimpan dan ditamatkan.',
+  noticeCannotWrite: 'Rakaman tidak dapat ditulis pada cakera',
+  noticeCannotWriteBody: 'Ia disimpan dalam ingatan dan dicuba lagi.',
+  noticeMaySleep: 'Komputer tidak dapat dikekalkan aktif',
+  noticeMaySleepBody:
+    'Jika komputer tidur, rakaman terhenti. Sentuh komputer sekali-sekala semasa merakam.',
+  noticeLost: 'Rakaman terhenti dan tidak dapat dimulakan semula',
+  noticeLostBody: 'Apa yang dirakam setakat ini tetap ada. Buka rakaman itu.',
+  noticeEndedDisk: 'Rakaman tamat kerana cakera penuh',
+  noticeEndedBody: 'Apa yang dirakam sehingga ketika itu tetap ada.',
+} satisfies Record<keyof typeof zh, string>

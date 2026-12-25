@@ -1,0 +1,51 @@
+import type { zh } from './zh'
+
+export const cs = {
+  inkPen: 'Pero',
+  inkPenHint:
+    'Pište perem. V ▾ zvolte plnicí pero nebo propisku, tloušťku a barvu. Plnicí pero sleduje přítlak grafického tabletu',
+  inkPenMenu: 'Typ, tloušťka a barva pera',
+  inkFountain: 'Plnicí pero',
+  inkBallpoint: 'Propiska',
+  inkKind: 'Typ',
+  inkWidth: 'Tloušťka',
+  inkColor: 'Barva',
+  inkHighlighter: 'Ruční zvýrazňovač',
+  inkHighlighterHint:
+    'Kreslete rukou průsvitnou čáru, která se nepřichytává k textu. Na konci se chvíli zastavte a čára bude rovná. Pravým tlačítkem zvolíte barvu a tloušťku',
+  inkTextBox: 'Textové pole poznámky',
+  inkTextBoxHint:
+    'Přidá text jako textové pole poznámky. Jiné aplikace PDF ho zobrazí jako poznámku a text dokumentu se nezmění',
+  inkEraser: 'Guma',
+  inkEraserHint:
+    'Guma — maže i uložené psaní, tvary a zvýraznění. Podpisy a zvýraznění s poznámkou nemaže',
+  inkTextPlaceholder: 'Napište text',
+  inkTextDone: 'Hotovo',
+  inkTextBold: 'Tučné',
+  inkTextFont: 'Písmo',
+  inkTextSize: 'Velikost písma',
+  inkTextColor: 'Barva textu',
+  inkSelectSaved: 'Kliknutím vyberete',
+  inkTextUndrawable: 'V tomto písmu chybí některé znaky. Zvolte jiné písmo nebo je odstraňte.',
+  inkRedrawOthers: 'Rukopis z jiných aplikací bude vypadat trochu jinak.',
+  inkMemoSkip: 'Zvýraznění s poznámkou odstraníte tak, že na něj kliknete a smažete ho.',
+  inkLocked: 'Tato značka je uzamčená a nelze ji změnit.',
+  inkRepliedWhole: 'Rukopis s odpověďmi se maže vždy celý.',
+  inkRewriteSkipped: 'Změny psaní na stránce {pages} nebylo možné uložit a zůstaly beze změny',
+  inkTextBoxSkipped: 'Textová pole poznámek na stránce {pages} nebylo možné uložit',
+  inkMarginSkipped: 'Změny okrajů na stránce {pages} nebylo možné uložit',
+  inkMoveSkipped: 'Přesunutí poznámek na stránce {pages} nebylo možné uložit',
+  inkTextEdit: 'Upravit text',
+  inkTextBoxReplied:
+    'U textového pole s odpověďmi nelze měnit text ani formát. Lze ho jen přesunout nebo smazat.',
+  inkTextBoxTarget: 'Kliknutím vyberete · přetažením přesunete · dvojklikem upravíte text',
+  inkTextBoxResize: 'Přetažením změníte šířku pole',
+  inkColorBlack: 'Černá',
+  inkColorBlue: 'Modrá',
+  inkColorRed: 'Červená',
+  inkColorGreen: 'Zelená',
+  inkColorYellow: 'Žlutá',
+  inkColorPink: 'Růžová',
+  inkColorOrange: 'Oranžová',
+  inkEngineLoading: 'Nástroje pro ruční psaní se ještě připravují. Zkuste to za chvíli znovu.',
+} satisfies Record<keyof typeof zh, string>

@@ -1,0 +1,53 @@
+/* The AI panel's title row: the model in use is quiet text beside the title, not a button box. */
+
+/* a long model name gives way, the title does not */
+.mobile-sheet-header:has(.mobile-ai-header-space)
+  :is(.mobile-sheet-title, .mobile-sheet-title-wrap) {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.mobile-tablet-ai-dock > .mobile-ai-panel {
+  padding-top: var(--m-space-3);
+}
+
+.mobile-ai-model-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--m-space-1);
+  min-width: 0;
+  min-height: var(--m-hit);
+  padding: 0 var(--m-space-2);
+  border: 0;
+  border-radius: var(--m-radius-control);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: var(--m-text-body-s);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.mobile-ai-model-chip > svg {
+  flex-shrink: 0;
+}
+
+.mobile-ai-model-chip-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mobile-ai-header-space {
+  flex: 1;
+}
+
+.mobile-ai-new-chat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-4);
+}
+
+.mobile-ai-new-chat .mobile-muted {
+  margin: 0;
+}

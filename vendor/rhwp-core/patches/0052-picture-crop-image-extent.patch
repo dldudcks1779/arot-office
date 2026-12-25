@@ -1,0 +1,95 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: pblsketch <239486537+pblsketch@users.noreply.github.com>
+Date: Mon, 16 Nov 2026 00:00:00 +0900
+Subject: [PATCH] =?UTF-8?q?fix(picture):=20=EC=9E=90=EB=A5=B4=EA=B8=B0=20?=
+ =?UTF-8?q?=EC=96=91=EC=9D=84=20=EA=B7=B8=EB=A6=BC=EC=9D=98=20=EC=9B=90?=
+ =?UTF-8?q?=EB=B3=B8=20=EC=A2=8C=ED=91=9C=20=EB=B2=94=EC=9C=84=EB=A1=9C=20?=
+ =?UTF-8?q?=EC=9E=B0=EB=8B=A4?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+그림 자르기(`crop`)는 원본 그림 좌표(imgDim)의 사각형이다. 속성 창이 쓰는 "잘라 낸 양"은
+그 범위에서 뺀 값인데, 범위를 개체의 원래 크기(`original_width`)로 쟀다. 40×20px 그림을
+8000HU 폭으로 넣으면 자르기는 0..3000×0..1500인데 범위를 8000×4000으로 보아, 자르지
+않은 그림을 오른쪽 5000·아래 2500 잘린 것으로 읽고, 자르기 값을 쓰면 그림 밖까지 잡았다.
+
+- 범위는 `crop_reference_size()`(imgDim, 없으면 자르기가 원래 크기 전체일 때의 그 크기)를
+  먼저 쓰고, 없을 때만 전처럼 원래 크기로 잰다.
+- `getPictureProperties`가 그 범위를 `cropExtentWidth`·`cropExtentHeight`로 내준다.
+  끌어서 자를 때 호출자가 지금 배율(틀 폭 ÷ 보이는 원본 폭)을 알 수 있다.
+- 그림 크기 되돌리기 기록(`capturePictureTransform`)이 자르기와 그림 꼭짓점도 보관하고
+  바꿔 놓는다. 틀과 자르기를 함께 바꾼 끌기를 되돌리면 둘 다 돌아온다.
+
+Ported onto v0.9.3 (d29161a12): reduced to the two extents in the picture properties and to the crop in the transform journal. Upstream measures the crop in source units now.
+---
+ src/document_core/commands/object_ops/picture.rs        |  5 +++++
+ src/document_core/commands/picture_transform_journal.rs | 11 +++++++++++
+ 2 files changed, 16 insertions(+)
+
+diff --git a/src/document_core/commands/object_ops/picture.rs b/src/document_core/commands/object_ops/picture.rs
+index bd8567af76..497c67b608 100644
+--- a/src/document_core/commands/object_ops/picture.rs
++++ b/src/document_core/commands/object_ops/picture.rs
+@@ -442,6 +442,9 @@ impl DocumentCore {
+ 
+         let sa = &pic.shape_attr;
+         let (crop_left, crop_top, crop_right, crop_bottom) = Self::picture_crop_ui_amounts(pic);
++        // the full image in crop units: what the crop amounts are taken from, so a caller can
++        // tell how much of the image the frame shows (a crop drag keeps that scale)
++        let (crop_extent_w, crop_extent_h) = Self::picture_crop_extent_hu(pic);
+ 
+         Ok(format!(
+             concat!(
+@@ -458,6 +461,7 @@ impl DocumentCore {
+                 "\"originalWidth\":{},\"originalHeight\":{},",
+                 // 자르기
+                 "\"cropLeft\":{},\"cropTop\":{},\"cropRight\":{},\"cropBottom\":{},",
++                "\"cropExtentWidth\":{},\"cropExtentHeight\":{},",
+                 // 안쪽 여백 (그림 여백)
+                 "\"paddingLeft\":{},\"paddingTop\":{},\"paddingRight\":{},\"paddingBottom\":{},",
+                 // 바깥 여백
+@@ -485,6 +489,7 @@ impl DocumentCore {
+             sa.original_width, sa.original_height,
+             // 자르기
+             crop_left, crop_top, crop_right, crop_bottom,
++            crop_extent_w, crop_extent_h,
+             // 안쪽 여백
+             pic.padding.left, pic.padding.top, pic.padding.right, pic.padding.bottom,
+             // 바깥 여백
+diff --git a/src/document_core/commands/picture_transform_journal.rs b/src/document_core/commands/picture_transform_journal.rs
+index dff1af976a..fb1c2784c9 100644
+--- a/src/document_core/commands/picture_transform_journal.rs
++++ b/src/document_core/commands/picture_transform_journal.rs
+@@ -206,6 +206,11 @@ pub(crate) struct PictureTransformCapture {
+     common: CommonObjAttr,
+     shape: ShapeComponentAttr,
+     rows: Option<PictureBodyRows>,
++    // A crop drag (Hangul's Shift+corner on a picture) changes the crop and the frame
++    // together; undo puts both back.
++    crop: crate::model::image::CropInfo,
++    border_x: [i32; 4],
++    border_y: [i32; 4],
+ }
+ 
+ fn error(message: &str) -> HwpError {
+@@ -281,6 +286,9 @@ impl DocumentCore {
+             identity: identity(picture),
+             common: picture.common.clone(),
+             shape: picture.shape_attr.clone(),
++            crop: picture.crop,
++            border_x: picture.border_x,
++            border_y: picture.border_y,
+             target,
+             rows: None,
+         };
+@@ -334,6 +342,9 @@ impl DocumentCore {
+         }
+         std::mem::swap(&mut picture.common, &mut capture.common);
+         std::mem::swap(&mut picture.shape_attr, &mut capture.shape);
++        std::mem::swap(&mut picture.crop, &mut capture.crop);
++        std::mem::swap(&mut picture.border_x, &mut capture.border_x);
++        std::mem::swap(&mut picture.border_y, &mut capture.border_y);
+         let target = capture.target.clone();
+         if let Some(rows) = capture.rows.as_mut() {
+             rows.swap(&mut self.document.sections[target.sec].paragraphs);

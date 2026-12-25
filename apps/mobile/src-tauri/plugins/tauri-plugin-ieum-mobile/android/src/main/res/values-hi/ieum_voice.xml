@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ieum_voice_channel_recording">रिकॉर्डिंग</string>
+    <string name="ieum_voice_channel_alerts">रिकॉर्डिंग की चेतावनियाँ</string>
+    <string name="ieum_voice_recording">रिकॉर्डिंग चल रही है</string>
+    <string name="ieum_voice_paused">रुकी हुई</string>
+    <string name="ieum_voice_waiting">माइक्रोफ़ोन का इंतज़ार</string>
+    <string name="ieum_voice_waiting_call">कॉल या दूसरी आवाज़ के बाद आगे बढ़ेगी</string>
+    <string name="ieum_voice_saving">रिकॉर्डिंग सहेजी जा रही है</string>
+    <string name="ieum_voice_so_far">अब तक रिकॉर्ड: %1$s</string>
+    <string name="ieum_voice_finish">समाप्त करें</string>
+    <string name="ieum_voice_mic_phone">फ़ोन का माइक्रोफ़ोन</string>
+    <string name="ieum_voice_mic_headset">हेडसेट का माइक्रोफ़ोन</string>
+    <string name="ieum_voice_mic_usb">USB माइक्रोफ़ोन</string>
+
+    <string name="ieum_voice_ask_break">रुकावट के बाद का हिस्सा रखें?</string>
+    <string name="ieum_voice_ask_break_text">रिकॉर्डिंग %1$s तक रुकी रही और अब फिर चल रही है। चुनने के लिए टैप करें। आपके चुनने तक रिकॉर्डिंग चलती रहेगी।</string>
+    <string name="ieum_voice_not_recording">अभी कुछ भी रिकॉर्ड नहीं हो रहा है</string>
+    <string name="ieum_voice_not_recording_text">रिकॉर्डिंग %1$s पहले टूटी। माइक्रोफ़ोन खाली होते ही आगे बढ़ेगी।</string>
+    <string name="ieum_voice_no_microphone">कोई माइक्रोफ़ोन काम नहीं कर रहा</string>
+    <string name="ieum_voice_no_microphone_text">किसी के काम करते ही रिकॉर्डिंग आगे बढ़ेगी।</string>
+    <string name="ieum_voice_not_allowed">माइक्रोफ़ोन की अनुमति नहीं है</string>
+    <string name="ieum_voice_not_allowed_text">रिकॉर्डिंग जारी रखने के लिए सेटिंग्स में अनुमति दें।</string>
+    <string name="ieum_voice_open_app">रिकॉर्डिंग रुक गई</string>
+    <string name="ieum_voice_open_app_text">आगे बढ़ाने के लिए टैप करें। जो रिकॉर्ड हुआ, वह सुरक्षित है।</string>
+    <string name="ieum_voice_no_sound">माइक्रोफ़ोन से आवाज़ नहीं आ रही</string>
+    <string name="ieum_voice_no_sound_text">रिकॉर्डिंग अब भी चल रही है।</string>
+    <string name="ieum_voice_no_speech">अब भी रिकॉर्ड हो रहा है</string>
+    <string name="ieum_voice_no_speech_text">30 मिनट से कोई नहीं बोला।</string>
+    <string name="ieum_voice_paused_long">रिकॉर्डिंग अब भी रुकी हुई है</string>
+    <string name="ieum_voice_paused_long_text">यह 30 मिनट से रुकी हुई है।</string>
+    <string name="ieum_voice_disk_low">थोड़ी जगह बची है</string>
+    <string name="ieum_voice_disk_low_text">ख़त्म होने पर रिकॉर्डिंग सहेजकर समाप्त कर दी जाएगी।</string>
+    <string name="ieum_voice_cannot_write">रिकॉर्डिंग सहेजी नहीं जा रही</string>
+    <string name="ieum_voice_cannot_write_text">कुछ जगह खाली करें। तब तक आवाज़ मेमोरी में रहेगी।</string>
+    <string name="ieum_voice_switched">माइक्रोफ़ोन बदल गया</string>
+    <string name="ieum_voice_switched_text">अब इससे रिकॉर्डिंग हो रही है: %1$s</string>
+    <string name="ieum_voice_ended">रिकॉर्डिंग पूरी हुई</string>
+    <string name="ieum_voice_ended_text">सहेजने के लिए टैप करें।</string>
+    <string name="ieum_voice_ended_disk">रिकॉर्डिंग समाप्त: जगह नहीं बची</string>
+    <string name="ieum_voice_ended_disk_text">यहाँ तक सब सुरक्षित है। सहेजने के लिए टैप करें।</string>
+
+    <string name="ieum_voice_channel_hearing">बोली को लिखना</string>
+    <string name="ieum_voice_hearing">लिखा जा रहा है</string>
+    <string name="ieum_voice_hearing_voices">बोलने वालों को पहचानना</string>
+    <string name="ieum_voice_hearing_resting">रिकॉर्डिंग के बाद आगे बढ़ेगा</string>
+    <string name="ieum_voice_hearing_stop">रोकें</string>
+    <string name="ieum_voice_fetching">स्पीच मॉडल डाउनलोड हो रहे हैं</string>
+    <string name="ieum_voice_fetching_wifi">फ़ोन के Wi‑Fi पर आते ही डाउनलोड आगे बढ़ेगा</string>
+    <string name="ieum_voice_fetching_network">फ़ोन के ऑनलाइन होते ही डाउनलोड आगे बढ़ेगा</string>
+    <string name="ieum_voice_fetching_ended">डाउनलोड पूरा नहीं हुआ। आप इसे ऐप में आगे बढ़ा सकते हैं।</string>
+    <string name="ieum_voice_fetching_stopped">डाउनलोड रुक गया</string>
+    <string name="ieum_voice_fetched">लिखने के लिए तैयार</string>
+    <string name="ieum_voice_fetched_text">अब इस फ़ोन पर वॉइस नोट लिखे जा सकते हैं।</string>
+    <string name="ieum_voice_heard">पाठ तैयार है</string>
+    <string name="ieum_voice_heard_text">देखने के लिए टैप करें।</string>
+    <string name="ieum_voice_hearing_ended">लिखना रुक गया</string>
+    <string name="ieum_voice_hearing_ended_text">जो हो चुका है, वह रहेगा। आप ऐप में आगे बढ़ा सकते हैं।</string>
+    <string name="ieum_voice_hearing_hot">फ़ोन बहुत गर्म है, इसलिए लिखना रुक गया। ठंडा होने पर फिर कोशिश करें।</string>
+    <string name="ieum_voice_hearing_memory">लिखने के लिए मेमोरी कम पड़ गई। दूसरे ऐप बंद करके फिर कोशिश करें।</string>
+    <string name="ieum_voice_hearing_disk">फ़ोन में पर्याप्त जगह नहीं है।</string>
+</resources>

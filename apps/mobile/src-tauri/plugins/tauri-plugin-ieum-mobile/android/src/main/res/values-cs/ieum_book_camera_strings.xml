@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ieum_book_camera_title">Skenování knihy</string>
+    <string name="ieum_book_camera_close">Zavřít</string>
+    <string name="ieum_book_camera_done">Hotovo</string>
+    <string name="ieum_book_camera_captured_count">Vyfoceno: %1$d</string>
+    <string name="ieum_book_camera_shutter">Vyfotit</string>
+    <string name="ieum_book_camera_guide_place_book">Umístěte knihu do záběru</string>
+    <string name="ieum_book_camera_guide_move_farther">Oddalte trochu</string>
+    <string name="ieum_book_camera_guide_move_closer">Přibližte trochu</string>
+    <string name="ieum_book_camera_guide_hold_steady">Držte klidně</string>
+    <string name="ieum_book_camera_guide_ready">Připraveno k focení</string>
+    <string name="ieum_book_camera_guide_turn_page">Otočte na další stránku</string>
+    <string name="ieum_book_camera_layout_label">Rozložení stránek</string>
+    <string name="ieum_book_camera_layout_single">Jedna stránka</string>
+    <string name="ieum_book_camera_layout_spread">Dvoustrana</string>
+    <string name="ieum_book_camera_layout_auto">Automaticky</string>
+    <string name="ieum_book_camera_mode_label">Režim focení</string>
+    <string name="ieum_book_camera_mode_page_turn">Po otočení stránky</string>
+    <string name="ieum_book_camera_mode_interval">V intervalu</string>
+    <string name="ieum_book_camera_mode_manual">Ručně</string>
+    <string name="ieum_book_camera_interval_label">Interval</string>
+    <string name="ieum_book_camera_interval_seconds">%1$d s</string>
+    <string name="ieum_book_camera_interval_start">Spustit</string>
+    <string name="ieum_book_camera_interval_pause">Pozastavit</string>
+    <string name="ieum_book_camera_interval_resume">Pokračovat</string>
+    <string name="ieum_book_camera_interval_countdown">Vyfocení za %1$d s</string>
+    <string name="ieum_book_camera_finger_label">Odstranit prsty</string>
+    <string name="ieum_book_camera_on">Zap.</string>
+    <string name="ieum_book_camera_off">Vyp.</string>
+    <string name="ieum_book_camera_order_label">Pořadí stránek</string>
+    <string name="ieum_book_camera_order_left_first">Nejdříve levá</string>
+    <string name="ieum_book_camera_order_right_first">Nejdříve pravá</string>
+    <string name="ieum_book_camera_flash_label">Blesk</string>
+    <string name="ieum_book_camera_settings">Nastavení focení</string>
+    <string name="ieum_book_camera_permission_title">Je potřeba oprávnění ke kameře</string>
+    <string name="ieum_book_camera_permission_body">Povolte přístup ke kameře pro skenování knih. Pořízené snímky zůstávají ve vašem zařízení.</string>
+    <string name="ieum_book_camera_open_settings">Otevřít nastavení</string>
+    <string name="ieum_book_camera_import_photos">Importovat z fotek</string>
+    <string name="ieum_book_camera_low_storage_title">Nedostatek místa v úložišti</string>
+    <string name="ieum_book_camera_low_storage_body">Focení bylo zastaveno kvůli nedostatku místa. Dosud pořízené stránky zůstávají uloženy.</string>
+    <string name="ieum_book_camera_init_error">Kameru se nepodařilo otevřít</string>
+</resources>

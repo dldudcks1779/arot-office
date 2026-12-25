@@ -1,0 +1,87 @@
+/* The settings' AI rows (track T7): hints, the self-hosted server form, the AI tool switches, the AI result store rows and their confirm sheets. Tokens only. */
+
+.ai-set-hint {
+  margin: 0;
+  font-size: var(--m-text-caption);
+  font-weight: 400;
+  line-height: var(--m-line-body);
+  color: var(--text-secondary);
+}
+
+.ai-set-reason {
+  margin: 0;
+  font-size: var(--m-text-body-s);
+  line-height: var(--m-line-body);
+  color: var(--danger);
+}
+
+.ai-set-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-2);
+}
+
+.ai-set-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-1);
+}
+
+.ai-set-field-label {
+  font-size: var(--m-text-caption);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+/* the store is one of the storage rows; why it cannot be cleared stands under it */
+.ai-set-results > .ai-set-hint,
+.ai-set-results > .ai-set-reason {
+  padding-bottom: var(--m-space-3);
+}
+
+.ai-set-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-4);
+}
+
+.ai-set-confirm-body {
+  margin: 0;
+  font-size: var(--m-text-body-s);
+  line-height: var(--m-line-body);
+  color: var(--text-primary);
+}
+
+.ai-set-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--m-space-2);
+}
+
+/* A provider row: the name is shown whole (it wraps rather than being cut); the long "connected" badge takes at most the rest and wraps too. */
+.ai-set-provider .mobile-accordion-left {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ai-set-provider .mobile-accordion-title {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+
+.ai-set-provider .mobile-accordion-right {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 45%;
+}
+
+.ai-set-provider .mobile-badge {
+  flex-shrink: 1;
+  min-width: 0;
+  white-space: normal;
+  word-break: keep-all;
+  text-align: end;
+  line-height: var(--m-line-body);
+}

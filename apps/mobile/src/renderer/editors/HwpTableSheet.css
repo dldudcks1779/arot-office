@@ -1,0 +1,115 @@
+/* HWP page-view table structure sheet, tablet right dock, cell split sheet, and touch cell handles.
+ * Uses only design-system (--m-*) and shared theme tokens. */
+
+.mobile-hwp-stage-row {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  position: relative;
+}
+
+.mobile-hwp-stage-row[data-hidden='true'] {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.mobile-hwp-table-dock {
+  width: var(--m-panel-w);
+  flex-shrink: 0;
+  border-left: 1px solid var(--border);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.mobile-hwp-table-dock-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--m-space-2);
+  padding: var(--m-space-2) var(--m-space-2) var(--m-space-2) var(--m-space-4);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.mobile-hwp-table-dock-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding: var(--m-space-3) var(--m-space-4) var(--m-space-4);
+}
+
+.mobile-hwp-table-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-4);
+}
+
+.mobile-hwp-table-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--m-space-2);
+  flex-wrap: wrap;
+}
+
+.mobile-hwp-table-pos {
+  margin: 0;
+  font-size: var(--m-text-body-s);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.mobile-hwp-table-scopes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--m-space-2);
+}
+
+.mobile-hwp-table-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-2);
+}
+
+.mobile-hwp-table-group-title {
+  margin: 0;
+  font-size: var(--m-text-caption);
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.mobile-hwp-table-hint {
+  margin: 0;
+  font-size: var(--m-text-caption);
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.mobile-hwp-split-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-3);
+}
+
+.mobile-hwp-split-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--m-space-3);
+  min-height: var(--m-hit);
+}
+
+.mobile-hwp-split-label {
+  font-size: var(--m-text-body-s);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.mobile-hwp-cell-handle-layer .ds-selection-handle {
+  transform: translate(-50%, -50%);
+}

@@ -1,0 +1,464 @@
+name: Windows build
+
+# Builds the Windows installer (x64 NSIS, latest.yml) on a GitHub-hosted
+# Windows runner from the public source, and records where it came from as a
+# build provenance attestation that anyone can check with
+# `gh attestation verify <file> --repo pblsketch/ieumoffice` (decision 0056).
+# The installer stays unsigned, as the hand build is: a signed release would
+# lock every later update to that signer (docs/releasing.ko.md, 4).
+# The separate Store job uses GitHub OIDC, never a signing key.
+#
+# Run from the Actions tab on main. With a release tag (v0.12.4), the build
+# is also attached to that existing GitHub release, but only from main and
+# only when the built version is the tag's; without one it stays an artifact.
+
+on:
+  workflow_dispatch:
+    inputs:
+      check_store:
+        description: 'Only check Microsoft Store access (read-only, leave release_tag empty)'
+        type: boolean
+        default: false
+      release_tag:
+        description: 'Existing release to attach the Windows files to (e.g. v0.12.4); empty = artifact only'
+        required: false
+        default: ''
+  # a change to the Windows packaging is proved on a real Windows runner before it merges
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/windows-build.yml
+      - apps/shell/electron-builder.cjs
+      - apps/shell/build/**
+      - apps/shell/voice-packaging.cjs
+      - tools/prepare-voice.mjs
+      - tools/check-voice-packaged.mjs
+      - vendor/speech-kit/**
+      - scripts/package-msstore*
+      - scripts/submit-msstore*.mjs
+      - apps/shell/src/main/updater.ts
+
+concurrency:
+  group: windows-build-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.event_name == 'pull_request' || !inputs.check_store
+    runs-on: windows-2025
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      # the provenance attestation: an OIDC token and the right to store it
+      id-token: write
+      attestations: write
+    env:
+      # never pick up a certificate from the runner: the release is unsigned
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4 # stable branch, 2026-07
+        with:
+          toolchain: stable
+
+      - name: Cache cargo (native sidecars)
+        uses: Swatinem/rust-cache@c19371144df3bb44fab255c43d04cbc2ab54d1c4 # v2.9.1
+        with:
+          workspaces: |
+            apps/sheets/native/xlsx-engine
+            packages/file-parse/native/parse-sidecar
+            packages/voice-recorder/native
+
+      - name: Cache electron binaries
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/AppData/Local/electron/Cache
+            ~/AppData/Local/electron-builder/Cache
+          key: electron-win-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: electron-win-${{ runner.arch }}-
+
+      - name: Test Microsoft Store submission safeguards and file associations
+        run: node --test scripts/submit-msstore.test.mjs scripts/package-msstore.test.mjs
+
+      - name: Install dependencies
+        run: npm ci
+
+      # build:all builds the sheets module, which builds the xlsx sidecar for
+      # this host (target/release/xlsx-sidecar.exe)
+      - name: Build apps
+        run: npm run build:all
+        # the Google Drive client (decisions 0033, 0085) goes into the shell build;
+        # without it the build ships without Drive
+        env:
+          GENOFFICE_GOOGLE_CLIENT_ID: ${{ secrets.GENOFFICE_GOOGLE_CLIENT_ID }}
+          GENOFFICE_GOOGLE_CLIENT_SECRET: ${{ secrets.GENOFFICE_GOOGLE_CLIENT_SECRET }}
+
+      # the Windows config reads the sidecar from the x86_64-pc-windows-gnu
+      # folder (docs/releasing.ko.md, 4-(2)); the hand build copies it the same way
+      - name: Place the xlsx sidecar
+        run: |
+          set -euo pipefail
+          engine=apps/sheets/native/xlsx-engine/target
+          mkdir -p "$engine/x86_64-pc-windows-gnu/release"
+          cp "$engine/release/xlsx-sidecar.exe" "$engine/x86_64-pc-windows-gnu/release/"
+
+      # nothing until apps/voice/release.json says that voice notes are released
+      - name: Prepare voice notes
+        run: node tools/prepare-voice.mjs
+
+      - name: Package
+        run: npm run dist:win -w @genoffice/shell -- --publish never
+        env:
+          GENOFFICE_GOOGLE_CLIENT_ID: ${{ secrets.GENOFFICE_GOOGLE_CLIENT_ID }}
+          GENOFFICE_GOOGLE_CLIENT_SECRET: ${{ secrets.GENOFFICE_GOOGLE_CLIENT_SECRET }}
+
+      # a release build should carry the Drive client; say so when it does not
+      - name: The Google Drive client is in the build
+        env:
+          HAS_CLIENT: ${{ secrets.GENOFFICE_GOOGLE_CLIENT_ID != '' }}
+        run: |
+          if [ "$HAS_CLIENT" != "true" ]; then
+            echo "::warning::GENOFFICE_GOOGLE_CLIENT_ID is not set; this build ships without Google Drive"
+            exit 0
+          fi
+          grep -rqs "apps.googleusercontent.com" apps/shell/out/main || {
+            echo "::error::the Google Drive client did not reach the shell build"
+            exit 1
+          }
+
+      - name: Check the installer, its feed and the bundled programs
+        run: |
+          set -euo pipefail
+          dir="apps/shell/release/win-unpacked"
+          for bin in \
+            "$dir/IeumOffice.exe" \
+            "$dir/resources/native/xlsx-sidecar.exe" \
+            "$dir/resources/native/ieum-parse-sidecar.exe" \
+            "$dir/resources/wasm/hwp5_bg.wasm" \
+            "$dir/resources/wasm/print_layout_bg.wasm" \
+            "$dir/resources/ocr/win-ocr.exe" \
+            "$dir/resources/cli/genoffice.cjs" \
+            "$dir/resources/cli/ieumoffice.cmd"; do
+            test -f "$bin" || { echo "missing: $bin"; exit 1; }
+          done
+          version=$(node -p "require('./apps/shell/package.json').version")
+          installer="apps/shell/release/IeumOffice-Setup-$version.exe"
+          feed="apps/shell/release/latest.yml"
+          test -f "$installer" || { echo "missing: $installer"; exit 1; }
+          test -f "$feed" || { echo "missing: $feed"; exit 1; }
+          # the Windows app downloads only the changed blocks with it (decision 0166)
+          test -s "$installer.blockmap" || { echo "missing: $installer.blockmap"; exit 1; }
+          # the draw.io bundle ships as one archive, not 2,900 files (decision 0166)
+          test -s "$dir/resources/modules/diagram/drawio.asar" || { echo "missing: drawio.asar"; exit 1; }
+          if [ -e "$dir/resources/modules/diagram/drawio" ]; then echo "the draw.io folder shipped beside its archive"; exit 1; fi
+          built=$(sed -n 's/^version: *//p' "$feed" | tr -d "'\"")
+          [ "$built" = "$version" ] || { echo "latest.yml says $built, package.json $version"; exit 1; }
+          grep -q "^path: IeumOffice-Setup-$version.exe$" "$feed" || { echo "latest.yml path does not name the installer"; exit 1; }
+          # an accidentally signed release would lock later updates to that signer
+          status=$(powershell -NoProfile -Command "(Get-AuthenticodeSignature '$installer').Status")
+          [ "$(echo "$status" | tr -d '\r')" = "NotSigned" ] || { echo "the installer is signed ($status)"; exit 1; }
+
+      - name: Voice notes are in the package if and only if they are released
+        run: node tools/check-voice-packaged.mjs apps/shell/release/win-unpacked/resources
+
+      # The packaged app itself, run without a window: a Markdown, a CSV (through
+      # the xlsx sidecar) and a draw.io file (draw.io read from drawio.asar,
+      # decision 0166) are exported to PDF
+      - name: Smoke test the packaged app
+        run: |
+          set -euo pipefail
+          exe="apps/shell/release/win-unpacked/IeumOffice.exe"
+          work="$RUNNER_TEMP/smoke"
+          mkdir -p "$work"
+          printf '# Smoke test\n\nHello from the Windows build.\n' > "$work/note.md"
+          printf 'name,count\napple,3\npear,5\n' > "$work/table.csv"
+          printf '%s' '<mxfile><diagram id="p" name="Page-1"><mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/><mxCell id="2" value="Smoke" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="40" y="40" width="120" height="60" as="geometry"/></mxCell></root></mxGraphModel></diagram></mxfile>' > "$work/chart.drawio"
+          for input in note.md table.csv chart.drawio; do
+            "$exe" --headless-export "$work/$input" --to pdf --out "$work/$input.pdf" --json
+            test -s "$work/$input.pdf"
+          done
+
+      # The installer itself. While the image editor is on trial nothing of it may be installed.
+      # Once it is released, pictures are offered in "Open with" and nothing else about them
+      # changes, the entry opens a picture in its tab, and uninstalling takes the entry away
+      - name: Install it and open a picture through "Open with"
+        shell: pwsh
+        timeout-minutes: 12
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $classes = 'Registry::HKEY_CLASSES_ROOT'
+          $types = '.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp'
+          function Get-DefaultHandlers { ($types | ForEach-Object { "$_=" + (Get-ItemProperty "$classes\$_" -ErrorAction SilentlyContinue).'(default)' }) -join ' ' }
+          $before = Get-DefaultHandlers
+
+          $setup = Get-Item apps/shell/release/IeumOffice-Setup-*.exe | Select-Object -First 1
+          $done = Start-Process $setup.FullName -ArgumentList '/S' -Wait -PassThru
+          if ($done.ExitCode -ne 0) { throw "the installer ended with $($done.ExitCode)" }
+          $voice = (Get-Content apps/voice/release.json -Raw | ConvertFrom-Json).released
+          if ((Test-Path "$classes\.voicenote") -ne $voice) { throw "voice notes are released: $voice, but .voicenote is not registered accordingly" }
+
+          if (-not (Get-Content apps/image/release.json -Raw | ConvertFrom-Json).released) {
+            if (Test-Path "$classes\IeumOffice.Image") { throw 'the image editor is registered before its release' }
+            $exe = Get-ChildItem $env:LOCALAPPDATA, $env:ProgramFiles -Filter IeumOffice.exe -Recurse -Depth 3 -ErrorAction SilentlyContinue | Select-Object -First 1
+            if (-not $exe) { throw 'the installed app was not found' }
+            if (Test-Path (Join-Path $exe.Directory 'resources\modules\image')) { throw 'the image editor ships before its release' }
+            Write-Output "installed without the image editor: $($exe.FullName)"
+            exit 0
+          }
+
+          foreach ($type in $types) {
+            if ((Get-Item "$classes\$type\OpenWithProgids").GetValueNames() -notcontains 'IeumOffice.Image') { throw "$type is not offered" }
+          }
+          $after = Get-DefaultHandlers
+          if ($after -ne $before) { throw "the defaults changed: $before -> $after" }
+          $icon = (Get-ItemProperty "$classes\IeumOffice.Image\DefaultIcon").'(default)'
+          if (-not (Test-Path $icon)) { throw "no icon at $icon" }
+          $command = (Get-ItemProperty "$classes\IeumOffice.Image\shell\open\command").'(default)'
+          if ($command -notmatch '^"([^"]+)" "%1"$') { throw "unexpected command: $command" }
+          $exe = $Matches[1]
+
+          Add-Type -AssemblyName System.Drawing
+          $picture = Join-Path $env:RUNNER_TEMP 'a picture.png'
+          $bitmap = [System.Drawing.Bitmap]::new(320, 200)
+          $bitmap.Save($picture, [System.Drawing.Imaging.ImageFormat]::Png)
+          $data = Join-Path $env:APPDATA 'IeumOffice'
+          New-Item -ItemType Directory -Force $data | Out-Null
+          '{"onboardingSeen":true,"editorPickSeen":true}' | Set-Content (Join-Path $data 'app-settings.json')
+          Start-Process $exe -ArgumentList '--remote-debugging-port=9333', "`"$picture`""
+          $shown = $null
+          foreach ($try in 1..60) {
+            Start-Sleep 1
+            $pages = try { Invoke-RestMethod http://127.0.0.1:9333/json } catch { @() }
+            $shown = $pages | Where-Object { $_.url -like '*://image/*' }
+            if ($shown) { break }
+          }
+          if (-not $shown) { throw "the picture did not open: $(($pages | ForEach-Object url) -join ', ')" }
+          Write-Output "opened: $($shown.url)"
+          Stop-Process -Name IeumOffice -Force
+          Start-Sleep 3
+
+          $uninstaller = Get-ChildItem (Split-Path $exe) -Filter 'Uninstall*.exe' | Select-Object -First 1
+          # _?= keeps the uninstaller in place, so that waiting for it means it is done
+          Start-Process $uninstaller.FullName -ArgumentList '/S', "_?=$(Split-Path $exe)" -Wait
+          if (Test-Path "$classes\IeumOffice.Image") { throw 'the entry stayed after uninstalling' }
+
+      # A recording goes on while the app is closed, and the installer ends every
+      # program of its folder. Here only: it must never be tried on a person's computer
+      - name: A recording is finished before it is installed over or uninstalled
+        shell: pwsh
+        timeout-minutes: 20
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (-not (Get-Content apps/voice/release.json -Raw | ConvertFrom-Json).released) { Write-Output 'voice notes are not released'; exit 0 }
+          # the recorder that plays a sound file instead of opening a microphone
+          cargo build --locked --workspace --features ieum-voice-recorder/test-input --manifest-path packages/voice-recorder/native/Cargo.toml
+          if ($LASTEXITCODE -ne 0) { throw 'the recorder for tests was not built' }
+          $setup = (Get-Item apps/shell/release/IeumOffice-Setup-*.exe | Select-Object -First 1).FullName
+          Start-Process $setup -ArgumentList '/S' -Wait
+          $command = (Get-ItemProperty 'Registry::HKEY_CLASSES_ROOT\IeumOffice.VoiceNote\shell\open\command').'(default)'
+          # electron-builder writes no quotes around the program, for every type it registers
+          if ($command -notmatch '^"?([^"]+\.exe)"? "%1"$') { throw "unexpected command: $command" }
+          $env:IEUM_INSTALLER = $setup
+          $env:IEUM_INSTALLED = Split-Path $Matches[1]
+          npm exec -w @genoffice/voice-recorder -- vitest run tests/installer.ci.test.ts
+          if ($LASTEXITCODE -ne 0) { throw 'a recording was not finished' }
+
+      # The installer ends the programs of its folder before it writes there, and only those.
+      # Here only: it must never be tried on a person's computer
+      - name: Install over a running app, and leave the programs of others alone
+        shell: pwsh
+        timeout-minutes: 15
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $setup = (Get-Item apps/shell/release/IeumOffice-Setup-*.exe | Select-Object -First 1).FullName
+          # a folder that names the app (any other gets \IeumOffice behind it, installer.nsh
+          # customInit), and one whose name only begins the same
+          $folder = Join-Path $env:RUNNER_TEMP 'shared folder\IeumOffice'
+          function Start-Stranger($where) {
+            New-Item -ItemType Directory -Force $where | Out-Null
+            Copy-Item "$env:WINDIR\System32\ping.exe" "$where\stranger.exe"
+            Start-Process "$where\stranger.exe" -ArgumentList '-n', '3000', '127.0.0.1' -PassThru -WindowStyle Hidden
+          }
+          function Get-App { @(Get-Process IeumOffice -ErrorAction SilentlyContinue | Where-Object Path -like "$folder\*") }
+          function Wait-App($what) {
+            foreach ($try in 1..60) { Start-Sleep 1; if ((Get-App).Count -gt 1) { Start-Sleep 5; return } }
+            throw "the app did not start: $what"
+          }
+          $inside = Start-Stranger $folder
+          $beside = Start-Stranger "$folder-other"
+
+          # no quotes around a folder with a space: that is how NSIS wants /D= and _?=
+          $first = Start-Process $setup -ArgumentList '/S', "/D=$folder" -Wait -PassThru
+          if ($first.ExitCode -ne 0 -or -not (Test-Path "$folder\IeumOffice.exe")) { throw "nothing was installed there: $($first.ExitCode)" }
+          if ($inside.HasExited -or $beside.HasExited) { throw 'a first installation ended the program of somebody else' }
+          Stop-Process -Id $inside.Id -Force
+          Write-Output 'installed, and the programs of others still run'
+
+          # the command of a file type has no quotes around the program (electron-builder)
+          $command = (Get-ItemProperty 'Registry::HKEY_CLASSES_ROOT\IeumOffice.WordDocument\shell\open\command').'(default)'
+          $document = Join-Path $env:RUNNER_TEMP 'a document.docx'
+          Copy-Item apps/docs/tests/pagination-corpus/docx/01-simple-english.docx $document
+          Start-Process $document
+          Wait-App "a document, by $command"
+          Write-Output "a document opens by $command"
+
+          # an update takes the old files away and stays where the app is
+          'old' | Set-Content "$folder\stale.txt"
+          $before = (Get-App).Count
+          $second = Start-Process $setup -ArgumentList '/S', "/D=$folder" -Wait -PassThru
+          Start-Sleep 3
+          $after = (Get-App).Count
+          Write-Output "installed over a running app: exit $($second.ExitCode), processes $before -> $after"
+          if ($second.ExitCode -ne 0 -or $after -ne 0 -or -not (Test-Path "$folder\IeumOffice.exe")) { throw 'installing over a running app does not work' }
+          if ($beside.HasExited) { throw 'installing ended a program of the folder beside it' }
+          if (Test-Path "$folder\IeumOffice") { throw 'the update went one folder deeper' }
+          if (Test-Path "$folder\stale.txt") { throw 'the update did not remove the old installation' }
+          $places = @(Get-ChildItem HKCU:\Software | ForEach-Object { (Get-ItemProperty $_.PSPath -ErrorAction SilentlyContinue).InstallLocation } | Where-Object { $_ -like '*IeumOffice*' })
+          if ($places.Count -ne 1 -or $places[0] -ne $folder) { throw "the install record says: $($places -join ', ')" }
+
+          Start-Process "$folder\IeumOffice.exe"
+          Wait-App 'after it was installed over'
+          $uninstaller = Get-ChildItem $folder -Filter 'Uninstall*.exe' | Select-Object -First 1
+          Start-Process $uninstaller.FullName -ArgumentList '/S', "_?=$folder" -Wait
+          Start-Sleep 3
+          if ((Get-App).Count -ne 0 -or (Test-Path "$folder\IeumOffice.exe")) { throw 'uninstalling left the app' }
+          if ($beside.HasExited) { throw 'uninstalling ended a program of the folder beside it' }
+          Stop-Process -Id $beside.Id -Force
+          Write-Output 'uninstalled under a running app'
+
+      - name: List the release files
+        run: ls -la apps/shell/release
+
+      # where the installer came from: this repository, this commit, this workflow
+      - name: Attest the build provenance
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            apps/shell/release/IeumOffice-Setup-*.exe
+            apps/shell/release/latest.yml
+
+      - name: Upload the release files
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: ieumoffice-windows-x64
+          path: |
+            apps/shell/release/IeumOffice-Setup-*.exe
+            apps/shell/release/IeumOffice-Setup-*.exe.blockmap
+            apps/shell/release/latest.yml
+          if-no-files-found: error
+          retention-days: 14
+
+      # Keep the EXE available if only the Store packaging fails.
+      - name: Build the Store MSIX from the tested Windows app
+        id: msix
+        if: ${{ !contains(inputs.release_tag, '-') }}
+        continue-on-error: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag != '' }}
+        shell: pwsh
+        run: ./scripts/package-msstore.ps1
+
+      - name: Keep the MSIX for Partner Center
+        if: steps.msix.outcome == 'success'
+        continue-on-error: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag != '' }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: ieumoffice-store-x64
+          path: apps/shell/release/IeumOffice-*-x64.msix
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+
+  attach:
+    # The only job with contents write permission: it adds the build to a release the maintainer
+    # already published, and only for a run started by hand on main
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && inputs.release_tag != '' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: write
+    env:
+      TAG: ${{ inputs.release_tag }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Attach to the release
+        run: |
+          set -euo pipefail
+          gh run download "$GITHUB_RUN_ID" --name ieumoffice-windows-x64 --dir windows
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || { echo "not a version tag: $TAG"; exit 1; }
+          gh release view "$TAG" >/dev/null || { echo "no release $TAG: publish it first"; exit 1; }
+          built=$(sed -n 's/^version: *//p' windows/latest.yml | tr -d "'\"")
+          [ "v$built" = "$TAG" ] || { echo "built $built, but the release is $TAG"; exit 1; }
+          gh release upload "$TAG" windows/IeumOffice-Setup-*.exe windows/IeumOffice-Setup-*.exe.blockmap windows/latest.yml --clobber
+          gh release view "$TAG" --json assets --jq '.assets[].name'
+
+  store:
+    needs: attach
+    if: >-
+      !cancelled() && github.event_name == 'workflow_dispatch' &&
+      github.repository == 'pblsketch/ieumoffice' && github.ref == 'refs/heads/main' &&
+      ((inputs.check_store && inputs.release_tag == '') ||
+       (needs.attach.result == 'success' && !contains(inputs.release_tag, '-')))
+    runs-on: ubuntu-latest
+    environment: microsoft-store
+    timeout-minutes: 25
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+    env:
+      TAG: ${{ inputs.release_tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Verify the published release and archive only its MSIX
+        if: ${{ !inputs.check_store }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = "$TAG"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)" = "$GITHUB_SHA"
+          gh run download "$GITHUB_RUN_ID" --name ieumoffice-store-x64 --dir store
+          file="store/IeumOffice-${TAG#v}.0-x64.msix"
+          test -s "$file"
+          zip -0 -j store.zip "$file"
+      - name: Check access or submit the new MSIX for certification
+        env:
+          MSSTORE_TENANT_ID: ${{ vars.MSSTORE_TENANT_ID }}
+          MSSTORE_CLIENT_ID: ${{ vars.MSSTORE_CLIENT_ID }}
+        run: |
+          if [[ -z "$TAG" ]]; then
+            node scripts/submit-msstore.mjs --check
+          elif [[ -z "$MSSTORE_TENANT_ID" && -z "$MSSTORE_CLIENT_ID" ]]; then
+            echo "::warning::Store access is not configured. The MSIX was not submitted."
+            echo "Microsoft Store submission skipped. Download ieumoffice-store-x64 for manual submission or configure the microsoft-store environment and rerun this job." >> "$GITHUB_STEP_SUMMARY"
+          else
+            node scripts/submit-msstore.mjs "$TAG"
+          fi

@@ -1,0 +1,18 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "allowJs": true,
+    "checkJs": true,
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": ["node", "vite/client"]
+  },
+  "include": [
+    "src",
+    "tests",
+    "electron.vite.config.ts",
+    "vite.renderer.config.ts",
+    "../markdown/src/renderer/env.d.ts",
+    "../markdown/src/renderer/types/wavedrom.d.ts"
+  ]
+}

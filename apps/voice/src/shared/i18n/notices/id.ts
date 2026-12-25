@@ -1,0 +1,32 @@
+import type { zh } from './zh'
+
+export const id = {
+  noticeAskBreak: 'Perekaman berlanjut setelah jeda {minutes} menit',
+  noticeAskBreakBody: 'Simpan yang terekam sejak itu, atau buang dan akhiri?',
+  noticeAskSleep: 'Perekaman berhenti saat komputer tidur',
+  noticeAskSleepBody: 'Lanjut merekam, atau akhiri di sini?',
+  noticeSwitched: 'Sekarang merekam dengan mikrofon lain',
+  noticeNoMicrophone: 'Tidak ada mikrofon yang berfungsi',
+  noticeNoMicrophoneBody: 'Perekaman berlanjut setelah Anda menyambungkan mikrofon.',
+  noticeNotAllowed: 'GenOffice tidak boleh memakai mikrofon',
+  noticeNotAllowedBody: 'Izinkan di pengaturan sistem dan perekaman berlanjut.',
+  noticeNotRecording: 'Saat ini tidak ada yang direkam',
+  noticeNotRecordingBody: 'Program lain atau sistem sedang memakai mikrofon.',
+  noticeNoSound: 'Tidak ada suara dari mikrofon',
+  noticeNoSoundBody: 'Periksa apakah mikrofon dibisukan. Perekaman terus berjalan.',
+  noticeNoSpeech: 'Sudah 30 menit tidak ada yang berbicara',
+  noticeNoSpeechBody: 'Anda masih merekam?',
+  noticePausedLong: 'Perekaman sudah dijeda 30 menit',
+  noticePausedLongBody: 'Lanjut merekam, atau akhiri?',
+  noticeDiskLow: 'Disk hampir penuh',
+  noticeDiskLowBody: 'Saat ruangnya habis, rekaman disimpan dan diakhiri.',
+  noticeCannotWrite: 'Rekaman tidak dapat ditulis ke disk',
+  noticeCannotWriteBody: 'Rekaman disimpan di memori dan penulisan dicoba lagi.',
+  noticeMaySleep: 'Komputer tidak dapat dijaga tetap aktif',
+  noticeMaySleepBody:
+    'Jika komputer tidur, perekaman berhenti. Sentuh komputer sesekali selama merekam.',
+  noticeLost: 'Perekaman berhenti dan tidak dapat dimulai lagi',
+  noticeLostBody: 'Yang terekam sampai sekarang tetap ada. Buka rekamannya.',
+  noticeEndedDisk: 'Perekaman berakhir karena disk penuh',
+  noticeEndedBody: 'Yang terekam sampai saat itu tetap ada.',
+} satisfies Record<keyof typeof zh, string>

@@ -1,0 +1,91 @@
+/* The file's pictures over the grid (sheetPictures.ts), read-only. Colors are tokens only.
+ * The picture markup is the desktop's (WorkbookVisuals.tsx); its box rules are restated from
+ * apps/sheets/src/renderer/styles.css for the picture kinds the phone shows. */
+
+/* Univer's float box takes presses by itself; the picture is not touchable on the phone, so a
+ * tap, a double tap, a long press, a scroll or a pinch reaches the cell underneath. */
+.m-sheets-grid-host :has(> div > .xlsx-print-visual),
+.m-sheets-grid-host :has(> div > .xlsx-cell-image),
+.m-sheets-grid-host .xlsx-print-visual *,
+.m-sheets-grid-host .xlsx-cell-image {
+  pointer-events: none;
+}
+
+.m-sheets-grid-host .xlsx-print-visual {
+  display: contents;
+}
+
+.m-sheets-grid-host .xlsx-image,
+.m-sheets-grid-host .xlsx-visual-loading,
+.m-sheets-grid-host .xlsx-visual-unavailable {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  box-sizing: border-box;
+}
+
+.m-sheets-grid-host .xlsx-image {
+  display: block;
+  object-fit: contain;
+  user-select: none;
+}
+
+.m-sheets-grid-host .xlsx-image-crop {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.m-sheets-grid-host .xlsx-image-crop img {
+  position: absolute;
+  display: block;
+  max-width: none;
+}
+
+.m-sheets-grid-host .xlsx-image-rotated {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+}
+
+.m-sheets-grid-host .xlsx-image-rotated-inner {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+}
+
+.m-sheets-grid-host .xlsx-image-rotated .xlsx-image,
+.m-sheets-grid-host .xlsx-image-rotated .xlsx-image-crop {
+  width: 100%;
+  height: 100%;
+}
+
+/* While the bytes load (the desktop shows the same box). */
+.m-sheets-grid-host .xlsx-visual-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: var(--m-text-body-s);
+  text-align: center;
+}
+
+/* Excel fits an in-cell picture inside the cell box, aspect preserved. */
+.m-sheets-grid-host .xlsx-cell-image {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.m-sheets-grid-host .xlsx-cell-image img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}

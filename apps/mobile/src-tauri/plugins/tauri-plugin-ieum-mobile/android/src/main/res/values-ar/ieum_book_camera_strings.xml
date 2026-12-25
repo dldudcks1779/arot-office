@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ieum_book_camera_title">مسح الكتاب</string>
+    <string name="ieum_book_camera_close">إغلاق</string>
+    <string name="ieum_book_camera_done">إنهاء</string>
+    <string name="ieum_book_camera_captured_count">تم التقاط %1$d</string>
+    <string name="ieum_book_camera_shutter">التقاط</string>
+    <string name="ieum_book_camera_guide_place_book">ضع الكتاب داخل الإطار</string>
+    <string name="ieum_book_camera_guide_move_farther">ابتعد قليلًا</string>
+    <string name="ieum_book_camera_guide_move_closer">اقترب قليلًا</string>
+    <string name="ieum_book_camera_guide_hold_steady">ثبّت الكاميرا</string>
+    <string name="ieum_book_camera_guide_ready">جاهز للالتقاط</string>
+    <string name="ieum_book_camera_guide_turn_page">اقلب إلى الصفحة التالية</string>
+    <string name="ieum_book_camera_layout_label">تخطيط الصفحة</string>
+    <string name="ieum_book_camera_layout_single">صفحة واحدة</string>
+    <string name="ieum_book_camera_layout_spread">صفحتان</string>
+    <string name="ieum_book_camera_layout_auto">تلقائي</string>
+    <string name="ieum_book_camera_mode_label">وضع الالتقاط</string>
+    <string name="ieum_book_camera_mode_page_turn">عند تقليب الصفحة</string>
+    <string name="ieum_book_camera_mode_interval">بفاصل زمني</string>
+    <string name="ieum_book_camera_mode_manual">يدوي</string>
+    <string name="ieum_book_camera_interval_label">الفاصل</string>
+    <string name="ieum_book_camera_interval_seconds">%1$d ث</string>
+    <string name="ieum_book_camera_interval_start">بدء</string>
+    <string name="ieum_book_camera_interval_pause">إيقاف مؤقت</string>
+    <string name="ieum_book_camera_interval_resume">استئناف</string>
+    <string name="ieum_book_camera_interval_countdown">الالتقاط بعد %1$d ث</string>
+    <string name="ieum_book_camera_finger_label">إزالة الأصابع</string>
+    <string name="ieum_book_camera_on">تشغيل</string>
+    <string name="ieum_book_camera_off">إيقاف</string>
+    <string name="ieum_book_camera_order_label">ترتيب الصفحتين</string>
+    <string name="ieum_book_camera_order_left_first">اليسار أولًا</string>
+    <string name="ieum_book_camera_order_right_first">اليمين أولًا</string>
+    <string name="ieum_book_camera_flash_label">الفلاش</string>
+    <string name="ieum_book_camera_settings">إعدادات الالتقاط</string>
+    <string name="ieum_book_camera_permission_title">يلزم إذن الكاميرا</string>
+    <string name="ieum_book_camera_permission_body">اسمح بالوصول إلى الكاميرا لمسح الكتب. تبقى الصور الملتقطة على جهازك فقط.</string>
+    <string name="ieum_book_camera_open_settings">فتح الإعدادات</string>
+    <string name="ieum_book_camera_import_photos">استيراد من الصور</string>
+    <string name="ieum_book_camera_low_storage_title">مساحة التخزين غير كافية</string>
+    <string name="ieum_book_camera_low_storage_body">توقف الالتقاط بسبب انخفاض مساحة التخزين. تم الاحتفاظ بالصفحات التي التُقطت حتى الآن.</string>
+    <string name="ieum_book_camera_init_error">تعذر فتح الكاميرا</string>
+</resources>

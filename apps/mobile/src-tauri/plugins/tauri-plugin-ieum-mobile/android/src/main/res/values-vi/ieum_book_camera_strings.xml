@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ieum_book_camera_title">Quét sách</string>
+    <string name="ieum_book_camera_close">Đóng</string>
+    <string name="ieum_book_camera_done">Xong</string>
+    <string name="ieum_book_camera_captured_count">Đã chụp %1$d</string>
+    <string name="ieum_book_camera_shutter">Chụp</string>
+    <string name="ieum_book_camera_guide_place_book">Đặt sách vào trong khung hình</string>
+    <string name="ieum_book_camera_guide_move_farther">Đưa ra xa một chút</string>
+    <string name="ieum_book_camera_guide_move_closer">Đưa lại gần một chút</string>
+    <string name="ieum_book_camera_guide_hold_steady">Giữ máy ổn định</string>
+    <string name="ieum_book_camera_guide_ready">Sẵn sàng chụp</string>
+    <string name="ieum_book_camera_guide_turn_page">Lật sang trang tiếp theo</string>
+    <string name="ieum_book_camera_layout_label">Bố cục trang</string>
+    <string name="ieum_book_camera_layout_single">Một trang</string>
+    <string name="ieum_book_camera_layout_spread">Hai trang</string>
+    <string name="ieum_book_camera_layout_auto">Tự động</string>
+    <string name="ieum_book_camera_mode_label">Chế độ chụp</string>
+    <string name="ieum_book_camera_mode_page_turn">Khi lật trang</string>
+    <string name="ieum_book_camera_mode_interval">Theo khoảng thời gian</string>
+    <string name="ieum_book_camera_mode_manual">Thủ công</string>
+    <string name="ieum_book_camera_interval_label">Khoảng cách</string>
+    <string name="ieum_book_camera_interval_seconds">%1$d giây</string>
+    <string name="ieum_book_camera_interval_start">Bắt đầu</string>
+    <string name="ieum_book_camera_interval_pause">Tạm dừng</string>
+    <string name="ieum_book_camera_interval_resume">Tiếp tục</string>
+    <string name="ieum_book_camera_interval_countdown">Chụp sau %1$d giây</string>
+    <string name="ieum_book_camera_finger_label">Xóa ngón tay</string>
+    <string name="ieum_book_camera_on">Bật</string>
+    <string name="ieum_book_camera_off">Tắt</string>
+    <string name="ieum_book_camera_order_label">Thứ tự trang</string>
+    <string name="ieum_book_camera_order_left_first">Trái trước</string>
+    <string name="ieum_book_camera_order_right_first">Phải trước</string>
+    <string name="ieum_book_camera_flash_label">Đèn flash</string>
+    <string name="ieum_book_camera_settings">Cài đặt chụp</string>
+    <string name="ieum_book_camera_permission_title">Cần quyền truy cập máy ảnh</string>
+    <string name="ieum_book_camera_permission_body">Hãy cho phép truy cập máy ảnh để quét sách. Ảnh chụp chỉ lưu trên thiết bị của bạn.</string>
+    <string name="ieum_book_camera_open_settings">Mở cài đặt</string>
+    <string name="ieum_book_camera_import_photos">Nhập từ ảnh</string>
+    <string name="ieum_book_camera_low_storage_title">Không đủ dung lượng lưu trữ</string>
+    <string name="ieum_book_camera_low_storage_body">Đã dừng chụp vì bộ nhớ sắp đầy. Các trang đã chụp trước đó vẫn được giữ lại.</string>
+    <string name="ieum_book_camera_init_error">Không thể mở máy ảnh</string>
+</resources>

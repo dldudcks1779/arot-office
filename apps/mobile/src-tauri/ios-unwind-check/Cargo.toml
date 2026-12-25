@@ -1,0 +1,21 @@
+[package]
+name = "ios-unwind-check"
+version = "0.1.0"
+description = "Links the libraries of the iPhone app that survive their own panics, as the app does, and has each of them panic"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+
+[workspace]
+
+[lib]
+name = "ios_unwind_check"
+# As the app: cargo leaves `lto` out for these three together.
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[profile.release]
+panic = "abort"
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true

@@ -1,0 +1,368 @@
+/* The handwriting bar and its windows (spec S3, docs/plans/mobile-pdf-ink.md).
+   Chrome colors come from the design tokens; a pen slot's line is its document color, set inline. */
+
+/* One dock in the stage column. A tablet row sits above the pages (order), present for the whole
+   edit mode; a phone bar sits after them. Its windows are out of the flow, so nothing moves. */
+.m-pdf-ink-dock {
+  position: relative;
+  flex-shrink: 0;
+  z-index: var(--m-z-toolbar);
+  background: var(--surface);
+}
+
+.m-pdf-ink-dock[data-layout='top'] {
+  order: -1;
+}
+
+/* the fold-out row of the phone bar: same bar, no second bottom inset */
+.m-pdf-ink-extra-row > .ds-edit-bar {
+  padding-bottom: var(--m-space-1);
+}
+
+/* The bar's rows are packed in the middle (2026-12-22, spec S3): buttons of one group sit close,
+   only the groups are set apart. A short row starts in the middle; a row that overflows still
+   starts at its edge (auto margins drop to zero) and scrolls. The tablet row packs its groups at
+   --m-space-1; the phone rows keep their --m-space-2 (barLayout.ts INK_BAR_GEOMETRY). */
+.m-pdf-ink-dock .ds-edit-bar-scroll {
+  justify-content: flex-start;
+}
+
+.m-pdf-ink-dock .ds-edit-bar-scroll > :first-child {
+  margin-inline-start: auto;
+}
+
+.m-pdf-ink-dock .ds-edit-bar-scroll > :last-child {
+  margin-inline-end: auto;
+}
+
+.m-pdf-ink-dock[data-layout='top'] .ds-edit-bar-scroll {
+  gap: var(--m-space-1);
+}
+
+/* between two groups: --m-space-6 in all (the row gap on each side and this), given up first
+   when the row is short of room */
+.m-pdf-ink-dock .ds-edit-bar-separator {
+  flex: 0 1 var(--m-space-4);
+  width: auto;
+  min-width: 0;
+  background: transparent;
+}
+
+/* A pen slot reaches the bar's top edge: the pen picture runs out of the top and is cut there.
+   The bar's top padding moves into its scrolling part (whose edge clips), and a slot button
+   grows up over it by --m-ink-reach. */
+.m-pdf-ink-dock[data-layout='top'] {
+  --m-ink-reach: var(--m-space-2);
+}
+
+.m-pdf-ink-dock[data-layout='bottom'] {
+  --m-ink-reach: var(--m-space-1);
+}
+
+.m-pdf-ink-dock[data-layout='top'] .ds-edit-bar-top {
+  padding-block: 0;
+}
+
+.m-pdf-ink-dock[data-layout='top'] .ds-edit-bar-scroll {
+  padding-block: var(--m-space-2);
+}
+
+.m-pdf-ink-dock[data-layout='bottom'] .ds-edit-bar {
+  padding-top: 0;
+}
+
+.m-pdf-ink-dock[data-layout='bottom'] .ds-edit-bar-scroll {
+  padding-top: var(--m-space-1);
+}
+
+/* the phone bar's [More tools] lines up with the buttons that moved down by the padding */
+.m-pdf-ink-dock[data-layout='bottom'] .ds-edit-bar > .ds-edit-bar-btn {
+  margin-top: var(--m-space-1);
+}
+
+/* a pen slot of the zoom writing strip: the pen icon over a line in the slot's color and width */
+.m-pdf-ink-preset-glyph {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--m-space-half);
+}
+
+.m-pdf-ink-preset-line {
+  display: block;
+  width: var(--m-icon-m);
+  border-radius: var(--m-radius-full);
+  /* a thin outline keeps a black line visible on the dark bar (like a swatch) */
+  box-shadow: 0 0 0 1px var(--border);
+}
+
+/* Tool pictures (toolPictures.tsx): outlines in the text color, neutral parts in the surface
+   under them, document colors set inline. */
+.m-ink-pic {
+  display: block;
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+/* a tool that stands in [⋯] is as large there as the icons of the other rows */
+.ds-action-icon > .m-ink-pic {
+  width: var(--m-icon-m);
+  height: var(--m-icon-m);
+}
+
+.m-pdf-ink-dock .ds-edit-bar-btn {
+  --m-ink-pic-paper: var(--chrome-bg);
+}
+
+.m-pdf-ink-dock .ds-edit-bar-btn:hover {
+  --m-ink-pic-paper: var(--bg-hover-subtle);
+}
+
+.m-pdf-ink-dock .ds-edit-bar-btn[aria-pressed='true'],
+.m-pdf-ink-dock .ds-edit-bar-btn[aria-expanded='true'] {
+  --m-ink-pic-paper: var(--m-selected-bg);
+}
+
+.m-ink-pic-paper {
+  fill: var(--m-ink-pic-paper, var(--surface));
+}
+
+.m-ink-pic-solid {
+  fill: currentColor;
+}
+
+/* the fountain nib's slit and breather hole are cut out of the colored nib */
+.m-ink-pic-cut {
+  stroke: var(--m-ink-pic-paper, var(--surface));
+  stroke-width: 1.2;
+}
+
+.m-ink-pic-hole {
+  fill: var(--m-ink-pic-paper, var(--surface));
+  stroke: none;
+}
+
+/* A pen slot (spec S3, 2026-12-22): a pen pointing down, cut by the bar's top edge, with its
+   width at the lower end. The chosen slot slides its pen down instead of the selected box. */
+.m-pdf-ink-dock .ds-edit-bar-btn[data-item^='preset-'] {
+  position: relative;
+  overflow: hidden;
+  height: calc(var(--m-hit) + var(--m-ink-reach));
+  margin-block-start: calc(-1 * var(--m-ink-reach));
+  border-radius: 0;
+}
+
+.m-pdf-ink-dock .ds-edit-bar-btn[data-item^='preset-'],
+.m-pdf-ink-dock .ds-edit-bar-btn[data-item^='preset-']:hover {
+  --m-ink-pic-paper: var(--chrome-bg);
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-primary);
+}
+
+.m-pdf-ink-dock .ds-edit-bar-btn[data-item^='preset-'][aria-pressed='true'] {
+  --m-ink-pic-paper: var(--chrome-bg);
+  background: transparent;
+  box-shadow: none;
+  color: var(--m-selected-fg);
+}
+
+.m-pdf-ink-slot {
+  position: absolute;
+  inset: 0;
+}
+
+.m-pdf-ink-slot > .m-ink-pic {
+  position: absolute;
+  bottom: var(--m-space-3);
+  left: 50%;
+  transform: translateX(-50%);
+  transition: transform var(--m-motion-fast) var(--m-ease-standard);
+}
+
+.ds-edit-bar-btn[aria-pressed='true'] > .m-pdf-ink-slot > .m-ink-pic {
+  transform: translate(-50%, var(--m-space-3));
+}
+
+.m-pdf-ink-slot-width {
+  position: absolute;
+  inset-inline-end: var(--m-space-half);
+  bottom: var(--m-space-1);
+  font-size: var(--m-text-caption);
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .m-pdf-ink-slot > .m-ink-pic {
+    transition: none;
+  }
+}
+
+/* a whole pen in a window tile (the slot window's pen kinds): nothing cut */
+.m-ink-pic-whole {
+  --m-ink-pic-paper: var(--m-surface-raised);
+  display: inline-flex;
+  justify-content: center;
+}
+
+/* drawn 1:1 like the bar's pens; the empty top of the picture is not part of the tile */
+.m-ink-pic-whole > .m-ink-pic {
+  margin-block-start: calc(-1 * var(--m-space-2));
+}
+
+/* the lasso's one-line hint while nothing is picked: by the bar, out of the flow, over nothing
+   the bar needs (under the tablet row, over the phone bar) */
+.m-pdf-ink-hint {
+  position: absolute;
+  inset-inline: calc(var(--m-space-4) + var(--m-safe-left))
+    calc(var(--m-space-4) + var(--m-safe-right));
+  max-inline-size: var(--m-measure);
+  margin-inline: auto;
+  padding: var(--m-space-2) var(--m-space-3);
+  border-radius: var(--m-radius-control);
+  background: var(--surface-subtle);
+  color: var(--text-secondary);
+  font-size: var(--m-text-body-s);
+  line-height: var(--m-line-tight);
+  text-align: center;
+  pointer-events: none;
+}
+
+.m-pdf-ink-dock[data-layout='top'] .m-pdf-ink-hint {
+  top: calc(100% + var(--m-space-2));
+}
+
+.m-pdf-ink-dock[data-layout='bottom'] .m-pdf-ink-hint {
+  bottom: calc(100% + var(--m-space-2));
+}
+
+/* a small window by the bar: under it on a tablet, over it on a phone. It scrolls when the screen
+   is lower than it (a phone held sideways): 100% is the height of the bar it hangs on. */
+.m-pdf-ink-window {
+  position: absolute;
+  box-sizing: border-box;
+  max-block-size: calc(
+    100dvh - var(--m-safe-top) - var(--m-appbar-h) - 100% - var(--m-space-2) - var(--m-space-2)
+  );
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  inset-inline-start: calc(var(--m-space-2) + var(--m-safe-left));
+  inset-inline-end: calc(var(--m-space-2) + var(--m-safe-right));
+  max-inline-size: calc(var(--m-measure) * 0.65);
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-2);
+  padding: var(--m-space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--m-radius-card);
+  background: var(--m-surface-raised);
+  box-shadow: var(--m-elev-2);
+}
+
+.m-pdf-ink-dock[data-layout='top'] .m-pdf-ink-window {
+  top: calc(100% + var(--m-space-2));
+  /* the bottom inset is inside the phone bar's own height, but not in this row's */
+  max-block-size: calc(
+    100dvh - var(--m-safe-top) - var(--m-appbar-h) - 100% - var(--m-space-2) - var(--m-space-2) -
+      var(--m-safe-bottom)
+  );
+}
+
+/* its parts keep their height and scroll, they are not squeezed */
+.m-pdf-ink-window > * {
+  flex-shrink: 0;
+}
+
+.m-pdf-ink-dock[data-layout='bottom'] .m-pdf-ink-window {
+  bottom: calc(100% + var(--m-space-2));
+}
+
+/* the hand highlighter's tool window body (inside the window the bar places) */
+.m-pdf-ink-hand-highlighter {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-2);
+}
+
+.m-pdf-ink-menu-window {
+  max-inline-size: var(--m-measure);
+}
+
+.m-pdf-ink-window-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--m-space-3);
+}
+
+.m-pdf-ink-window-title {
+  font-size: var(--m-text-body);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.m-pdf-ink-window-hint,
+.m-pdf-ink-label {
+  font-size: var(--m-text-body-s);
+  color: var(--text-secondary);
+}
+
+.m-pdf-ink-colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--m-space-2);
+}
+
+.m-pdf-ink-window .ds-choice,
+.m-pdf-ink-menu .ds-choice {
+  flex-direction: column;
+  gap: var(--m-space-1);
+}
+
+.m-pdf-ink-width-tile {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--m-space-1);
+}
+
+.m-pdf-ink-width-bar {
+  display: block;
+  width: var(--m-icon-l);
+  border-radius: var(--m-radius-full);
+  background: currentColor;
+}
+
+.m-pdf-ink-width-name {
+  font-size: var(--m-text-caption);
+  line-height: var(--m-line-tight);
+}
+
+/* the pen menu: one column in the phone sheet, two in the tablet window */
+.m-pdf-ink-menu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-2);
+}
+
+.m-pdf-ink-menu[data-columns='2'] {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: var(--m-space-6);
+}
+
+.m-pdf-ink-menu-column {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-2);
+}
+
+.m-pdf-ink-switches .ds-switch-row {
+  padding-inline: 0;
+}

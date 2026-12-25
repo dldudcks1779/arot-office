@@ -1,0 +1,264 @@
+{
+  "//": "Pins for the Python runtime the installers ship (tools/prepare-bundled-python.mjs). Every transitive package is listed: pip runs with --no-deps --require-hashes. Refresh hashes with: node tools/prepare-bundled-python.mjs --lock. cryptography publishes no Intel macOS wheel after 48.0.1, hence its darwin-x64 override.",
+  "python": "3.12.16",
+  "release": "20261201",
+  "runtimes": {
+    "win32-x64": {
+      "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261201/cpython-3.12.16%2B20261201-x86_64-pc-windows-msvc-install_only_stripped.tar.gz",
+      "sha256": "952f83b16f7e8023bac5e1c48dba9e4c1b9a14d63341eb5433c05869093acb97"
+    },
+    "darwin-arm64": {
+      "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261201/cpython-3.12.16%2B20261201-aarch64-apple-darwin-install_only_stripped.tar.gz",
+      "sha256": "36a3944fac60849b70a557f7b3ae6bbe71ffd8776a903b836e9517067de83f65"
+    },
+    "darwin-x64": {
+      "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261201/cpython-3.12.16%2B20261201-x86_64-apple-darwin-install_only_stripped.tar.gz",
+      "sha256": "67787e702e1deee0e5b718668371b122ae3df669298890c47a5a1b03874b1607"
+    },
+    "linux-x64": {
+      "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261201/cpython-3.12.16%2B20261201-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz",
+      "sha256": "9c494efad4224aa6f6ed2e0083ff26abd2a743c6698451fd99758974b453a617"
+    }
+  },
+  "selfCheck": [
+    "lxml",
+    "PIL",
+    "numpy",
+    "resvg_py",
+    "hwpx",
+    "pypdf",
+    "docx",
+    "pptx",
+    "openpyxl"
+  ],
+  "packages": [
+    {
+      "name": "cffi",
+      "version": "2.1.1",
+      "sha256": [
+        "c1453022f490d2459a11819d83ad1d586e9ff65a12ac3e705ffebd46d3685dcf",
+        "c8c69575568085ba0b1b10c0249d779a214aea6f6522e949a0fc9fb0fcb449d0",
+        "f53e442b08449d42821fa4a4fba000095af9f62742a500f978a9f557ec44339a",
+        "f81b3b8f3d4e343550fa4baa0e479bba9f2d29ce9c2e9b51d1ce1718d7442fcf"
+      ]
+    },
+    {
+      "name": "charset-normalizer",
+      "version": "3.5.3",
+      "sha256": [
+        "26c6ad87bb79628954b52f8f7b9e18ab5cd9667546712ded9689fb7677e630d6",
+        "40b2ba91f0851aa864994b3c7022e4d96d09026717e6a72e44410d6fb3a74a13",
+        "84356c7b7ddf090e3e4692cb99fc820e6189b5f6662ca7e8589f41095cc8efca",
+        "92bf85ecec3ad6374ae50d870bd1deb34de12bc1158b5fd09036d4c435c6f58c",
+        "96e268b0cbda016ac519513294fcd17032264085b600abaac58b93049477e132",
+        "a5a7e0326566759f9a7bc44f4b9a179cc40a297e09e759b0bc7c848c06347527",
+        "e5e4785d8a0adeadfbdf75f4efc357911842674651cbafd7e97f69b11ec3cbc6"
+      ]
+    },
+    {
+      "name": "colorama",
+      "version": "0.4.6",
+      "sha256": [
+        "4f1d9991f5acc0ca119f9d443620b77f9d6b33703e51011c16baf57afb285fc6"
+      ]
+    },
+    {
+      "name": "cryptography",
+      "version": "51.0.1",
+      "sha256": [
+        "0555f595f0c11827b2560d7f426cb8e7f149647fea4c51c459145864aca46d4c",
+        "17805e0fa1d90997b0841d4091e7f96b333af9ad5807f6dfee3ea2e630f5ed54",
+        "2dee44de9454b6530a36f2eb8cc4945c4240b9c5684f6196b19500c5ab647fff",
+        "4cff43c6fde29acf0466adca952a9be5832e08fc4486d2e2bc500578b15c4854",
+        "a9ce87e3b7c2c61e1372b350b2456e8944704f816fb1d9c16e884e783bf013e3",
+        "aed7bd2c5880af4e8dca50e56433c2f796a024fd6320f6eec904e228fccecae9",
+        "b5490f60ed5d4f30ac82248c09ed32fbf9c6db71d1bf71037063e4bbd7fce94f",
+        "bd30acaa76c9f3a0037cb2a9250558bf207b98b9fc97dc1322654986f8a789c2",
+        "da039a0be9bf0d9f45d9993dc73335791f254049fb0acedf83b8af86d6dd99d4",
+        "f2fba05f966c2b3e7f04b7978ffaf79c6c857d1535b8345968bd81958ff3f89b"
+      ],
+      "overrides": {
+        "darwin-x64": {
+          "version": "48.0.1",
+          "sha256": [
+            "0ee6ea481db1ab889cba043ec1eda17bb9c1ea79db6722f779c3667f9f70322f",
+            "3752f2dbc8f07a30aad2932c986cea495b03bb554887828225da104f732852b6",
+            "39489bfca54c7a1f6b297efcd8bc608ab92d16c4ca631b0cad4da46724588b24",
+            "3e4a1a3232eef2e6c732827d5722db29a0cc8b27af2a4d865b094cf954be9ca1",
+            "4fdc69f8e4316bcf0c8c8ec1f26f285d12e8142d88d96c876a59a03be3f6ae67",
+            "86be3b1b0b6bf09482fb50a979c508d2950ed95f5621ec77f4e385962006b83a",
+            "88c852a0ae366e262e5a1744b685e6a433dc8788dd2a277e418bf4904203609d",
+            "9a49ca6c81417f6a5edb50375a60cccdd70fa0a91a5211829dbea74eba94d2ac",
+            "b74ca3b8e5ecdd833bf6a002ca41b4793bb27fb8f1c06ffaf2643c9e9140e31b",
+            "f0d27a5696721ef7a672b8c810f6aded391058e0b9486e63e6d93baf765da691"
+          ]
+        }
+      }
+    },
+    {
+      "name": "defusedxml",
+      "version": "0.7.1",
+      "sha256": [
+        "a352e7e428770286cc899e2542b6cdaedb2b4953ff269a210103ec58f6198a61"
+      ]
+    },
+    {
+      "name": "et-xmlfile",
+      "version": "2.0.0",
+      "sha256": [
+        "7a91720bc756843502c3b7504c77b8fe44217c85c537d85037f0f536151b2caa"
+      ]
+    },
+    {
+      "name": "lxml",
+      "version": "6.2.1",
+      "sha256": [
+        "0871dd64bfd2e230a8ed6d05edcd94add024f8449f973a19dfec53708917ffc8",
+        "104de12ae0c6fae326225dd5f4b04e73226378acab0e4656b151515a7ab8fff7",
+        "55b9e8ce2531603df4e7e82b2b9a8a9bbd76280cc690e305833e639e0824d85e",
+        "dbddc40890ba9aa021709f81f74ece3af741cdcc49c2e385822c455695ad37d8",
+        "ef22a4a644eb6beb0aa0922baf36b691aedac9e1ecff33c6af99a7ff8d44674e"
+      ]
+    },
+    {
+      "name": "numpy",
+      "version": "2.5.5",
+      "sha256": [
+        "704d819265e5d1064d932968e9ee85fff2103ccc78c05b878c06943ba27b8507",
+        "7da9a248f149cfbb220c6da964a59c8d051d516704f7758acfb81eb382a05d97",
+        "919eb420662b0b4ba34889df503f3d5329775b0c1d5f7e5f5af4fba8315b1e30",
+        "a3856a97e48ed8371c680fb04120b99fbcc29f2076ebe6dc3deb34f77947c5ca",
+        "b96e9ee49ccbdb5676359f852a4497f7a9c5df6c377d8877f5330d6fd3ff42e4",
+        "f5e8603f0892d1b848e12124863b5b29af72383ee9b25ddc6fe4967d4c1ee6ef"
+      ]
+    },
+    {
+      "name": "olefile",
+      "version": "0.47",
+      "sha256": [
+        "543c7da2a7adadf21214938bb79c83ea12b473a4b6ee4ad4bf854e7715e13d1f"
+      ]
+    },
+    {
+      "name": "openpyxl",
+      "version": "3.1.5",
+      "sha256": [
+        "5282c12b107bffeef825f4617dc029afaf41d0ea60823bbb665ef3079dc79de2"
+      ]
+    },
+    {
+      "name": "pdfminer.six",
+      "version": "20260107",
+      "sha256": [
+        "366585ba97e80dffa8f00cebe303d2f381884d8637af4ce422f1df3ef38111a9"
+      ]
+    },
+    {
+      "name": "pdfplumber",
+      "version": "0.11.11",
+      "sha256": [
+        "81fd7c493ac69a0645a68da49320e4e2cace05d99824439accc7b5b3d955f3bc"
+      ]
+    },
+    {
+      "name": "pillow",
+      "version": "13.0.0",
+      "sha256": [
+        "42d63be3af4f9b951b199b0a9d23365d37ab14687e6d77b74940432c8515c4ca",
+        "67c8d44ad89fa7eb88de5d6ef6199b1e03dd24974f85a67639fc8badb801fe79",
+        "fc481f742ccda20e9ed760b8f978dff50f2a4e9bc253ac167fb0a05b0783ef52",
+        "ff3fe9eb621fbb9db4c4be33ab946f6bac5f98ab50ca8d3260503653656c961b"
+      ]
+    },
+    {
+      "name": "pycparser",
+      "version": "3.12",
+      "sha256": [
+        "a076f3f489b39b43ed13563a1dafe42447445bec2e294154ec5c57fcdda4c85e"
+      ]
+    },
+    {
+      "name": "pypdf",
+      "version": "7.3.0",
+      "sha256": [
+        "bbd889459bc177355eac656becfcfc17ea80f8e6f89d988326c9da360c1cd6eb"
+      ]
+    },
+    {
+      "name": "pypdfium2",
+      "version": "5.15.2",
+      "sha256": [
+        "74d1bace34fb01c660d0b64344d5a4b7d276942b7c6623c88ab59ea21c5acfbd",
+        "7f296a298074d76fb7c3d1ecb80d7097a96778bf0ad9c5c48a0170e56e2c6821",
+        "dc31aea5b0fb9fefc9b537a65f4113980b2c40798445736a7e6565bc85161e37",
+        "e71fe832e94421ac3c28d6a6ed4a9e61f22417089652d339f391c4ffc2a44c35"
+      ]
+    },
+    {
+      "name": "python-docx",
+      "version": "1.2.0",
+      "sha256": [
+        "3fd478f3250fbbbfd3b94fe1e985955737c145627498896a8a6bf81f4baf66c7"
+      ]
+    },
+    {
+      "name": "python-hwpx",
+      "version": "7.2.0",
+      "sha256": [
+        "aac65beeace6d4487926db41712f30e59e09b06f3cf5767b8348392733258831"
+      ]
+    },
+    {
+      "name": "python-pptx",
+      "version": "1.0.2",
+      "sha256": [
+        "160838e0b8565a8b1f67947675886e9fea18aa5e795db7ae531606d68e785cba"
+      ]
+    },
+    {
+      "name": "qrcode",
+      "version": "8.2",
+      "sha256": [
+        "16e64e0716c14960108e85d853062c9e8bba5ca8252c0b4d0231b9df4060ff4f"
+      ]
+    },
+    {
+      "name": "reportlab",
+      "version": "5.1.3",
+      "sha256": [
+        "1e2f6879aa1c62c329620f2658204a2bf48dd4203d03d2b221b43aa466deb372"
+      ]
+    },
+    {
+      "name": "resvg-py",
+      "version": "0.5.0",
+      "sha256": [
+        "1f6b8956c4143dbfe107bcd35799d0dfd778a40a8cd537893c0bf489898a6c3c",
+        "7b43f942157f5d16126e108dab8ab37e4bc2b198099e5f6274b753a3b1ac7b6e",
+        "84f2378ecc7a8e38b03429efaefc816daec1b1970114909a6f973393b297c91b",
+        "9d3f5c2544d6b5f74847513e07e6ab6a70f9e7f0d8a141bc16bd4b0c555f4234"
+      ]
+    },
+    {
+      "name": "typing-extensions",
+      "version": "4.16.0",
+      "sha256": [
+        "481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8"
+      ]
+    },
+    {
+      "name": "xlrd",
+      "version": "2.0.2",
+      "sha256": [
+        "ea762c3d29f4cca48d82df517b6d89fbce4db3107f9d78713e48cd321d5c9aa9"
+      ]
+    },
+    {
+      "name": "xlsxwriter",
+      "version": "3.3.5",
+      "sha256": [
+        "655bd84020f3edbff5b5b6bd188d0b9865064c999aafccdae63e44d3f9dadf7e"
+      ]
+    }
+  ]
+}

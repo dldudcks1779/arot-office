@@ -1,0 +1,212 @@
+name: Mobile iOS TestFlight
+
+# Builds a signed App Store IPA of IeumOffice Mobile and, only when asked, uploads it
+# to TestFlight. Manual runs only: it never runs for pull requests or pushes, so the
+# signing secrets are never exposed to untrusted code.
+# Setup of the secrets: docs/mobile-ios-signing.md
+
+on:
+  workflow_dispatch:
+    inputs:
+      upload_testflight:
+        description: 'Upload the signed IPA to TestFlight (off: build and keep the IPA as an artifact)'
+        required: false
+        type: boolean
+        default: false
+      runner:
+        description: 'Mac to build on. macos-15-intel when the Apple Silicon runners are not given out (see mac-build-retry.yml); the IPA is the same arm64 build'
+        type: choice
+        options: [macos-latest, macos-15-intel]
+        default: macos-latest
+
+concurrency:
+  # per runner, so an Intel run does not wait behind an arm64 run still waiting for a Mac
+  group: mobile-ios-testflight-${{ inputs.runner || 'macos-latest' }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  ios-testflight:
+    runs-on: ${{ inputs.runner || 'macos-latest' }}
+    # Close to 90 on an Intel Mac since the voice notes are in (2026-12-22).
+    timeout-minutes: 150
+    env:
+      # The mobile Vite bundle exceeds Node's default heap cap on macOS runners.
+      NODE_OPTIONS: --max-old-space-size=6144
+    steps:
+      # Other branches may carry another edition of the app under the same bundle id.
+      - name: Uploads come from main only
+        if: inputs.upload_testflight == true && github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::TestFlight uploads run from main only. Turn the upload off to build an IPA from this branch."
+          exit 1
+
+      - name: Check that every secret this run needs is set
+        env:
+          IOS_CERTIFICATE: ${{ secrets.IOS_CERTIFICATE }}
+          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          IOS_MOBILE_PROVISION: ${{ secrets.IOS_MOBILE_PROVISION }}
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_KEY_P8: ${{ secrets.APP_STORE_CONNECT_KEY_P8 }}
+          UPLOAD: ${{ inputs.upload_testflight }}
+        run: |
+          set -euo pipefail
+          needed=(IOS_CERTIFICATE IOS_CERTIFICATE_PASSWORD IOS_MOBILE_PROVISION)
+          if [ "$UPLOAD" = "true" ]; then
+            needed+=(APP_STORE_CONNECT_KEY_ID APP_STORE_CONNECT_ISSUER_ID APP_STORE_CONNECT_KEY_P8)
+          fi
+          missing=""
+          for name in "${needed[@]}"; do
+            if [ -z "${!name:-}" ]; then missing="$missing $name"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "Missing repository secrets:$missing (see docs/mobile-ios-signing.md)" >&2
+            exit 1
+          fi
+
+      # The Intel image may default to an older Xcode. App Store Connect takes only builds made
+      # with a current iOS SDK, so pick the newest installed Xcode there and stop if its SDK is old.
+      - name: Use the newest Xcode on an Intel Mac
+        if: runner.arch == 'X64'
+        run: |
+          set -euo pipefail
+          xcode="$(ls -d /Applications/Xcode_*.app | sort -V | tail -n 1)"
+          sudo xcode-select -s "$xcode/Contents/Developer"
+          xcodebuild -version
+          sdk="$(xcrun --sdk iphoneos --show-sdk-version)"
+          echo "iOS SDK $sdk"
+          if [ "${sdk%%.*}" -lt 26 ]; then
+            echo "::error::iOS SDK $sdk is older than App Store Connect accepts (26 or later)"
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # A Mac has the same two spellings of one folder (/var, /private/var) as a real iPhone; the
+      # Simulator does not, so this is the only run that sees a path refused for its spelling.
+      - name: Check the app folder rule
+        working-directory: apps/mobile/src-tauri/plugins/tauri-plugin-ieum-mobile/ios
+        run: |
+          swiftc Sources/AppLocalPath.swift Checks/main.swift -o "$RUNNER_TEMP/app-local-path-check"
+          "$RUNNER_TEMP/app-local-path-check"
+          swiftc Sources/CopyLoop.swift Sources/RunningCopies.swift Checks/copies/main.swift -o "$RUNNER_TEMP/copy-check"
+          "$RUNNER_TEMP/copy-check"
+
+      - name: Setup Node
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Setup Rust (iOS aarch64)
+        uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4 # stable branch, 2026-07
+        with:
+          toolchain: stable
+          targets: aarch64-apple-ios
+          # swift-rs needs llvm-objcopy, or Xcode 27 hides the plugins' @_cdecl symbols at link time.
+          components: llvm-tools
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build frontend and rhwp studio bundle
+        run: |
+          npm run studio -w @genoffice/hwp
+          npm run build -w @genoffice/mobile
+          test -f apps/mobile/dist/studio/index.html
+
+      - name: Initialize iOS project and inject native config
+        working-directory: apps/mobile
+        run: |
+          npx --yes @tauri-apps/cli@2 ios init --ci
+          node scripts/apply-native-config.mjs ios
+
+      # Manual signing on purpose: the build step gets the distribution certificate and
+      # one App Store profile, and no App Store Connect key.
+      - name: Build the signed App Store IPA
+        working-directory: apps/mobile
+        env:
+          APPLE_DEVELOPMENT_TEAM: 7WD2WB9YBH
+          IOS_CERTIFICATE: ${{ secrets.IOS_CERTIFICATE }}
+          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          IOS_MOBILE_PROVISION: ${{ secrets.IOS_MOBILE_PROVISION }}
+        run: |
+          set -euo pipefail
+          # CFBundleVersion must rise with every upload; the marketing version stays in tauri.conf.json.
+          config="{\"build\":{\"beforeBuildCommand\":\"\"},\"bundle\":{\"iOS\":{\"bundleVersion\":\"$GITHUB_RUN_NUMBER\"}}}"
+          npx --yes @tauri-apps/cli@2 ios build \
+            --target aarch64 \
+            --export-method app-store-connect \
+            --ci \
+            -c "$config"
+
+          ipa="$(find src-tauri/gen/apple/build -name '*.ipa' -type f | head -n 1)"
+          if [ -z "$ipa" ]; then
+            echo "No IPA was produced" >&2
+            exit 1
+          fi
+          mkdir -p dist-ipa
+          cp "$ipa" dist-ipa/IeumOffice.ipa
+
+      - name: Audit the IPA
+        working-directory: apps/mobile
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/ipa-audit"
+          mkdir -p "$work"
+          unzip -q dist-ipa/IeumOffice.ipa -d "$work"
+          app="$(find "$work/Payload" -maxdepth 1 -name '*.app' -type d | head -n 1)"
+          test -n "$app"
+          codesign --verify --deep --strict "$app"
+          bundle_id="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")"
+          build="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$app/Info.plist")"
+          version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Info.plist")"
+          expected_version="$(node -p 'const fs = require("node:fs"); const base = require("./src-tauri/tauri.conf.json"); (fs.existsSync("./src-tauri/tauri.ios.conf.json") && require("./src-tauri/tauri.ios.conf.json").version) || base.version')"
+          echo "bundle id: $bundle_id, version: $version, build: $build"
+          test "$version" = "$expected_version"
+          test "$bundle_id" = "com.ieumoffice.mobile"
+          test "$build" = "$GITHUB_RUN_NUMBER"
+          test -f "$app/PrivacyInfo.xcprivacy"
+          # More than three do not fit, and older linkers say nothing (src-tauri/apple_prelink.rs).
+          program="$app/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Info.plist")"
+          routines="$(xcrun llvm-objdump --macho --unwind-info "$program" | awk '/Number of personality functions/ { print $NF }')"
+          echo "program: $(stat -f %z "$program") bytes, personality routines: $routines"
+          test -n "$routines"
+          test "$((routines))" -le 3
+          codesign -d --entitlements :- "$app" > "$work/entitlements.plist"
+          debuggable="$(/usr/libexec/PlistBuddy -c 'Print :get-task-allow' "$work/entitlements.plist" 2>/dev/null || true)"
+          if [ "$debuggable" = "true" ]; then
+            echo "get-task-allow must not be true in a store build" >&2
+            exit 1
+          fi
+
+      - name: Keep the IPA
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: ieumoffice-mobile-ios-ipa
+          path: apps/mobile/dist-ipa/IeumOffice.ipa
+          retention-days: 7
+
+      - name: Upload to TestFlight
+        if: inputs.upload_testflight == true && github.ref == 'refs/heads/main'
+        working-directory: apps/mobile
+        env:
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          KEY_P8: ${{ secrets.APP_STORE_CONNECT_KEY_P8 }}
+        run: |
+          set -euo pipefail
+          # altool looks for the key under this folder of the home directory.
+          keys="$HOME/.appstoreconnect/private_keys"
+          mkdir -p "$keys"
+          trap 'rm -rf "$keys"' EXIT
+          (umask 077 && printf '%s' "$KEY_P8" > "$keys/AuthKey_$KEY_ID.p8")
+          xcrun altool --upload-app --type ios --file dist-ipa/IeumOffice.ipa \
+            --apiKey "$KEY_ID" --apiIssuer "$ISSUER_ID"

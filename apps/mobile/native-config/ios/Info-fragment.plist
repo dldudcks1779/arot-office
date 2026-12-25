@@ -1,0 +1,337 @@
+<!-- IEUM_MOBILE_IOS_PLIST_START -->
+  <key>LSSupportsOpeningDocumentsInPlace</key>
+  <true/>
+  <key>ITSAppUsesNonExemptEncryption</key>
+  <false/>
+  <key>CFBundleLocalizations</key>
+  <array>
+    <string>zh-Hans</string>
+    <string>en</string>
+    <string>ja</string>
+    <string>ko</string>
+    <string>fr</string>
+    <string>de</string>
+    <string>es</string>
+    <string>th</string>
+    <string>id</string>
+    <string>ru</string>
+    <string>ar</string>
+    <string>pt</string>
+    <string>it</string>
+    <string>pl</string>
+    <string>cs</string>
+    <string>nl</string>
+    <string>ms</string>
+    <string>he</string>
+    <string>hi</string>
+    <string>zh-Hant</string>
+    <string>vi</string>
+    <string>tr</string>
+  </array>
+  <key>CFBundleURLTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleTypeRole</key>
+      <string>Editor</string>
+      <key>CFBundleURLName</key>
+      <string>com.ieumoffice.mobile</string>
+      <key>CFBundleURLSchemes</key>
+      <array>
+        <string>ieumoffice</string>
+      </array>
+    </dict>
+  </array>
+  <key>CFBundleDocumentTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>Hangul Document (HWP)</string>
+      <key>LSHandlerRank</key>
+      <string>Alternate</string>
+      <key>LSItemContentTypes</key>
+      <array>
+        <string>com.hancom.hwp</string>
+      </array>
+    </dict>
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>Hangul Document (HWPX)</string>
+      <key>LSHandlerRank</key>
+      <string>Alternate</string>
+      <key>LSItemContentTypes</key>
+      <array>
+        <string>com.hancom.hwpx</string>
+      </array>
+    </dict>
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>Markdown Document</string>
+      <key>LSHandlerRank</key>
+      <string>Alternate</string>
+      <key>LSItemContentTypes</key>
+      <array>
+        <string>net.daringfireball.markdown</string>
+        <string>public.plain-text</string>
+      </array>
+    </dict>
+
+    <!-- T1 sheets document types -->
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>Spreadsheet (XLSX)</string>
+      <key>LSHandlerRank</key>
+      <string>Alternate</string>
+      <key>LSItemContentTypes</key>
+      <array>
+        <string>org.openxmlformats.spreadsheetml.sheet</string>
+      </array>
+    </dict>
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>Macro-Enabled Spreadsheet (XLSM)</string>
+      <key>LSHandlerRank</key>
+      <string>Alternate</string>
+      <key>LSItemContentTypes</key>
+      <array>
+        <string>org.openxmlformats.spreadsheetml.sheet.macroenabled</string>
+      </array>
+    </dict>
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>Spreadsheet 97-2003 (XLS)</string>
+      <key>LSHandlerRank</key>
+      <string>Alternate</string>
+      <key>LSItemContentTypes</key>
+      <array>
+        <string>com.microsoft.excel.xls</string>
+      </array>
+    </dict>
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>Comma-Separated Values (CSV)</string>
+      <key>LSHandlerRank</key>
+      <string>Alternate</string>
+      <key>LSItemContentTypes</key>
+      <array>
+        <string>public.comma-separated-values-text</string>
+      </array>
+    </dict>
+
+    <!-- T2 pdf document types -->
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>PDF Document</string>
+      <key>LSHandlerRank</key>
+      <string>Alternate</string>
+      <key>LSItemContentTypes</key>
+      <array>
+        <string>com.adobe.pdf</string>
+      </array>
+    </dict>
+
+    <!-- T4 html document types -->
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>HTML Document</string>
+      <key>LSHandlerRank</key>
+      <string>Alternate</string>
+      <key>LSItemContentTypes</key>
+      <array>
+        <string>public.html</string>
+      </array>
+    </dict>
+
+    <!-- T5 readers document types -->
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>EPUB Book</string>
+      <key>CFBundleTypeRole</key>
+      <string>Viewer</string>
+      <key>LSHandlerRank</key>
+      <string>Alternate</string>
+      <key>LSItemContentTypes</key>
+      <array>
+        <string>org.idpf.epub-container</string>
+      </array>
+    </dict>
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>PowerPoint Presentation</string>
+      <key>CFBundleTypeRole</key>
+      <string>Viewer</string>
+      <key>LSHandlerRank</key>
+      <string>Alternate</string>
+      <key>LSItemContentTypes</key>
+      <array>
+        <string>org.openxmlformats.presentationml.presentation</string>
+      </array>
+    </dict>
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>Word Document</string>
+      <key>CFBundleTypeRole</key>
+      <string>Viewer</string>
+      <key>LSHandlerRank</key>
+      <string>Alternate</string>
+      <key>LSItemContentTypes</key>
+      <array>
+        <string>org.openxmlformats.wordprocessingml.document</string>
+      </array>
+    </dict>
+
+    <!-- V1 mindmap document types -->
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>XMind Workbook</string>
+      <key>CFBundleTypeRole</key>
+      <string>Editor</string>
+      <key>LSHandlerRank</key>
+      <string>Alternate</string>
+      <key>LSItemContentTypes</key>
+      <array>
+        <string>org.xmind.openformat.xmind</string>
+      </array>
+    </dict>
+  </array>
+  <key>UTImportedTypeDeclarations</key>
+  <array>
+    <dict>
+      <key>UTTypeIdentifier</key>
+      <string>com.hancom.hwp</string>
+      <key>UTTypeDescription</key>
+      <string>Hangul Document (HWP)</string>
+      <key>UTTypeConformsTo</key>
+      <array>
+        <string>public.data</string>
+      </array>
+      <key>UTTypeTagSpecification</key>
+      <dict>
+        <key>public.filename-extension</key>
+        <array>
+          <string>hwp</string>
+        </array>
+        <key>public.mime-type</key>
+        <array>
+          <string>application/x-hwp</string>
+          <string>application/haansofthwp</string>
+        </array>
+      </dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key>
+      <string>com.hancom.hwpx</string>
+      <key>UTTypeDescription</key>
+      <string>Hangul Document (HWPX)</string>
+      <key>UTTypeConformsTo</key>
+      <array>
+        <string>org.openxmlformats.openxml</string>
+        <string>public.zip-archive</string>
+      </array>
+      <key>UTTypeTagSpecification</key>
+      <dict>
+        <key>public.filename-extension</key>
+        <array>
+          <string>hwpx</string>
+        </array>
+        <key>public.mime-type</key>
+        <array>
+          <string>application/hwp+zip</string>
+          <string>application/vnd.hancom.hwpx</string>
+        </array>
+      </dict>
+    </dict>
+
+    <!-- T1 sheets imported types -->
+    <dict>
+      <key>UTTypeIdentifier</key>
+      <string>org.openxmlformats.spreadsheetml.sheet.macroenabled</string>
+      <key>UTTypeDescription</key>
+      <string>Macro-Enabled Spreadsheet (XLSM)</string>
+      <key>UTTypeConformsTo</key>
+      <array>
+        <string>org.openxmlformats.openxml</string>
+        <string>public.zip-archive</string>
+      </array>
+      <key>UTTypeTagSpecification</key>
+      <dict>
+        <key>public.filename-extension</key>
+        <array>
+          <string>xlsm</string>
+        </array>
+        <key>public.mime-type</key>
+        <array>
+          <string>application/vnd.ms-excel.sheet.macroEnabled.12</string>
+        </array>
+      </dict>
+    </dict>
+
+    <!-- T2 pdf imported types -->
+
+    <!-- T4 html imported types -->
+    <dict>
+      <key>UTTypeIdentifier</key>
+      <string>net.daringfireball.markdown</string>
+      <key>UTTypeDescription</key>
+      <string>Markdown Document</string>
+      <key>UTTypeConformsTo</key>
+      <array>
+        <string>public.plain-text</string>
+      </array>
+      <key>UTTypeTagSpecification</key>
+      <dict>
+        <key>public.filename-extension</key>
+        <array>
+          <string>md</string>
+          <string>markdown</string>
+        </array>
+        <key>public.mime-type</key>
+        <array>
+          <string>text/markdown</string>
+        </array>
+      </dict>
+    </dict>
+
+    <!-- T5 readers imported types -->
+
+    <!-- V1 mindmap imported types -->
+    <dict>
+      <key>UTTypeIdentifier</key>
+      <string>org.xmind.openformat.xmind</string>
+      <key>UTTypeDescription</key>
+      <string>XMind Workbook</string>
+      <key>UTTypeConformsTo</key>
+      <array>
+        <string>public.zip-archive</string>
+      </array>
+      <key>UTTypeTagSpecification</key>
+      <dict>
+        <key>public.filename-extension</key>
+        <array>
+          <string>xmind</string>
+        </array>
+        <key>public.mime-type</key>
+        <array>
+          <string>application/vnd.xmind.workbook</string>
+          <string>application/x-xmind</string>
+        </array>
+      </dict>
+    </dict>
+  </array>
+
+  <!-- V2 scan usage descriptions -->
+  <key>NSCameraUsageDescription</key>
+  <string>IeumOffice uses the camera to scan paper documents into PDF files on your device. Photos are never uploaded.</string>
+
+  <!-- V2 scan quick actions -->
+  <key>UIApplicationShortcutItems</key>
+  <array>
+    <dict>
+      <key>UIApplicationShortcutItemType</key>
+      <string>com.ieumoffice.mobile.shortcut.scan</string>
+      <key>UIApplicationShortcutItemTitle</key>
+      <string>IEUM_SHORTCUT_SCAN_TITLE</string>
+      <key>UIApplicationShortcutItemIconSymbolName</key>
+      <string>doc.viewfinder</string>
+    </dict>
+  </array>
+<!-- IEUM_MOBILE_IOS_PLIST_END -->

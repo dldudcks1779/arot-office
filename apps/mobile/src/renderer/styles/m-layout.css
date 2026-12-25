@@ -1,0 +1,146 @@
+/* Full-height page layout and shared buttons.
+ * Moved verbatim from mobile-tokens.css (design system split); the import order there
+ * keeps the original cascade. Colors only reference @genoffice/ui/tokens.css variables. */
+
+/* ── Full-height Page Layout (Home & Settings) ─────────────────────────── */
+
+.mobile-page {
+  height: 100%;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-content);
+}
+
+.mobile-appbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--m-space-2);
+  min-height: calc(var(--m-appbar-h) + var(--m-safe-top));
+  padding: var(--m-safe-top) calc(var(--m-space-3) + var(--m-safe-right)) 0
+    calc(var(--m-space-4) + var(--m-safe-left));
+  background: var(--chrome-bg);
+  border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+  z-index: var(--m-z-header);
+}
+
+.mobile-brand-wrap {
+  display: flex;
+  align-items: center;
+  gap: var(--m-space-3);
+  min-width: 0;
+}
+
+.mobile-brand-img {
+  display: block;
+  border-radius: var(--radius-6);
+  flex-shrink: 0;
+}
+
+.mobile-doc-tile-img {
+  display: block;
+  flex-shrink: 0;
+}
+
+.mobile-appbar-title {
+  margin: 0;
+  font-size: var(--m-text-title-m);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mobile-page-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--m-space-5) calc(var(--m-space-4) + var(--m-safe-right))
+    calc(var(--m-space-8) + var(--m-safe-bottom)) calc(var(--m-space-4) + var(--m-safe-left));
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-6);
+}
+
+/* ── Shared Buttons ────────────────────────────────────────────────────── */
+
+.mobile-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--m-hit);
+  height: var(--m-hit);
+  padding: 0;
+  border: 0;
+  border-radius: var(--m-radius-control);
+  background: transparent;
+  color: var(--text-primary);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.mobile-icon-btn:hover {
+  background: var(--bg-hover-subtle);
+}
+
+.mobile-icon-btn:active {
+  background: var(--pressed);
+}
+
+.mobile-touch-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--m-space-2);
+  min-height: var(--m-btn-h);
+  min-width: var(--m-hit);
+  padding: 0 var(--m-space-4);
+  border-radius: var(--m-radius-control);
+  border: 1px solid transparent;
+  font-size: var(--m-text-body-s);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.mobile-btn-primary {
+  background: var(--m-primary);
+  color: var(--m-on-primary);
+}
+
+.mobile-btn-secondary {
+  background: var(--surface);
+  color: var(--text-primary);
+  border-color: var(--border);
+}
+
+.mobile-btn-ghost {
+  background: transparent;
+  color: var(--text-secondary);
+}
+
+.mobile-btn-secondary:active,
+.mobile-btn-ghost:active {
+  background: var(--pressed);
+}
+
+.mobile-btn-danger-text {
+  color: var(--danger);
+}
+
+.mobile-link-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--m-btn-h);
+  padding: 0 var(--m-space-4);
+  border-radius: var(--m-radius-control);
+  border: 1px solid var(--border);
+  color: var(--m-accent);
+  text-decoration: none;
+  font-size: var(--m-text-body-s);
+  font-weight: 600;
+  white-space: nowrap;
+}

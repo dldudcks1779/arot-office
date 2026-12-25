@@ -1,0 +1,51 @@
+import type { zh } from './zh'
+
+export const vi = {
+  inkPen: 'Bút',
+  inkPenHint:
+    'Viết bằng bút. Chọn bút máy hoặc bút bi, độ dày và màu trong ▾. Bút máy thay đổi nét theo lực nhấn của bảng vẽ',
+  inkPenMenu: 'Loại, độ dày và màu bút',
+  inkFountain: 'Bút máy',
+  inkBallpoint: 'Bút bi',
+  inkKind: 'Loại',
+  inkWidth: 'Độ dày',
+  inkColor: 'Màu',
+  inkHighlighter: 'Bút dạ quang tay',
+  inkHighlighterHint:
+    'Kẻ tay một đường trong suốt không bám vào chữ. Dừng một chút ở cuối để thành đường thẳng. Nhấp chuột phải để chọn màu và độ dày',
+  inkTextBox: 'Hộp văn bản chú thích',
+  inkTextBoxHint:
+    'Thêm chữ dưới dạng hộp văn bản chú thích. Các ứng dụng PDF khác hiển thị nó là chú thích, và chữ trong tài liệu không đổi',
+  inkEraser: 'Tẩy',
+  inkEraserHint:
+    'Tẩy — xóa cả nét viết, hình và đánh dấu đã lưu. Không xóa chữ ký và đánh dấu có ghi chú',
+  inkTextPlaceholder: 'Nhập văn bản',
+  inkTextDone: 'Xong',
+  inkTextBold: 'Đậm',
+  inkTextFont: 'Phông chữ',
+  inkTextSize: 'Cỡ chữ',
+  inkTextColor: 'Màu chữ',
+  inkSelectSaved: 'Nhấp để chọn',
+  inkTextUndrawable: 'Phông chữ này thiếu một số ký tự. Hãy chọn phông khác hoặc bỏ các ký tự đó.',
+  inkRedrawOthers: 'Nét viết tay từ ứng dụng khác sẽ trông hơi khác.',
+  inkMemoSkip: 'Để xóa đánh dấu có ghi chú, hãy nhấp vào nó rồi xóa.',
+  inkLocked: 'Chú thích này đã bị khóa nên không thể thay đổi.',
+  inkRepliedWhole: 'Nét viết tay có phản hồi luôn bị xóa toàn bộ.',
+  inkRewriteSkipped: 'Không thể lưu thay đổi nét viết ở trang {pages} nên đã giữ nguyên',
+  inkTextBoxSkipped: 'Không thể lưu hộp văn bản chú thích ở trang {pages}',
+  inkMarginSkipped: 'Không thể lưu thay đổi lề ở trang {pages}',
+  inkMoveSkipped: 'Không thể lưu việc di chuyển chú thích ở trang {pages}',
+  inkTextEdit: 'Sửa chữ',
+  inkTextBoxReplied:
+    'Hộp văn bản có phản hồi không thể đổi chữ hoặc định dạng. Bạn chỉ có thể di chuyển hoặc xóa nó.',
+  inkTextBoxTarget: 'Nhấp để chọn · kéo để di chuyển · nhấp đúp để sửa chữ',
+  inkTextBoxResize: 'Kéo để đổi độ rộng hộp',
+  inkColorBlack: 'Đen',
+  inkColorBlue: 'Xanh dương',
+  inkColorRed: 'Đỏ',
+  inkColorGreen: 'Xanh lá',
+  inkColorYellow: 'Vàng',
+  inkColorPink: 'Hồng',
+  inkColorOrange: 'Cam',
+  inkEngineLoading: 'Công cụ viết tay vẫn đang được chuẩn bị. Hãy thử lại sau giây lát.',
+} satisfies Record<keyof typeof zh, string>

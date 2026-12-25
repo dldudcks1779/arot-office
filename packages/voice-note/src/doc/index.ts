@@ -1,0 +1,7 @@
+export * from './host'
+export { compose, draftOf, withDraft, withStopped } from './compose'
+export { DocError, type DocErrorCode } from './doc-error'
+export { changesAfter, changesBefore } from './kept-changes'
+export { isBareOpus, NoteDoc, type DocSound, type NoteKey } from './note-doc'
+export { sameParts, sameStamp } from './small'
+export { UnsavedRecordings, type Deleted, type UnsavedHost, type UnsavedRecording } from './unsaved'

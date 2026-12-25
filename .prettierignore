@@ -1,0 +1,50 @@
+node_modules/
+dist/
+out/
+release/
+.build/
+target/
+coverage/
+
+# Generated artifacts and dependency-managed metadata.
+package-lock.json
+apps/*/build/
+apps/shell/build/THIRD-PARTY-NOTICES.txt
+
+# Local-only acceptance drivers are intentionally outside CI.
+scripts/drivers/driver.*.mjs
+
+# Vendored third-party sources stay byte-identical to upstream.
+packages/*/src/vendor/
+vendor/rhwp-core/
+
+# Prebuilt wasm-pack output (tools/build-hwp5-wasm.mjs, tools/build-print-layout-wasm.mjs, tools/build-image-engine.mjs, tools/build-ink-engine.mjs), kept verbatim.
+packages/hwp5-wasm/pkg/
+packages/print-layout/wasm/pkg/
+packages/image-engine/pkg/
+packages/ink-engine/pkg/
+
+# Recorded filter results, one case per line.
+packages/image-engine/rust/tests/golden.json
+
+# LLM prompt text: prettier rewrites *_* markers and list indentation, changing what the model reads.
+apps/slides/src/renderer/ai/prompts/*.md
+
+# In-page extractor fragments: concatenated into one function body, kept verbatim.
+packages/html2docx/src/browser/
+
+# ISO/IEC 29500 schemas: keep byte-identical to the published files (one marked amendment).
+tools/ooxml-validate/schemas/
+
+# A2UI v1.0 schemas (test fixtures): keep byte-identical to upstream.
+packages/agent-core/tests/fixtures/a2ui-v1_0/*.json
+
+# Built-in skills: third-party skill files kept byte-identical to upstream (see NOTICE).
+apps/shell/resources/builtin-skills/*/
+
+# Generated pack pages of the Design Diversity slide styles (tools/build-design-diversity-templates.mts).
+packages/pipelines/src/slides/template-samples/design-diversity/*.ts
+!packages/pipelines/src/slides/template-samples/design-diversity/loaders.ts
+
+# Infographic output fixtures: written by apps/html/tests/infographic-output.test.ts (UPDATE_INFOGRAPHIC_FIXTURES=1), compared byte for byte.
+apps/html/tests/fixtures/infographics/*.html

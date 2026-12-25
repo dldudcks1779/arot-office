@@ -1,0 +1,73 @@
+/* Page margins and note pages (spec S11): the two sheets, the remove question, and the marks
+   on the pages while editing. */
+
+.m-pdf-ink-pages {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-6);
+  padding-bottom: var(--m-space-4);
+}
+
+.m-pdf-ink-pages-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-2);
+}
+
+.m-pdf-ink-pages-label {
+  margin: 0;
+  font-size: var(--m-text-caption);
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+/* icon above the name, like the mockup's tiles */
+.m-pdf-ink-pages-tiles .ds-choice {
+  flex-direction: column;
+  min-height: calc(var(--m-hit) + var(--m-space-4));
+}
+
+.m-pdf-ink-pages-papers .ds-choice {
+  padding-block: var(--m-space-3);
+  gap: var(--m-space-2);
+}
+
+.m-pdf-ink-pages-hint {
+  margin: 0;
+  font-size: var(--m-text-body-s);
+  color: var(--text-secondary);
+}
+
+.m-pdf-ink-pages-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-2);
+}
+
+.m-pdf-ink-pages-dialog-actions {
+  justify-content: flex-end;
+}
+
+/* where the page ended before it was grown: shown on screen only */
+.m-pdf-ink-margin-edge {
+  position: absolute;
+  box-sizing: border-box;
+  border: 0 dashed var(--border-strong);
+  pointer-events: none;
+}
+
+.m-pdf-ink-margin-edge[data-sides~='left'] {
+  border-left-width: 1px;
+}
+
+.m-pdf-ink-margin-edge[data-sides~='top'] {
+  border-top-width: 1px;
+}
+
+.m-pdf-ink-margin-edge[data-sides~='right'] {
+  border-right-width: 1px;
+}
+
+.m-pdf-ink-margin-edge[data-sides~='bottom'] {
+  border-bottom-width: 1px;
+}

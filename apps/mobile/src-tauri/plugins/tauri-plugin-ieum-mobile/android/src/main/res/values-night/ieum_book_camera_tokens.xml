@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Mobile design system dark tokens mirrored 1-to-1 from apps/mobile/src/renderer/styles/m-tokens.css
+         and packages/ui/src/tokens.css (dark theme). Verified by tests/android-book-camera.test.ts. -->
+    <color name="ieum_token_surface">#1E1E1E</color>
+    <color name="ieum_token_surface_subtle">#2A2A2A</color>
+    <color name="ieum_token_text_primary">#E4E4E4</color>
+    <color name="ieum_token_text_secondary">#B4B4B8</color>
+    <color name="ieum_token_border">#3A3A3A</color>
+    <color name="ieum_token_primary">#E4E4E4</color>
+    <color name="ieum_token_on_primary">#1E1E1E</color>
+    <color name="ieum_token_accent">#A5B4FC</color>
+    <color name="ieum_token_selected_bg">#2B2D4A</color>
+    <color name="ieum_token_danger">#F28B82</color>
+    <color name="ieum_token_scrim">#99000000</color>
+</resources>

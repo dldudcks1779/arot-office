@@ -1,0 +1,201 @@
+/* The card under an AI reply that changed the document (see AiChangesCard.tsx).
+   Every rule hangs off .ai-run-changes so no editor's own panel names reach it. */
+
+.ai-run-changes {
+  margin-top: 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--ai-card-bg);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow: hidden;
+}
+
+.ai-run-changes .ai-run-changes-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+}
+
+.ai-run-changes .ai-run-changes-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.ai-run-changes .ai-run-changes-revert {
+  flex: none;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-30);
+  background: var(--surface);
+  padding: 2px 12px;
+  font: inherit;
+  font-weight: 500;
+  color: var(--color-text-primary);
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+
+.ai-run-changes .ai-run-changes-revert:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.ai-run-changes .ai-run-changes-revert:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* takes the marks of the changes off the document: quieter than undo, right before it */
+.ai-run-changes .ai-run-changes-unmark {
+  flex: none;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  padding: 2px 6px;
+  font: inherit;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.ai-run-changes .ai-run-changes-unmark:hover {
+  background: var(--hover);
+  color: var(--color-text-primary);
+}
+
+.ai-run-changes .ai-run-changes-revert:focus-visible,
+.ai-run-changes .ai-run-changes-unmark:focus-visible,
+.ai-run-changes .ai-run-change-go:focus-visible {
+  outline: 2px solid var(--accent, var(--color-border-strong));
+  outline-offset: 1px;
+}
+
+.ai-run-changes .ai-run-changes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 196px;
+  margin: 0;
+  padding: 4px 6px 6px;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--ai-card-inset-bg);
+  overflow-y: auto;
+  list-style: none;
+}
+
+.ai-run-changes .ai-run-change {
+  overflow-wrap: anywhere;
+}
+
+/* a change that can be shown in the document: the whole line is the button */
+.ai-run-changes .ai-run-change-go {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  margin: 0;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: var(--radius-6);
+  background: none;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+
+.ai-run-changes .ai-run-change-go:hover {
+  background: var(--hover);
+}
+
+.ai-run-changes .ai-run-change-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ai-run-changes .ai-run-change-jump {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--color-text-tertiary);
+  transition:
+    color var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.ai-run-changes .ai-run-change-go:hover .ai-run-change-jump {
+  color: var(--accent, var(--color-text-primary));
+  transform: translate(1px, -1px);
+}
+
+.ai-run-changes .ai-run-change-static {
+  display: block;
+  padding: 2px 6px;
+}
+
+.ai-run-changes .ai-run-change-from {
+  color: var(--color-text-secondary);
+  text-decoration: line-through;
+}
+
+.ai-run-changes .ai-run-change-to {
+  color: var(--color-text-primary);
+  text-decoration: none;
+}
+
+.ai-run-changes .ai-run-change-insert-mark {
+  color: var(--success);
+  font-weight: 600;
+}
+
+.ai-run-changes .ai-run-change-delete-mark {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.ai-run-changes .ai-run-change-name {
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.ai-run-changes .ai-run-change-mark,
+.ai-run-changes .ai-run-change-arrow {
+  margin-inline-end: 4px;
+  color: var(--color-text-secondary);
+}
+
+.ai-run-changes .ai-run-change-arrow {
+  margin-inline-start: 4px;
+}
+
+.ai-run-changes .ai-run-change-count {
+  margin-inline-start: 6px;
+  color: var(--color-text-secondary);
+}
+
+/* a run taken back: its lines stay as a record, dimmed */
+.ai-run-changes[data-state='reverted'] .ai-run-changes-list,
+.ai-run-changes[data-state='partial'] .ai-run-changes-list {
+  opacity: 0.55;
+}
+
+.ai-run-changes .ai-run-changes-note {
+  padding: 0 12px 8px;
+  color: var(--color-text-secondary);
+}
+
+.ai-run-changes[data-state='refused'] .ai-run-changes-note {
+  color: var(--danger);
+}
+
+/* the mark an editor draws over what the last run changed: one look in every editor */
+.ai-changed-mark {
+  border-radius: 2px;
+  background: var(--color-ai-changed-bg);
+  box-shadow: inset 0 -2px 0 var(--color-ai-changed-line);
+}

@@ -1,0 +1,6 @@
+/* Where the opening placeholder sits; its look is the shared DocSkeleton's. */
+.reader-opening {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}

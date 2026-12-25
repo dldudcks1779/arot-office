@@ -1,0 +1,188 @@
+<?xml version='1.0' encoding='utf-8'?>
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10" xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities" xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10" xmlns:uap17="http://schemas.microsoft.com/appx/manifest/uap/windows10/17" IgnorableNamespaces="uap uap17 rescap">
+  <Identity Name="Junil.243559DCD0E51" Publisher="CN=F79CC9B7-FA2E-4C78-B60B-068AB9A1EACA" Version="__VERSION__" ProcessorArchitecture="x64" />
+  <Properties>
+    <DisplayName>이음오피스</DisplayName>
+    <PublisherDisplayName>Junil</PublisherDisplayName>
+    <Logo>StoreAssets\Logo50.png</Logo>
+    <!--
+      A Store update closes a running app, and with it the recorder of voice notes, in
+      the middle of a recording. With "defer" Windows installs the update once the app
+      and its programs have ended. Windows 11 24H2 (build 26100) and later obey, only
+      while MaxVersionTested below is 10.0.26100.0 or higher; older versions ignore it.
+    -->
+    <!--voice-->
+    <uap17:UpdateWhileInUse>defer</uap17:UpdateWhileInUse>
+    <!--/voice-->
+  </Properties>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+  <Resources>
+    <Resource Language="en-US" />
+    <Resource Language="ko-KR" />
+  </Resources>
+  <Applications>
+    <Application Id="IeumOffice" Executable="IeumOffice.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="이음오피스" Description="IeumOffice" Square150x150Logo="StoreAssets\Logo150.png" Square44x44Logo="StoreAssets\Logo44.png" BackgroundColor="transparent" />
+      <!--
+        A packaged app cannot write the Open With registry entries build/installer.nsh
+        writes for the installer, so the Store package lists the same extensions here.
+        Windows only offers them in "Open with" and never makes the app their default
+        on its own; the file's path reaches the app as its first argument, as with the
+        installer. Each type shows the document icon the installer uses: the logo files are
+        cut from apps/shell/build/<icon>.ico while packaging (scripts/package-msstore.ps1).
+        scripts/package-msstore.test.mjs keeps this list equal to the installer's.
+      -->
+      <Extensions>
+        <uap:Extension Category="windows.fileTypeAssociation">
+          <uap:FileTypeAssociation Name="ieumoffice-word">
+            <uap:DisplayName>Word Document</uap:DisplayName>
+            <uap:Logo>StoreAssets\FileTypes\docx.png</uap:Logo>
+            <uap:SupportedFileTypes>
+              <uap:FileType>.docx</uap:FileType>
+            </uap:SupportedFileTypes>
+          </uap:FileTypeAssociation>
+        </uap:Extension>
+        <uap:Extension Category="windows.fileTypeAssociation">
+          <uap:FileTypeAssociation Name="ieumoffice-odt">
+            <uap:DisplayName>OpenDocument Text</uap:DisplayName>
+            <uap:Logo>StoreAssets\FileTypes\docx.png</uap:Logo>
+            <uap:SupportedFileTypes>
+              <uap:FileType>.odt</uap:FileType>
+            </uap:SupportedFileTypes>
+          </uap:FileTypeAssociation>
+        </uap:Extension>
+        <uap:Extension Category="windows.fileTypeAssociation">
+          <uap:FileTypeAssociation Name="ieumoffice-sheet">
+            <uap:DisplayName>Spreadsheet</uap:DisplayName>
+            <uap:Logo>StoreAssets\FileTypes\xlsx.png</uap:Logo>
+            <uap:SupportedFileTypes>
+              <uap:FileType>.xlsx</uap:FileType>
+              <uap:FileType>.xlsm</uap:FileType>
+              <uap:FileType>.xls</uap:FileType>
+              <uap:FileType>.csv</uap:FileType>
+              <uap:FileType>.tsv</uap:FileType>
+              <uap:FileType>.ods</uap:FileType>
+            </uap:SupportedFileTypes>
+          </uap:FileTypeAssociation>
+        </uap:Extension>
+        <uap:Extension Category="windows.fileTypeAssociation">
+          <uap:FileTypeAssociation Name="ieumoffice-slides">
+            <uap:DisplayName>PowerPoint Presentation</uap:DisplayName>
+            <uap:Logo>StoreAssets\FileTypes\pptx.png</uap:Logo>
+            <uap:SupportedFileTypes>
+              <uap:FileType>.pptx</uap:FileType>
+            </uap:SupportedFileTypes>
+          </uap:FileTypeAssociation>
+        </uap:Extension>
+        <uap:Extension Category="windows.fileTypeAssociation">
+          <uap:FileTypeAssociation Name="ieumoffice-pdf">
+            <uap:DisplayName>PDF Document</uap:DisplayName>
+            <uap:Logo>StoreAssets\FileTypes\pdf.png</uap:Logo>
+            <uap:SupportedFileTypes>
+              <uap:FileType>.pdf</uap:FileType>
+            </uap:SupportedFileTypes>
+          </uap:FileTypeAssociation>
+        </uap:Extension>
+        <uap:Extension Category="windows.fileTypeAssociation">
+          <uap:FileTypeAssociation Name="ieumoffice-markdown">
+            <uap:DisplayName>Markdown Document</uap:DisplayName>
+            <uap:Logo>StoreAssets\FileTypes\md.png</uap:Logo>
+            <uap:SupportedFileTypes>
+              <uap:FileType>.md</uap:FileType>
+              <uap:FileType>.markdown</uap:FileType>
+            </uap:SupportedFileTypes>
+          </uap:FileTypeAssociation>
+        </uap:Extension>
+        <uap:Extension Category="windows.fileTypeAssociation">
+          <uap:FileTypeAssociation Name="ieumoffice-html">
+            <uap:DisplayName>HTML Document</uap:DisplayName>
+            <uap:Logo>StoreAssets\FileTypes\html.png</uap:Logo>
+            <uap:SupportedFileTypes>
+              <uap:FileType>.html</uap:FileType>
+              <uap:FileType>.htm</uap:FileType>
+            </uap:SupportedFileTypes>
+          </uap:FileTypeAssociation>
+        </uap:Extension>
+        <uap:Extension Category="windows.fileTypeAssociation">
+          <uap:FileTypeAssociation Name="ieumoffice-hwp">
+            <uap:DisplayName>HWP Document</uap:DisplayName>
+            <uap:Logo>StoreAssets\FileTypes\hwp.png</uap:Logo>
+            <uap:SupportedFileTypes>
+              <uap:FileType>.hwp</uap:FileType>
+              <uap:FileType>.hwpx</uap:FileType>
+            </uap:SupportedFileTypes>
+          </uap:FileTypeAssociation>
+        </uap:Extension>
+        <uap:Extension Category="windows.fileTypeAssociation">
+          <uap:FileTypeAssociation Name="ieumoffice-mindmap">
+            <uap:DisplayName>Mind Map</uap:DisplayName>
+            <uap:Logo>StoreAssets\FileTypes\mindmap.png</uap:Logo>
+            <uap:SupportedFileTypes>
+              <uap:FileType>.xmind</uap:FileType>
+            </uap:SupportedFileTypes>
+          </uap:FileTypeAssociation>
+        </uap:Extension>
+        <uap:Extension Category="windows.fileTypeAssociation">
+          <uap:FileTypeAssociation Name="ieumoffice-epub">
+            <uap:DisplayName>EPUB Book</uap:DisplayName>
+            <uap:Logo>StoreAssets\FileTypes\epub.png</uap:Logo>
+            <uap:SupportedFileTypes>
+              <uap:FileType>.epub</uap:FileType>
+            </uap:SupportedFileTypes>
+          </uap:FileTypeAssociation>
+        </uap:Extension>
+        <uap:Extension Category="windows.fileTypeAssociation">
+          <uap:FileTypeAssociation Name="ieumoffice-diagram">
+            <uap:DisplayName>Diagram</uap:DisplayName>
+            <uap:Logo>StoreAssets\FileTypes\diagram.png</uap:Logo>
+            <uap:SupportedFileTypes>
+              <uap:FileType>.drawio</uap:FileType>
+              <uap:FileType>.dio</uap:FileType>
+              <uap:FileType>.vsdx</uap:FileType>
+            </uap:SupportedFileTypes>
+          </uap:FileTypeAssociation>
+        </uap:Extension>
+        <uap:Extension Category="windows.fileTypeAssociation">
+          <uap:FileTypeAssociation Name="ieumoffice-whiteboard">
+            <uap:DisplayName>Whiteboard</uap:DisplayName>
+            <uap:Logo>StoreAssets\FileTypes\whiteboard.png</uap:Logo>
+            <uap:SupportedFileTypes>
+              <uap:FileType>.whiteboard</uap:FileType>
+              <uap:FileType>.excalidraw</uap:FileType>
+            </uap:SupportedFileTypes>
+          </uap:FileTypeAssociation>
+        </uap:Extension>
+        <uap:Extension Category="windows.fileTypeAssociation">
+          <uap:FileTypeAssociation Name="ieumoffice-image">
+            <uap:DisplayName>Image</uap:DisplayName>
+            <uap:Logo>StoreAssets\FileTypes\image.png</uap:Logo>
+            <uap:SupportedFileTypes>
+              <uap:FileType>.png</uap:FileType>
+              <uap:FileType>.jpg</uap:FileType>
+              <uap:FileType>.jpeg</uap:FileType>
+              <uap:FileType>.webp</uap:FileType>
+              <uap:FileType>.gif</uap:FileType>
+              <uap:FileType>.bmp</uap:FileType>
+            </uap:SupportedFileTypes>
+          </uap:FileTypeAssociation>
+        </uap:Extension>
+        <!--voice-->
+        <uap:Extension Category="windows.fileTypeAssociation">
+          <uap:FileTypeAssociation Name="ieumoffice-voicenote">
+            <uap:DisplayName>Voice Note</uap:DisplayName>
+            <uap:Logo>StoreAssets\FileTypes\voice.png</uap:Logo>
+            <uap:SupportedFileTypes>
+              <uap:FileType>.voicenote</uap:FileType>
+            </uap:SupportedFileTypes>
+          </uap:FileTypeAssociation>
+        </uap:Extension>
+        <!--/voice-->
+      </Extensions>
+    </Application>
+  </Applications>
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />__DEVICE_CAPABILITIES__
+  </Capabilities>
+</Package>

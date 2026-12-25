@@ -1,0 +1,32 @@
+import type { zh } from './zh'
+
+export const th = {
+  noticeAskBreak: 'อัดเสียงต่อหลังจากขาดช่วงไป {minutes} นาที',
+  noticeAskBreakBody: 'เก็บส่วนที่อัดตั้งแต่นั้นไว้ หรือทิ้งแล้วจบ',
+  noticeAskSleep: 'การอัดเสียงหยุดขณะคอมพิวเตอร์เข้าสู่โหมดสลีป',
+  noticeAskSleepBody: 'อัดเสียงต่อ หรือจบตรงนี้',
+  noticeSwitched: 'ตอนนี้อัดเสียงด้วยไมโครโฟนตัวอื่น',
+  noticeNoMicrophone: 'ไม่มีไมโครโฟนที่ใช้งานได้',
+  noticeNoMicrophoneBody: 'เมื่อเชื่อมต่อไมโครโฟนแล้วจะอัดเสียงต่อ',
+  noticeNotAllowed: 'GenOffice ไม่ได้รับอนุญาตให้ใช้ไมโครโฟน',
+  noticeNotAllowedBody: 'โปรดอนุญาตในการตั้งค่าระบบ แล้วจะอัดเสียงต่อ',
+  noticeNotRecording: 'ตอนนี้ไม่มีการอัดเสียง',
+  noticeNotRecordingBody: 'โปรแกรมอื่นหรือระบบกำลังใช้ไมโครโฟนอยู่',
+  noticeNoSound: 'ไม่มีเสียงจากไมโครโฟน',
+  noticeNoSoundBody: 'โปรดตรวจสอบว่าปิดเสียงไมโครโฟนอยู่หรือไม่ การอัดเสียงยังดำเนินต่อ',
+  noticeNoSpeech: 'ไม่มีใครพูดมา 30 นาทีแล้ว',
+  noticeNoSpeechBody: 'คุณยังอัดเสียงอยู่หรือไม่',
+  noticePausedLong: 'การอัดเสียงหยุดชั่วคราวมา 30 นาทีแล้ว',
+  noticePausedLongBody: 'อัดเสียงต่อ หรือจบ',
+  noticeDiskLow: 'ดิสก์ใกล้เต็มแล้ว',
+  noticeDiskLowBody: 'เมื่อพื้นที่หมด เสียงที่อัดจะถูกบันทึกและจบลง',
+  noticeCannotWrite: 'เขียนเสียงที่อัดลงดิสก์ไม่ได้',
+  noticeCannotWriteBody: 'เสียงเก็บอยู่ในหน่วยความจำและจะลองเขียนใหม่',
+  noticeMaySleep: 'ป้องกันไม่ให้คอมพิวเตอร์เข้าสู่โหมดสลีปไม่ได้',
+  noticeMaySleepBody:
+    'หากเข้าสู่โหมดสลีป การอัดเสียงจะหยุด ระหว่างอัดเสียงโปรดใช้คอมพิวเตอร์บ้างเป็นระยะ',
+  noticeLost: 'การอัดเสียงหยุดและเริ่มใหม่ไม่ได้',
+  noticeLostBody: 'เสียงที่อัดจนถึงตอนนี้ยังอยู่ โปรดเปิดเสียงที่อัดไว้',
+  noticeEndedDisk: 'การอัดเสียงจบลงเพราะดิสก์เต็ม',
+  noticeEndedBody: 'เสียงที่อัดจนถึงตอนนั้นยังอยู่',
+} satisfies Record<keyof typeof zh, string>

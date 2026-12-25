@@ -1,0 +1,82 @@
+{
+ "name": "refined",
+ "설명": "정제형: 윤고딕 본문, 먹색 글자와 강조색 하나, 큰 번호 장 머리와 한 줄 요약, 바탕색 없이 선과 여백으로 구분, 색 면 표지. 정책 보고서·연간 보고서·제안서.",
+ "width": 180.0,
+ "color": {
+  "ink": "#1A1A1A",
+  "text": "#262626",
+  "muted": "#6B6B6B",
+  "accent": "#0B5C6B",
+  "accent2": "#0B5C6B",
+  "line": "#9A9A9A",
+  "head_fill": "#F2F2F2",
+  "label_fill": null,
+  "tint": "#F4F6F6",
+  "plate": "#F2F2F2"
+ },
+ "size": {
+  "body": 10.0,
+  "table": 9.2,
+  "chapter": 17.0,
+  "section": 12.8,
+  "sub": 10.8
+ },
+ "line": {
+  "body": 162,
+  "bullet": 156,
+  "table": 140
+ },
+ "rule": {
+  "thin": 0.12
+ },
+ "gap": {
+  "section": 3.2
+ },
+ "indent": 0.0,
+ "cover": "editorial",
+ "chapter": "opener",
+ "section": "badge",
+ "sub_mark": "",
+ "bullet": "▪",
+ "table": "open",
+ "callout": "rule",
+ "flow_head": "round",
+ "flow_shades": [
+  "#66777A",
+  "#4F6A6E",
+  "#3A5F63",
+  "#0B5C6B",
+  "#084650"
+ ],
+ "bullet_scale": 0.8,
+ "look": "refined",
+ "font": {
+  "body": "한컴 윤고딕 230",
+  "head": "한컴 윤고딕 250",
+  "display": "한컴 윤고딕 250",
+  "num": "한컴 윤고딕 250",
+  "table": "한컴 윤고딕 230"
+ },
+ "palette": [
+  "#0B5C6B",
+  "#3F5B66",
+  "#7A8B8F"
+ ],
+ "pop": "#E0A526",
+ "radius": 0.0,
+ "shadow": 0.0,
+ "cover_art": "frame",
+ "image_style": "차분한 편집 디자인풍 평면 그림, 청록과 먹색, 넓은 여백, 글자 없음",
+ "page_num_side": "",
+ "outline_marks": [
+  "■",
+  "-",
+  "·",
+  "·"
+ ],
+ "outline_bold_top": true,
+ "outline_color": "#0B5C6B",
+ "theme": "teal-coral",
+ "tabs": true,
+ "wrap": "word"
+}

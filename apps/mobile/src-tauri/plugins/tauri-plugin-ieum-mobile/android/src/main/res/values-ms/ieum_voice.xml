@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ieum_voice_channel_recording">Rakaman</string>
+    <string name="ieum_voice_channel_alerts">Makluman rakaman</string>
+    <string name="ieum_voice_recording">Sedang merakam</string>
+    <string name="ieum_voice_paused">Dijeda</string>
+    <string name="ieum_voice_waiting">Menunggu mikrofon</string>
+    <string name="ieum_voice_waiting_call">Diteruskan selepas panggilan atau bunyi lain</string>
+    <string name="ieum_voice_saving">Menyimpan rakaman</string>
+    <string name="ieum_voice_so_far">Dirakam setakat ini: %1$s</string>
+    <string name="ieum_voice_finish">Tamatkan</string>
+    <string name="ieum_voice_mic_phone">Mikrofon telefon</string>
+    <string name="ieum_voice_mic_headset">Mikrofon set kepala</string>
+    <string name="ieum_voice_mic_usb">Mikrofon USB</string>
+
+    <string name="ieum_voice_ask_break">Simpan bahagian selepas terputus?</string>
+    <string name="ieum_voice_ask_break_text">Rakaman terputus selama %1$s dan kini berjalan semula. Ketik untuk memilih. Rakaman diteruskan sehingga anda memilih.</string>
+    <string name="ieum_voice_not_recording">Tiada apa-apa sedang dirakam sekarang</string>
+    <string name="ieum_voice_not_recording_text">Rakaman terputus %1$s yang lalu. Ia diteruskan apabila mikrofon bebas.</string>
+    <string name="ieum_voice_no_microphone">Tiada mikrofon yang berfungsi</string>
+    <string name="ieum_voice_no_microphone_text">Rakaman diteruskan sebaik sahaja ada yang berfungsi.</string>
+    <string name="ieum_voice_not_allowed">Mikrofon tidak dibenarkan</string>
+    <string name="ieum_voice_not_allowed_text">Benarkan dalam tetapan untuk terus merakam.</string>
+    <string name="ieum_voice_open_app">Rakaman telah berhenti</string>
+    <string name="ieum_voice_open_app_text">Ketik untuk meneruskan. Apa yang telah dirakam selamat.</string>
+    <string name="ieum_voice_no_sound">Mikrofon tidak memberikan bunyi</string>
+    <string name="ieum_voice_no_sound_text">Rakaman masih berjalan.</string>
+    <string name="ieum_voice_no_speech">Masih merakam</string>
+    <string name="ieum_voice_no_speech_text">Sudah 30 minit tiada sesiapa bercakap.</string>
+    <string name="ieum_voice_paused_long">Rakaman masih dijeda</string>
+    <string name="ieum_voice_paused_long_text">Sudah dijeda selama 30 minit.</string>
+    <string name="ieum_voice_disk_low">Ruang tinggal sedikit</string>
+    <string name="ieum_voice_disk_low_text">Apabila habis, rakaman disimpan dan ditamatkan.</string>
+    <string name="ieum_voice_cannot_write">Rakaman tidak dapat disimpan</string>
+    <string name="ieum_voice_cannot_write_text">Kosongkan sedikit ruang. Sehingga itu bunyi disimpan dalam memori.</string>
+    <string name="ieum_voice_switched">Mikrofon bertukar</string>
+    <string name="ieum_voice_switched_text">Rakaman diteruskan dengan: %1$s</string>
+    <string name="ieum_voice_ended">Rakaman selesai</string>
+    <string name="ieum_voice_ended_text">Ketik untuk menyimpannya.</string>
+    <string name="ieum_voice_ended_disk">Rakaman tamat: ruang habis</string>
+    <string name="ieum_voice_ended_disk_text">Semuanya setakat ini selamat. Ketik untuk menyimpannya.</string>
+
+    <string name="ieum_voice_channel_hearing">Transkripsi</string>
+    <string name="ieum_voice_hearing">Mentranskripsikan</string>
+    <string name="ieum_voice_hearing_voices">Membezakan penutur</string>
+    <string name="ieum_voice_hearing_resting">Diteruskan selepas rakaman</string>
+    <string name="ieum_voice_hearing_stop">Henti</string>
+    <string name="ieum_voice_fetching">Memuat turun model pertuturan</string>
+    <string name="ieum_voice_fetching_wifi">Muat turun diteruskan apabila telefon disambungkan ke Wi‑Fi</string>
+    <string name="ieum_voice_fetching_network">Muat turun diteruskan apabila telefon dalam talian</string>
+    <string name="ieum_voice_fetching_ended">Muat turun belum selesai. Anda boleh meneruskannya dalam aplikasi.</string>
+    <string name="ieum_voice_fetching_stopped">Muat turun dihentikan</string>
+    <string name="ieum_voice_fetched">Sedia untuk mentranskripsikan</string>
+    <string name="ieum_voice_fetched_text">Nota suara kini boleh ditranskripsikan pada telefon ini.</string>
+    <string name="ieum_voice_heard">Transkrip sedia</string>
+    <string name="ieum_voice_heard_text">Ketik untuk melihatnya.</string>
+    <string name="ieum_voice_hearing_ended">Transkripsi dihentikan</string>
+    <string name="ieum_voice_hearing_ended_text">Apa yang telah siap tetap ada. Anda boleh meneruskan dalam aplikasi.</string>
+    <string name="ieum_voice_hearing_hot">Telefon terlalu panas, jadi transkripsi berhenti. Cuba lagi apabila sudah sejuk.</string>
+    <string name="ieum_voice_hearing_memory">Memori tidak mencukupi untuk mentranskripsikan. Tutup aplikasi lain dan cuba lagi.</string>
+    <string name="ieum_voice_hearing_disk">Ruang pada telefon tidak mencukupi.</string>
+</resources>

@@ -1,0 +1,90 @@
+import type { zh } from './zh'
+
+export const ms = {
+  pdfRedactTitle: 'Suntingan padam kekal',
+  pdfRedactModeGroup: 'Mod padam kekal',
+  pdfRedactModeText: 'Teks',
+  pdfRedactModeRect: 'Kotak',
+  pdfRedactModeFind: 'Cari',
+  pdfRedactCount: '{count} ditanda',
+  pdfRedactCountEmpty: 'Tiada tanda',
+  pdfRedactClearAll: 'Kosongkan semua',
+  pdfRedactApply: 'Gunakan',
+  pdfRedactClose: 'Tutup padam kekal',
+  pdfRedactMarkAction: 'Tanda padam kekal',
+  pdfRedactDeleteMark: 'Buang tanda',
+  pdfRedactMarkLabel: 'Tanda padam kekal {index}',
+  pdfRedactResizeCorner: 'Ubah saiz kawasan',
+  pdfRedactTooSmall: 'Lukis kawasan yang sedikit lebih besar.',
+  pdfRedactNoTextOnPage: 'Halaman ini tiada teks boleh dipilih. Lukis kotak untuk memadam kekal.',
+  pdfRedactCapReached:
+    'Sehingga 500 kawasan boleh digunakan sekali gus. Gunakan 500 pertama dahulu kemudian sambung.',
+  pdfRedactStructureBlocked:
+    'Struktur halaman tidak boleh diubah semasa tanda padam kekal masih menunggu.',
+  pdfRedactFindTitle: 'Cari dan padam semua',
+  pdfRedactFindPlaceholder: 'Masukkan teks untuk dipadam',
+  pdfRedactFindRun: 'Cari',
+  pdfRedactFindMatchCase: 'Padan huruf besar/kecil',
+  pdfRedactFindWholeWord: 'Perkataan penuh',
+  pdfRedactFindScanning: 'Mencari dokumen… ({scanned}/{total})',
+  pdfRedactFindStop: 'Berhenti',
+  pdfRedactFindEmptyQuery: 'Masukkan teks untuk dicari di seluruh dokumen.',
+  pdfRedactFindNoHits: 'Tiada teks yang sepadan ditemui.',
+  pdfRedactFindNoTextLayer: 'Dokumen ini tiada lapisan teks. Lukis kotak secara terus.',
+  pdfRedactFindSwitchRect: 'Padam dengan kotak',
+  pdfRedactFindPageHeader: 'Halaman {page}',
+  pdfRedactFindSelectAll: 'Pilih semua',
+  pdfRedactFindMarkSelected: 'Tanda {count} dipilih',
+  pdfRedactFindMarkAll: 'Tanda semua ({count})',
+  pdfRedactSaveFirstTitle: 'Simpan suntingan lain dahulu?',
+  pdfRedactSaveFirstBody: 'Simpan perubahan lain yang tertangguh sebelum menggunakan padam kekal.',
+  pdfRedactSaveFirstConfirm: 'Simpan dan teruskan',
+  pdfRedactConfirmTitle: 'Gunakan padam kekal',
+  pdfRedactConfirmSummary: 'Membuang {count} kawasan secara kekal merentas {pages} halaman.',
+  pdfRedactConfirmIrreversible:
+    'Selepas digunakan, teks, imej dan anotasi di kawasan bertanda akan dipadam kekal dan tidak boleh dipulihkan.',
+  pdfRedactConfirmResidualGeneral:
+    'Teks dalam sifat dokumen (tajuk, pengarang), penanda buku dan lampiran tidak dipadam oleh padam kawasan.',
+  pdfRedactConfirmResidualFound: 'Amaran: “{term}” masih terdapat dalam: {channels}.',
+  pdfRedactConfirmAttachments: 'Dokumen ini mengandungi {count} lampiran yang tidak akan dipadam.',
+  pdfRedactConfirmSaveNew: 'Fail asal kekal utuh. Fail baharu ({name}) akan disimpan dan dibuka.',
+  pdfRedactConfirmSaveInPlace:
+    'Perubahan akan digunakan terus pada salinan ini dan tidak boleh dibuat asal.',
+  pdfRedactConfirmApply: 'Gunakan padam kekal',
+  pdfRedactChannelTitle: 'tajuk dokumen',
+  pdfRedactChannelAuthor: 'pengarang',
+  pdfRedactChannelSubject: 'subjek',
+  pdfRedactChannelKeywords: 'kata kunci',
+  pdfRedactChannelCreator: 'pencipta',
+  pdfRedactChannelProducer: 'pengeluar',
+  pdfRedactChannelXmp: 'metadata XMP',
+  pdfRedactChannelOutline: 'penanda buku',
+  pdfRedactProgressTitle: 'Menggunakan padam kekal',
+  pdfRedactStageChecking: 'Menyemak fail…',
+  pdfRedactStageApplying: 'Membuang kandungan secara kekal…',
+  pdfRedactStageSaving: 'Menyimpan fail…',
+  pdfRedactAppliedNew: 'Padam kekal digunakan dan disimpan sebagai fail baharu.',
+  pdfRedactAppliedCopy: 'Padam kekal digunakan pada salinan ini.',
+  pdfRedactErrFormField:
+    'Tidak boleh memadam kekal di atas medan borang. Buat salinan melalui [⋯] › Simpan sebagai › “Ratakan ke halaman” dahulu.',
+  pdfRedactErrSharedImage:
+    'Padam kekal pada imej yang dikongsi di beberapa tempat disekat demi keselamatan.',
+  pdfRedactErrFormXObject: 'Kandungan dalam kumpulan imej khas tidak dapat dibuang dengan selamat.',
+  pdfRedactErrOom:
+    'Memori peranti tidak mencukupi. Tutup aplikasi lain atau padam kurang kawasan sekali gus.',
+  pdfRedactErrFailed: 'Gagal menggunakan padam kekal. Fail asal dan tanda kekal tidak berubah.',
+  pdfRedactLeaveTitle: 'Buang tanda dan keluar?',
+  pdfRedactLeaveBody:
+    'Terdapat {count} tanda belum digunakan. Keluar sekarang akan mengekalkan kandungan asal.',
+  pdfRedactLeaveContinue: 'Terus menanda',
+  pdfRedactLeaveDiscard: 'Buang dan keluar',
+  pdfRedactErrSameTarget: 'Tidak boleh menulis ganti fail asal. Sila pilih nama fail lain.',
+  pdfRedactSaveStructureFirst:
+    'Terdapat perubahan struktur halaman yang belum disimpan. Simpan dahulu sebelum memulakan pemadaman kekal.',
+  pdfRedactMarksClearedAfterStructureSave:
+    'Struktur halaman telah berubah, jadi tanda sebelumnya telah dikosongkan. Sila tandakan kawasan semula.',
+  pdfRedactFindSkipped:
+    '{count} padanan tidak dapat diliputi secara automatik dan dikecualikan. Sila padamkannya menggunakan kotak.',
+  pdfRedactPostCheckResidual:
+    'Amaran: teks yang ditandakan (“{terms}”) masih wujud pada halaman itu. Sila semak dan padamkan dengan kotak.',
+} as const satisfies Record<keyof typeof zh, string>

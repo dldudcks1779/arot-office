@@ -1,0 +1,30 @@
+import type { zh } from './zh'
+
+export const id = {
+  item_docs: 'Editor Word',
+  item_sheets: 'Editor Excel',
+  item_slides: 'Editor PowerPoint',
+  item_pdf: 'Editor PDF',
+  item_pdfTools: 'Alat PDF',
+  item_markdown: 'Editor Markdown dan teks',
+  item_html: 'Editor HTML',
+  item_mindmap: 'Editor peta pikiran',
+  item_diagram: 'Editor diagram',
+  item_whiteboard: 'Editor papan tulis',
+  item_hwp: 'Editor Hangul (HWP)',
+  item_epub: 'Editor EPUB',
+  item_image: 'Editor gambar',
+  item_voice: 'Catatan suara',
+  offMessage: '{item} sedang nonaktif. Aktifkan lalu buka?',
+  offDetailFiles: '{count} file akan dibuka dengannya.',
+  turnOnAndOpen: 'Aktifkan dan buka',
+  fileOnly: 'Buat file saja',
+  cancel: 'Batal',
+  aiOffSkillMessage: 'AI sedang nonaktif. Aktifkan AI lalu impor skill?',
+  aiOnAndImport: 'Aktifkan AI dan impor',
+  fileOnlyDetail: 'Hanya buat file: editor tetap nonaktif dan file baru ditampilkan di foldernya.',
+  entranceDetail: 'Fitur ini memerlukan {item} aktif.',
+  genAiOffConvert: 'AI sedang nonaktif: hanya konversi tanpa AI yang tersedia.',
+  genAiOffNoConversion:
+    'AI sedang nonaktif. Tambahkan satu file peta pikiran atau Markdown untuk mengonversinya tanpa AI.',
+} satisfies Record<keyof typeof zh, string>

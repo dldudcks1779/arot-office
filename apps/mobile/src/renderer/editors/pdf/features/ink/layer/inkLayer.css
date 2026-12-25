@@ -1,0 +1,27 @@
+/* Mobile PDF ink layer (spec S5, S6): the settled strokes' canvases and the writing surface.
+   Stroke colors are document colors set by the painter; nothing here is themed chrome. */
+
+.m-pdf-ink-canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: var(--m-z-page-4);
+  pointer-events: none;
+}
+
+/* hand highlighter strokes look laid under the text (the saved appearance multiplies too) */
+.m-pdf-ink-canvas-marks {
+  mix-blend-mode: multiply;
+}
+
+.m-pdf-ink-write {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: var(--m-z-page-4);
+  overflow: visible;
+  cursor: crosshair;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}

@@ -1,0 +1,2 @@
+# Cargo build output (wasm-pack and cargo test)
+rust/target/

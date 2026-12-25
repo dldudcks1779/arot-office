@@ -1,0 +1,58 @@
+/* Track T1 sheets: the open progress line and the password sheet. Colors are tokens only. */
+
+.m-sheets-open-progress {
+  position: fixed;
+  left: calc(var(--m-space-4) + var(--m-safe-left));
+  right: calc(var(--m-space-4) + var(--m-safe-right));
+  bottom: calc(var(--m-space-6) + var(--m-safe-bottom));
+  z-index: var(--m-z-modal);
+  display: flex;
+  align-items: center;
+  gap: var(--m-space-3);
+  min-height: var(--m-hit);
+  padding: var(--m-space-3) var(--m-space-4);
+  border-radius: var(--m-radius-card);
+  border: 1px solid var(--border-subtle);
+  background: var(--m-surface-raised);
+  color: var(--text-primary);
+  font-size: var(--m-text-body-s);
+  line-height: var(--m-line-body);
+}
+
+.m-sheets-open-spinner {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.m-sheets-password {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-4);
+  padding: var(--m-space-2) var(--m-space-4) var(--m-space-4);
+}
+
+.m-sheets-password-message,
+.m-sheets-password-wrong {
+  margin: 0;
+  font-size: var(--m-text-body-s);
+  line-height: var(--m-line-body);
+  color: var(--text-secondary);
+}
+
+.m-sheets-password-wrong {
+  color: var(--danger);
+}
+
+.m-sheets-password-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-1);
+  font-size: var(--m-text-caption);
+  color: var(--text-secondary);
+}
+
+.m-sheets-password-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--m-space-2);
+}

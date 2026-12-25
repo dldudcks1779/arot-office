@@ -1,0 +1,62 @@
+/* Settings → Editors and AI (EditorChoiceSection): the note above the
+ * switches, the question before running AI jobs are stopped, and the note on
+ * what turning AI off keeps. The switches themselves are editor-choice.css. */
+
+.es-lead {
+  margin: -8px 0 12px;
+}
+
+.es-confirm {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--bg-hover);
+}
+
+.es-confirm-text {
+  color: var(--text);
+}
+
+.es-confirm-actions {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.es-failed {
+  margin-top: 8px;
+}
+
+.es-note {
+  margin-top: 12px;
+}
+
+/* the video editor, fetched and unpacked (VideoAddonRow) */
+.es-progress {
+  width: 240px;
+  max-width: 100%;
+  height: 4px;
+  margin-top: 6px;
+  border: none;
+  border-radius: 2px;
+  background: var(--bg-hover-strong);
+  overflow: hidden;
+  appearance: none;
+}
+
+.es-progress::-webkit-progress-bar {
+  background: transparent;
+}
+
+.es-progress::-webkit-progress-value {
+  background: var(--accent);
+}
+
+.es-note + .ec-row-ai {
+  margin-top: 16px;
+}

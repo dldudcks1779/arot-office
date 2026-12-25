@@ -1,0 +1,265 @@
+/* Mobile tokens and base element rules.
+ * Moved verbatim from mobile-tokens.css (design system split); the import order there
+ * keeps the original cascade. Colors only reference @genoffice/ui/tokens.css variables. */
+
+/* Mobile layout, touch target, safe area, and elevation tokens.
+ * All color values reference @genoffice/ui/tokens.css variables exclusively. */
+:root {
+  /* Declare support for both schemes so Android/iOS WebViews evaluate prefers-color-scheme: dark. */
+  color-scheme: light dark;
+
+  /* App UI font: Pretendard for Korean/Latin/Cyrillic/Vietnamese, falling back to device fonts. */
+  --m-font-ui: 'Pretendard', var(--gs-font-sans);
+
+  /* Mobile design system tokens (.dryforge/mobile/design-system/design.md, section 3).
+   * Colors only reference @genoffice/ui/tokens.css; platform never changes these values. */
+
+  /* Logo colors (apps/mobile/src/renderer/assets/brand/app-icon.svg). The accent is the logo
+   * indigo, used only for the current place, text buttons, selection and page dots
+   * (apps/mobile/DESIGN.md). Amber is for small marks inside illustrations only. */
+  --m-brand-indigo: #4338ca;
+  --m-brand-amber: #ffb020;
+  --m-accent: var(--m-brand-indigo);
+  --m-accent-tint: #eef0ff;
+
+  /* spacing, 4px grid */
+  --m-space-half: 2px;
+  --m-space-1: 4px;
+  --m-space-2: 8px;
+  --m-space-3: 12px;
+  --m-space-4: 16px;
+  --m-space-5: 20px;
+  --m-space-6: 24px;
+  --m-space-8: 32px;
+  --m-space-10: 40px;
+
+  /* type scale (rem, so the OS text size setting scales it) */
+  --m-text-caption: 0.75rem;
+  --m-text-body-s: 0.875rem;
+  --m-text-body: 1rem;
+  --m-text-title-m: 1.0625rem;
+  --m-text-title-l: 1.375rem;
+  --m-line-tight: 1.25;
+  --m-line-body: 1.5;
+
+  /* shape */
+  --m-radius-control: var(--radius-12);
+  --m-radius-card: var(--radius-12);
+  --m-radius-sheet: 20px;
+  --m-radius-full: 999px;
+
+  /* touch target: one value on both platforms (covers iOS 44pt and Android 48dp) */
+  --m-hit: 48px;
+  --m-icon-btn: 40px;
+  --m-control-s: 32px;
+  --m-panel-w: 360px;
+  /* page previews beside the document: one column of cells, 160px wide and wider with larger
+     text, so the page number under a picture is not cut */
+  --m-start-panel-w: calc(96px + 4rem);
+  /* reading measure on wide screens (DSN Q5: max 40rem, centered at >= 840px) */
+  --m-measure: 40rem;
+
+  /* component sizes */
+  --m-appbar-h: 56px;
+  --m-editor-bar-h: 48px;
+  --m-toolbar-h: 56px;
+  --m-kbbar-h: 48px;
+  --m-nav-h: 64px;
+  --m-rail-w: 80px;
+  --m-fab-size: 56px;
+  --m-list-item-h: 64px;
+
+  /* motion */
+  --m-motion-fast: 120ms;
+  --m-motion-standard: 220ms;
+  --m-motion-sheet: 280ms;
+  --m-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --m-ease-enter: cubic-bezier(0.05, 0.7, 0.1, 1);
+
+  /* surfaces */
+  --m-scrim: var(--color-bg-overlay);
+  --m-surface-raised: var(--surface);
+  --m-system-bar: var(--surface);
+  /* document paper preview (document content stays white paper in dark mode) */
+  --m-doc-paper: #ffffff;
+  --m-doc-ink: #1f2937;
+  --m-doc-ink-muted: #4b5563;
+
+  /* safe area and keyboard (--m-kb is written by useViewportLayout) */
+  --m-safe-top: env(safe-area-inset-top, 0px);
+  --m-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --m-safe-left: env(safe-area-inset-left, 0px);
+  --m-safe-right: env(safe-area-inset-right, 0px);
+  --m-kb: 0px;
+
+  /* stacking */
+  --m-z-header: 20;
+  --m-z-toolbar: 30;
+  --m-z-sheet: 40;
+  --m-z-modal: 50;
+
+  /* ── Design system layer (docs/plans/mobile-v1/DSN.md, section "tokens") ──
+   * Names are the contract; numbers are tunable defaults. Colors only point at
+   * @genoffice/ui tokens, so light, dark and follow-system need no extra blocks. */
+
+  /* line icon sizes: the size table in ds/Icon.tsx is the source, these mirror it */
+  --m-icon-s: 16px;
+  --m-icon-m: 20px;
+  --m-icon-l: 24px;
+  --m-icon-xl: 32px;
+  --m-icon-stroke: 1.85;
+
+  /* control heights (the visible compact sizes stay --m-icon-btn and --m-control-s;
+   * the press area is always at least --m-hit) */
+  --m-btn-h: 48px;
+  --m-control-h: 48px;
+  --m-row-h: 56px;
+
+  /* main action and current place */
+  --m-primary: var(--color-btn-primary);
+  --m-on-primary: var(--color-btn-primary-text);
+  --m-current: var(--m-accent);
+
+  /* selected state: fill for list-like choices, ring for choice tiles and swatches */
+  --m-selected-bg: var(--m-accent-tint);
+  --m-selected-fg: var(--text-primary);
+  --m-selected-ring: var(--m-accent);
+  --m-selected-ring-w: 2px;
+  --m-selected-border: var(--m-selected-ring);
+
+  /* outline of a control whose fill is close to its background (switch off, swatch):
+   * at least 3:1 on every chrome surface, both themes */
+  --m-control-edge: var(--text-tertiary);
+
+  /* elevation: 0 bars and cards, 1 floating buttons, 2 attached menus and tips, 3 sheets */
+  --m-elev-0: none;
+  --m-elev-1: var(--shadow-sm);
+  --m-elev-2: var(--shadow-menu);
+  --m-elev-3: var(--shadow-modal-strong);
+
+  /* reading width and content width on expanded windows and up */
+  --m-content-max: 720px;
+
+  /* floating row: floating tools (right) and the page indicator (left) share one line */
+  --m-floating-bottom: calc(var(--m-safe-bottom) + var(--m-space-4));
+  --m-floating-inset: var(--m-space-4);
+  --m-floating-h: var(--m-hit);
+  --m-floating-tools-w: 0px;
+
+  /* stacking inside a page (same numbers as the current overlays) and on screen */
+  --m-z-page-1: 1;
+  --m-z-page-2: 2;
+  --m-z-page-3: 3;
+  --m-z-page-4: 4;
+  --m-z-page-5: 5;
+  --m-z-floating: 15;
+  --m-z-tip: 60;
+}
+
+/* Scripts Pretendard does not cover (Kanji/Hanzi, Thai, Arabic, Hebrew, Devanagari)
+ * fall back directly to the device system font stack so glyphs stay unified. */
+:root:lang(ja),
+:root:lang(zh),
+:root:lang(zh-TW),
+:root:lang(th),
+:root:lang(ar),
+:root:lang(he),
+:root:lang(hi) {
+  --m-font-ui: var(--gs-font-sans);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --m-accent: #a5b4fc;
+  --m-accent-tint: #2b2d4a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']):not([data-theme='dark']) {
+    --m-accent: #a5b4fc;
+    --m-accent-tint: #2b2d4a;
+  }
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  overflow: clip;
+  overscroll-behavior: none;
+  font-family: var(--m-font-ui);
+  background: var(--surface);
+  color: var(--text-primary);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: pan-x pan-y;
+}
+
+textarea,
+input,
+.mobile-markdown-preview,
+.mobile-plain-text-view,
+.mobile-ai-bubble {
+  user-select: text;
+  -webkit-user-select: text;
+  -webkit-touch-callout: default;
+}
+
+button {
+  font-family: inherit;
+  min-height: var(--m-hit);
+  min-width: var(--m-hit);
+  user-select: none;
+  -webkit-user-select: none;
+  transition-property: background-color, border-color, box-shadow, opacity, transform;
+  transition-duration: var(--m-motion-fast);
+  transition-timing-function: var(--m-ease-standard);
+}
+
+button:active:not(:disabled) {
+  opacity: 0.88;
+}
+
+/* the press shrinks only where motion is welcome; otherwise it just dims */
+@media (prefers-reduced-motion: no-preference) {
+  button:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+button:focus-visible,
+select:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--color-border-brand);
+  outline-offset: 2px;
+}
+
+.mobile-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: calc(-1 * var(--m-space-half));
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}

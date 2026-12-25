@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ieum_book_camera_title">Pindai buku</string>
+    <string name="ieum_book_camera_close">Tutup</string>
+    <string name="ieum_book_camera_done">Selesai</string>
+    <string name="ieum_book_camera_captured_count">%1$d diambil</string>
+    <string name="ieum_book_camera_shutter">Ambil foto</string>
+    <string name="ieum_book_camera_guide_place_book">Letakkan buku di dalam bingkai</string>
+    <string name="ieum_book_camera_guide_move_farther">Jauhkan sedikit</string>
+    <string name="ieum_book_camera_guide_move_closer">Dekatkan sedikit</string>
+    <string name="ieum_book_camera_guide_hold_steady">Tahan agar tetap stabil</string>
+    <string name="ieum_book_camera_guide_ready">Siap memotret</string>
+    <string name="ieum_book_camera_guide_turn_page">Balik ke halaman berikutnya</string>
+    <string name="ieum_book_camera_layout_label">Tata letak halaman</string>
+    <string name="ieum_book_camera_layout_single">Satu halaman</string>
+    <string name="ieum_book_camera_layout_spread">Dua halaman</string>
+    <string name="ieum_book_camera_layout_auto">Otomatis</string>
+    <string name="ieum_book_camera_mode_label">Mode pemotretan</string>
+    <string name="ieum_book_camera_mode_page_turn">Saat balik halaman</string>
+    <string name="ieum_book_camera_mode_interval">Berjarak waktu</string>
+    <string name="ieum_book_camera_mode_manual">Manual</string>
+    <string name="ieum_book_camera_interval_label">Jeda</string>
+    <string name="ieum_book_camera_interval_seconds">%1$d dtk</string>
+    <string name="ieum_book_camera_interval_start">Mulai</string>
+    <string name="ieum_book_camera_interval_pause">Jeda</string>
+    <string name="ieum_book_camera_interval_resume">Lanjutkan</string>
+    <string name="ieum_book_camera_interval_countdown">Memotret dalam %1$d dtk</string>
+    <string name="ieum_book_camera_finger_label">Hapus jari</string>
+    <string name="ieum_book_camera_on">Aktif</string>
+    <string name="ieum_book_camera_off">Nonaktif</string>
+    <string name="ieum_book_camera_order_label">Urutan halaman</string>
+    <string name="ieum_book_camera_order_left_first">Kiri dulu</string>
+    <string name="ieum_book_camera_order_right_first">Kanan dulu</string>
+    <string name="ieum_book_camera_flash_label">Lampu kilat</string>
+    <string name="ieum_book_camera_settings">Pengaturan pemotretan</string>
+    <string name="ieum_book_camera_permission_title">Izin kamera diperlukan</string>
+    <string name="ieum_book_camera_permission_body">Izinkan akses kamera untuk memindai buku. Foto yang diambil tetap berada di perangkat Anda.</string>
+    <string name="ieum_book_camera_open_settings">Buka Pengaturan</string>
+    <string name="ieum_book_camera_import_photos">Impor dari foto</string>
+    <string name="ieum_book_camera_low_storage_title">Ruang penyimpanan tidak cukup</string>
+    <string name="ieum_book_camera_low_storage_body">Pemotretan dihentikan karena ruang penyimpanan hampir penuh. Halaman yang sudah diambil tetap tersimpan.</string>
+    <string name="ieum_book_camera_init_error">Tidak dapat membuka kamera</string>
+</resources>

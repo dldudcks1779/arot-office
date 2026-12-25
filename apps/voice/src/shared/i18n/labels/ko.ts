@@ -1,0 +1,27 @@
+import type { zh } from './zh'
+
+export const ko = {
+  speaker: '화자 {n}',
+  minutes: '{minutes}분',
+  seconds: '{seconds}초',
+  items: '표시와 메모',
+  mark: '표시',
+  missing: '{length} 끊김',
+  missingWhy: '{length} 끊김 ({why})',
+  append: '이어서 녹음',
+  pause: '잠시 멈춤',
+  call: '전화',
+  microphone: '마이크 못 씀',
+  sleep: 'PC가 잠듦',
+  recorder: '녹음 오류',
+  system: '시스템',
+  memo: '메모',
+  transcript: '받아쓴 글',
+  columnStart: '시작',
+  columnEnd: '끝',
+  columnSpeaker: '화자',
+  columnText: '말',
+  columnTime: '시각',
+  columnKind: '종류',
+  columnContent: '내용',
+} satisfies Record<keyof typeof zh, string>

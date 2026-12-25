@@ -1,0 +1,27 @@
+import type { zh } from './zh'
+
+export const ar = {
+  speaker: 'المتحدث {n}',
+  minutes: '{minutes} د',
+  seconds: '{seconds} ث',
+  items: 'العلامات والمذكرات',
+  mark: 'علامة',
+  missing: '{length} مفقودة',
+  missingWhy: '{length} مفقودة ({why})',
+  append: 'سُجّل لاحقًا',
+  pause: 'إيقاف مؤقت',
+  call: 'مكالمة',
+  microphone: 'لا يوجد ميكروفون',
+  sleep: 'سكون الكمبيوتر',
+  recorder: 'خطأ في التسجيل',
+  system: 'النظام',
+  memo: 'مذكرة',
+  transcript: 'النص المفرَّغ',
+  columnStart: 'البداية',
+  columnEnd: 'النهاية',
+  columnSpeaker: 'المتحدث',
+  columnText: 'النص',
+  columnTime: 'الوقت',
+  columnKind: 'النوع',
+  columnContent: 'المحتوى',
+} satisfies Record<keyof typeof zh, string>

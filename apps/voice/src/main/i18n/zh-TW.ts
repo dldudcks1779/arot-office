@@ -1,0 +1,86 @@
+import type { zh } from './zh'
+
+export const zhTW = {
+  recordingName: '錄音 {when}',
+  noteFiles: '錄音筆記',
+  dlgSaveTitle: '儲存錄音筆記',
+  dlgPickModel: '選擇語音辨識模型檔案',
+  modelFiles: '語音辨識模型',
+  dlgOpenSound: '開啟音訊檔案',
+  soundFiles: '音訊檔案',
+  allFiles: '所有檔案',
+
+  dlgMakeTitle: '產生文件',
+  filesHwp: 'HWP 文件',
+  filesWord: 'Word 文件',
+  filesExcel: 'Excel 活頁簿',
+  filesCsv: 'CSV',
+  filesMarkdown: 'Markdown',
+  filesText: '純文字',
+  filesSubtitles: '字幕',
+  replaceMsg: '「{name}」已存在。要取代嗎？',
+  replaceDetail: '那個檔案現有的內容會遺失。',
+  openNow: '那個檔案現在已開啟。請換一個名字。',
+  failMake: '無法產生。筆記沒有變化。請換個名字或位置再試。',
+
+  btnSave: '儲存',
+  btnDontSave: '不儲存',
+  btnCancel: '取消',
+  btnLater: '稍後',
+  btnDiscard: '放棄',
+  btnDelete: '刪除',
+  btnReplace: '取代',
+  btnKeepRecording: '繼續錄音',
+  btnFinishAndClose: '結束錄音並關閉',
+  btnSaveAs: '以其他名字儲存',
+  btnTryAgain: '再試一次',
+  btnOk: '確定',
+
+  closeUnsavedMsg: '要儲存對「{name}」的變更嗎？',
+  closeUnsavedDetail: '如果不儲存，你的更正會遺失。轉好的文字會保留。',
+
+  recordingMsg: '正在錄音。',
+  recordingTabDetail: '如果繼續錄音，只會關閉分頁。按「正在錄音」按鈕可以回來。',
+  recordingHideDetail: '如果繼續錄音，只會隱藏視窗。按時鐘旁的圖示可以恢復視窗。',
+  recordingMinimizeDetail: '如果繼續錄音，視窗會最小化。',
+
+  noAnswerMsg:
+    '錄音程式沒有回應，因此錄音還沒有結束。到目前為止的聲音保存在這台電腦上。請稍後重試。',
+  endedUnsettledMsg: '錄音已結束。聲音在這台電腦的未儲存錄音清單中。',
+
+  settleMsg: '要儲存錄音嗎？',
+  settleDetail: '選擇［稍後］會留在這台電腦的未儲存錄音清單中。',
+  discardMsg: '要放棄這段錄音嗎？',
+  discardDetail: '聲音會被刪除，無法復原。',
+  discardAddedDetail: '只刪除剛才錄的內容，原來的筆記會保留。無法復原。',
+
+  deleteMsg: '要刪除這段錄音嗎？',
+  deleteWithAddedDetail: '接著錄的內容也會全部刪除。無法復原。',
+  deleteChangesMsg: '更正的內容也會遺失。',
+  deleteChangesDetail: '無法讀取這段錄音所接的筆記，因此沒能把未儲存的更正移回筆記。仍要刪除嗎？',
+  deleteRefusedMsg: '它正在分頁中開啟或仍在檢查，因此沒有刪除。',
+
+  changedMsg: '這份筆記在別處被變更了。',
+  changedDetail: '為了保留兩個版本，會把這裡看到的內容以其他名字儲存。原檔案保持不變。',
+  goneMsg: '這份筆記的檔案不見了。',
+  goneDetail: '可能被移動或刪除了。請把這裡看到的內容以其他名字儲存。',
+  notReplacedMsg: '這裡無法安全地取代檔案。原檔案保持不變。請用其他名字或存到其他位置。',
+  inUseMsg: '其他程式正在使用這個檔案，因此沒有儲存。',
+  inUseDetail: '請在那個程式中關閉檔案，或稍等後重試。原檔案保持不變。',
+  openElsewhere: '那個檔案已在另一個分頁開啟。請換一個名字。',
+
+  updateHeldMsg: '錄音結束後，GenOffice 會安裝更新。',
+
+  failNotANote: '這個檔案不是錄音筆記。',
+  failTooLarge: '錄音筆記太大，無法開啟。',
+  failUnreadable: '無法讀取此檔案。',
+  failGone: '這段錄音已經不在了。',
+  failNoRecorder: '缺少錄音筆記所需的 GenOffice 元件。請重新安裝 GenOffice。',
+  failSave: '無法儲存筆記。錄音仍在這台電腦上。',
+  failNoSpace: '磁碟已滿。錄音仍在這台電腦上。',
+  failDeleteSound: '無法刪除聲音。',
+
+  trayRecording: '正在錄音',
+  trayPaused: '錄音已暫停',
+  trayOpen: '顯示錄音',
+} satisfies Record<keyof typeof zh, string>

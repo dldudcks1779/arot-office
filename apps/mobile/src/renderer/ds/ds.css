@@ -1,0 +1,1258 @@
+/* Mobile design system parts (docs/plans/mobile-v1/DSN.md). Only ds-* classes live here,
+ * so loading this file never changes the shared mobile-* look. Tokens only. */
+
+/* ── Buttons ── */
+/* long labels and large text wrap instead of running out of their row */
+button.ds-btn {
+  max-inline-size: 100%;
+  padding-block: var(--m-space-2);
+  overflow-wrap: anywhere;
+  text-align: center;
+  white-space: normal;
+}
+
+.ds-btn {
+  position: relative;
+  min-height: var(--m-btn-h);
+  transition-duration: var(--m-motion-fast);
+}
+
+.ds-btn-wide {
+  flex: 1 1 0;
+  width: 100%;
+}
+
+.ds-btn[aria-pressed='true'] {
+  border-color: var(--m-selected-ring);
+  background: var(--m-selected-bg);
+  box-shadow: inset 0 0 0 var(--m-selected-ring-w) var(--m-selected-ring);
+}
+
+.ds-btn-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.ds-btn-busy .ds-btn-label,
+.ds-btn-busy .ds-btn-icon {
+  visibility: hidden;
+}
+
+.ds-btn-spinner {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ds-icon-btn[aria-pressed='true'] {
+  background: var(--m-selected-bg);
+  color: var(--m-accent);
+}
+
+.ds-icon-btn:not(.ds-icon-btn-round)[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 var(--m-selected-ring-w) var(--m-selected-ring);
+}
+
+/* the round button keeps its elevation, so its border carries the state */
+.ds-icon-btn-round[aria-pressed='true'] {
+  border-color: var(--m-selected-ring);
+}
+
+.ds-icon-btn-round {
+  width: var(--m-floating-h);
+  height: var(--m-floating-h);
+  border-radius: var(--m-radius-full);
+  background: var(--m-surface-raised);
+  border: 1px solid var(--border);
+  box-shadow: var(--m-elev-1);
+}
+
+/* chip: 32 visible; the home chip rule already widens the press area to --m-hit */
+.ds-chip[aria-pressed='true'] {
+  background: var(--m-selected-bg);
+  border-color: var(--m-selected-border);
+  box-shadow: inset 0 0 0 var(--m-selected-ring-w) var(--m-selected-ring);
+  color: var(--m-selected-fg);
+}
+
+/* ── Choices ── */
+.ds-choice-group {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--m-hit) * 2.5), 1fr));
+  gap: var(--m-space-2);
+}
+
+/* three short names in a phone row; the normal tiles leave two */
+.ds-choice-group-narrow {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--m-hit) * 2.3)), 1fr));
+}
+
+.ds-choice-group-compact {
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, calc(var(--m-hit) + var(--m-space-6))), 1fr)
+  );
+}
+
+.ds-choice-group-thirds {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* the four-column tiles of format sheets, the same grid as the action tiles there */
+.ds-choice-group-quarters {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.ds-choice-group-list {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.ds-choice-group-list .ds-choice {
+  justify-content: start;
+  text-align: start;
+}
+
+.ds-choice-group-row {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.ds-choice-group-row .ds-choice {
+  flex: 1 1 0;
+}
+
+.ds-choice {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--m-space-1);
+  overflow-wrap: anywhere;
+}
+
+.ds-font-choice {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--m-space-2);
+  width: 100%;
+  min-width: 0;
+  text-align: start;
+}
+
+.ds-font-choice-sample {
+  margin-inline-start: auto;
+  white-space: nowrap;
+}
+
+.ds-font-choices-row .ds-choice-group-row {
+  flex-wrap: nowrap;
+  width: max-content;
+}
+
+.ds-font-choices-row .ds-font-choice {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
+.ds-choice[aria-checked='true'],
+.ds-choice[aria-pressed='true'] {
+  border-color: var(--m-selected-ring);
+  background: var(--m-selected-bg);
+  box-shadow: inset 0 0 0 var(--m-selected-ring-w) var(--m-selected-ring);
+}
+
+/* two cells beside a menu label */
+.ds-choice-group-pair {
+  grid-template-columns: repeat(2, minmax(0, auto));
+  gap: var(--m-space-2);
+  max-width: 100%;
+}
+
+/* words stay whole */
+.ds-choice-group-pair .ds-choice {
+  padding-inline: var(--m-space-3);
+  overflow-wrap: break-word;
+}
+
+.ds-swatch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--m-hit);
+  height: var(--m-hit);
+  padding: 0;
+  border: 0;
+  border-radius: var(--m-radius-full);
+  background: transparent;
+  cursor: pointer;
+}
+
+.ds-swatch-face {
+  width: calc(var(--m-hit) - var(--m-space-4));
+  height: calc(var(--m-hit) - var(--m-space-4));
+  border-radius: var(--m-radius-full);
+  box-shadow: 0 0 0 1px var(--m-control-edge);
+}
+
+.ds-swatch-named {
+  gap: var(--m-space-2);
+  width: auto;
+  max-width: 100%;
+  padding: 0 var(--m-space-2);
+  border-radius: var(--m-radius-control);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--m-text-body-s);
+  text-align: start;
+}
+
+.ds-swatch-named .ds-swatch-face {
+  flex-shrink: 0;
+}
+
+.ds-swatch-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ds-swatch[aria-pressed='true'] .ds-swatch-face {
+  outline: var(--m-selected-ring-w) solid var(--m-selected-ring);
+  outline-offset: 2px;
+}
+
+/* ── Rows and groups ── */
+.ds-row-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-half);
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.ds-row-hint {
+  font-size: var(--m-text-body-s);
+  color: var(--text-secondary);
+  line-height: var(--m-line-body);
+}
+
+.ds-switch-row {
+  min-height: var(--m-row-h);
+  cursor: pointer;
+}
+
+.ds-settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-2);
+}
+
+.ds-settings-note {
+  padding: 0 var(--m-space-1);
+}
+
+.ds-list-row {
+  display: flex;
+  align-items: center;
+  gap: var(--m-space-3);
+  width: 100%;
+  padding: var(--m-space-2) var(--m-space-4);
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  text-align: start;
+}
+
+.ds-list-row-indented {
+  padding-inline-start: calc(var(--m-space-4) * (1 + var(--ds-row-indent)));
+}
+
+button.ds-list-row {
+  cursor: pointer;
+}
+
+.ds-list-row-one {
+  min-height: var(--m-row-h);
+}
+
+.ds-list-row-two {
+  min-height: var(--m-list-item-h);
+}
+
+.ds-list-row-title {
+  font-size: var(--m-text-body);
+  overflow-wrap: anywhere;
+}
+
+.ds-list-row-leading,
+.ds-list-row-trailing {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  color: var(--text-secondary);
+}
+
+.ds-list-row[aria-pressed='true'] {
+  background: var(--m-selected-bg);
+  color: var(--m-selected-fg);
+  box-shadow: inset 0 0 0 var(--m-selected-ring-w) var(--m-selected-ring);
+}
+
+.ds-list-row-current .ds-list-row-title {
+  color: var(--m-current);
+  font-weight: 600;
+}
+
+.ds-list-row-danger,
+.ds-list-row-danger .ds-list-row-leading,
+.ds-action-danger,
+.ds-action-danger .ds-action-icon {
+  color: var(--danger);
+}
+
+.ds-action-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+/* ── Screen head, empty state, sticky actions ── */
+.ds-screen-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--m-space-3);
+  padding: var(--m-space-4) var(--m-space-4) var(--m-space-2);
+}
+
+html[data-window='medium'] .ds-screen-header,
+html[data-window='expanded'] .ds-screen-header,
+html[data-window='large'] .ds-screen-header {
+  padding-inline: var(--m-space-6);
+}
+
+html[data-window='expanded'] .ds-screen-header,
+html[data-window='large'] .ds-screen-header {
+  max-width: var(--m-content-max);
+  margin-inline: auto;
+  width: 100%;
+}
+
+.ds-screen-header-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-1);
+  min-width: 0;
+}
+
+.ds-screen-title {
+  margin: 0;
+  font-size: var(--m-text-title-l);
+  line-height: var(--m-line-tight);
+  font-weight: 700;
+}
+
+.ds-screen-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--m-space-2);
+}
+
+.ds-empty-plain {
+  border: 0;
+  background: transparent;
+}
+
+.ds-empty-title {
+  margin: 0;
+  font-size: var(--m-text-body);
+  font-weight: 600;
+}
+
+.ds-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--m-space-2);
+}
+
+.ds-sticky-actions {
+  position: sticky;
+  bottom: var(--m-kb);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--m-space-2);
+  padding: var(--m-space-3) var(--m-space-4) calc(var(--m-space-3) + var(--m-safe-bottom));
+  background: var(--m-surface-raised);
+  border-top: 1px solid var(--border);
+}
+
+/* A sheet already ends above the keyboard and the safe area, so the row stands on the end of
+ * its scroll area, below a short form as well. */
+.mobile-sheet-body .ds-sticky-actions {
+  bottom: 0;
+  margin-top: auto;
+  padding-bottom: var(--m-space-3);
+}
+
+.mobile-sheet-body:has(.ds-sticky-actions) {
+  padding-bottom: 0;
+}
+
+/* ── Notice ── */
+.ds-inline-notice {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--m-space-2);
+  padding: var(--m-space-2) var(--m-space-4);
+  background: var(--surface-subtle);
+  border-bottom: 1px solid var(--border);
+  font-size: var(--m-text-body-s);
+}
+
+.ds-inline-notice-warning .ds-inline-notice-text {
+  color: var(--danger);
+}
+
+.ds-inline-notice-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* ── Floating row: page pill at the start, tools at the end of the document's bottom ──
+ * Logical sides flip together; the safe areas are physical, so the side that each logical
+ * end falls on is picked by direction. */
+.ds-floating-row,
+.ds-floating-tools,
+.ds-page-indicator {
+  --ds-safe-start: var(--m-safe-left);
+  --ds-safe-end: var(--m-safe-right);
+}
+
+html[dir='rtl'] .ds-floating-row,
+html[dir='rtl'] .ds-floating-tools,
+html[dir='rtl'] .ds-page-indicator {
+  --ds-safe-start: var(--m-safe-right);
+  --ds-safe-end: var(--m-safe-left);
+}
+
+.ds-floating-row {
+  --ds-floating-reserved: 0px;
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.ds-floating-row[data-rows='1'] {
+  --ds-floating-reserved: calc(var(--m-floating-bottom) + var(--m-floating-h) + var(--m-space-2));
+}
+
+.ds-floating-row[data-rows='2'] {
+  --ds-floating-reserved: calc(
+    var(--m-floating-bottom) + 2 * (var(--m-floating-h) + var(--m-space-2))
+  );
+}
+
+/* never seen: its width is the usable row, its height the reserved space */
+.ds-floating-row-track {
+  position: absolute;
+  inset-inline-start: calc(var(--m-floating-inset) + var(--ds-safe-start));
+  inset-inline-end: calc(var(--m-floating-inset) + var(--ds-safe-end));
+  bottom: 0;
+  height: var(--ds-floating-reserved);
+  column-gap: var(--m-space-2);
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.ds-floating-tools {
+  position: absolute;
+  inset-inline-end: calc(var(--m-floating-inset) + var(--ds-safe-end));
+  bottom: var(--m-floating-bottom);
+  z-index: var(--m-z-floating);
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--m-space-2);
+  max-inline-size: calc(
+    100% - 2 * var(--m-floating-inset) - var(--ds-safe-start) - var(--ds-safe-end)
+  );
+  pointer-events: none;
+  transition: opacity var(--m-motion-standard) var(--m-ease-standard);
+}
+
+.ds-floating-tools > * {
+  flex-shrink: 0;
+  pointer-events: auto;
+  transition: opacity var(--m-motion-standard) var(--m-ease-standard);
+}
+
+.ds-floating-dimmed {
+  opacity: 0.4;
+}
+
+/* last resort: the icons alone are wider than the screen */
+.ds-floating-tools-scroll {
+  justify-content: flex-start;
+  overflow-x: auto;
+  scrollbar-width: none;
+  pointer-events: auto;
+}
+
+.ds-floating-tools-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.ds-floating-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--m-space-1);
+  flex-shrink: 0;
+  width: var(--m-floating-h);
+  height: var(--m-floating-h);
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--m-radius-full);
+  background: var(--m-surface-raised);
+  color: var(--text-primary);
+  box-shadow: var(--m-elev-1);
+  font: inherit;
+  font-size: var(--m-text-body-s);
+  font-weight: 600;
+  line-height: var(--m-line-tight);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ds-floating-tool-pill {
+  width: auto;
+  min-width: var(--m-floating-h);
+  padding: 0 var(--m-space-4);
+}
+
+.ds-floating-tool-ai {
+  color: var(--m-accent);
+}
+
+.ds-floating-tool-ai .ds-spinner {
+  border-color: currentColor;
+  border-top-color: transparent;
+}
+
+/* one box for every icon, so a pill's width does not depend on the picture inside */
+.ds-floating-tool-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: var(--m-icon-l);
+  height: var(--m-icon-l);
+}
+
+/* the editors share their icons with the header, where they are smaller */
+.ds-floating-tool-icon > svg {
+  width: var(--m-icon-l);
+  height: var(--m-icon-l);
+}
+
+/* measuring copies: same boxes, the text drawn from an attribute */
+.ds-floating-measure {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.ds-floating-measure-full,
+.ds-floating-measure-compact {
+  position: absolute;
+  display: flex;
+  gap: var(--m-space-2);
+  width: max-content;
+}
+
+.ds-floating-tool[data-text]::after {
+  content: attr(data-text);
+}
+
+.ds-page-indicator {
+  position: absolute;
+  inset-inline-start: calc(var(--m-floating-inset) + var(--ds-safe-start));
+  bottom: var(--m-floating-bottom);
+  z-index: var(--m-z-floating);
+  display: inline-flex;
+  align-items: stretch;
+  min-height: var(--m-floating-h);
+  max-inline-size: min(
+    var(--ds-pill-max),
+    100% - 2 * var(--m-floating-inset) - var(--ds-safe-start) - var(--ds-safe-end)
+  );
+  border-radius: calc(var(--m-floating-h) / 2);
+  background: var(--m-surface-raised);
+  color: var(--text-primary);
+  /* a ring, not a border: the buttons inside keep the full press height */
+  box-shadow:
+    0 0 0 1px var(--border),
+    var(--m-elev-1);
+  font-size: var(--m-text-body-s);
+  line-height: var(--m-line-tight);
+  font-variant-numeric: tabular-nums;
+  transition: opacity var(--m-motion-standard) var(--m-ease-standard);
+}
+
+.ds-page-indicator-raised {
+  bottom: calc(var(--m-floating-bottom) + var(--m-floating-h) + var(--m-space-2));
+}
+
+/* the editor keeps a row for it: the row gives the place */
+.ds-page-indicator-own {
+  position: relative;
+  inset-inline-start: auto;
+  bottom: auto;
+  align-self: flex-start;
+  max-inline-size: min(var(--ds-pill-max), 100%);
+}
+
+.ds-page-indicator-sizer {
+  position: absolute;
+  width: var(--ds-pill-max);
+  height: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.ds-page-indicator-centre {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--m-space-2);
+  flex: 1 1 auto;
+  min-width: var(--m-hit);
+  min-height: 0;
+  padding: 0 var(--m-space-3);
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+}
+
+button.ds-page-indicator-centre {
+  min-height: var(--m-hit);
+  cursor: pointer;
+}
+
+.ds-page-indicator-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+/* the detail gives way first; the position itself wraps only past the whole pill */
+.ds-page-indicator-text {
+  flex: 0 0 auto;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+/* Room for the detail, one line high. When less than a readable width is left, the text
+ * wraps past the zero-width strut to a second line, which is cut off. */
+.ds-page-indicator-detail {
+  display: flex;
+  flex-wrap: wrap;
+  flex: 0 1 auto;
+  min-width: 0;
+  height: calc(var(--m-text-body-s) * var(--m-line-tight));
+  overflow: hidden;
+}
+
+/* not even a readable width left: no empty place either (see fitDetail) */
+.ds-page-indicator-detail[data-cut] {
+  display: none;
+}
+
+.ds-page-indicator-detail::before {
+  width: 0;
+  height: 100%;
+  content: '';
+}
+
+.ds-page-indicator-detail-text {
+  flex: 1 1 var(--m-hit);
+  min-width: var(--m-hit);
+  max-width: max-content;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ds-page-indicator-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: var(--m-hit);
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+/* inline arrows point with the language; a physical pair keeps its sides and arrows */
+html[dir='rtl'] .ds-page-indicator:not(.ds-page-indicator-physical) .ds-page-indicator-step svg {
+  transform: scaleX(-1);
+}
+
+html[dir='rtl'] .ds-page-indicator-physical {
+  flex-direction: row-reverse;
+}
+
+/* Hidden parts fade, let touches through, and stay focusable and spoken; keyboard focus
+ * inside them shows them. A touch press is not :focus-visible, so it does not hold them. */
+.ds-floating-row[data-visibility='hidden']:not(
+    :has(.ds-floating-tools :focus-visible, .ds-page-indicator :focus-visible)
+  )
+  :is(.ds-floating-tools > *, .ds-page-indicator),
+.ds-floating-row[data-visibility='busy-only']:not(
+    :has(.ds-floating-tools :focus-visible, .ds-page-indicator :focus-visible)
+  )
+  :is(.ds-floating-tools > :not([aria-busy='true']), .ds-page-indicator) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ds-floating-row:is([data-visibility='hidden'], [data-visibility='busy-only'])
+  .ds-floating-tools-scroll {
+  pointer-events: none;
+}
+
+/* ── Edit bar ── */
+.ds-edit-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--m-space-2);
+  flex-shrink: 0;
+  min-width: 0;
+  min-height: var(--m-toolbar-h);
+  padding: var(--m-space-1) calc(var(--m-space-2) + var(--m-safe-right))
+    calc(var(--m-space-1) + var(--m-safe-bottom)) calc(var(--m-space-2) + var(--m-safe-left));
+  border-top: 1px solid var(--border-subtle);
+  background: var(--chrome-bg);
+  z-index: var(--m-z-toolbar);
+}
+
+/* under the header: the line is below and the bottom safe area is not its own */
+.ds-edit-bar-top {
+  padding: var(--m-space-2) calc(var(--m-space-3) + var(--m-safe-right)) var(--m-space-2)
+    calc(var(--m-space-3) + var(--m-safe-left));
+  border-top: 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.ds-edit-bar-above-keyboard {
+  margin-block-end: var(--m-kb);
+}
+
+.ds-edit-bar-scroll {
+  display: flex;
+  align-items: center;
+  /* a short bar spreads its buttons like a full one (every editor's bar looks the same);
+     a bar that overflows still starts at its edge and scrolls */
+  justify-content: space-between;
+  gap: var(--m-space-2);
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.ds-edit-bar-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.ds-edit-bar-scroll:not(:last-child) {
+  margin-inline-end: var(--m-space-1);
+}
+
+.ds-edit-bar-scroll[data-scroll-fade] {
+  --edit-bar-fade-direction: to left;
+  --edit-bar-mask: linear-gradient(
+    var(--edit-bar-fade-direction),
+    transparent,
+    black var(--m-space-6)
+  );
+  -webkit-mask-image: var(--edit-bar-mask);
+  mask-image: var(--edit-bar-mask);
+}
+
+.ds-edit-bar-scroll[data-scroll-fade='left'] {
+  --edit-bar-fade-direction: to right;
+}
+
+.ds-edit-bar-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--m-space-1);
+  flex-shrink: 0;
+  width: var(--m-hit);
+  height: var(--m-hit);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-8);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--m-text-body-s);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ds-edit-bar-btn:hover {
+  background: var(--bg-hover-subtle);
+}
+
+.ds-edit-bar-btn-text {
+  width: auto;
+  min-width: var(--m-hit);
+  max-width: calc(var(--m-hit) * 4);
+  padding: 0 var(--m-space-3);
+}
+
+.ds-edit-bar-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ds-edit-bar-btn-ai {
+  color: var(--m-accent);
+}
+
+.ds-edit-bar-btn[aria-pressed='true'],
+.ds-edit-bar-btn[aria-expanded='true'] {
+  background: var(--m-selected-bg);
+  color: var(--m-accent);
+  box-shadow: inset 0 0 0 var(--m-selected-ring-w) var(--m-selected-ring);
+}
+
+.ds-edit-bar-separator {
+  flex-shrink: 0;
+  width: 1px;
+  height: var(--m-space-6);
+  background: var(--border);
+}
+
+.ds-edit-bar-slot {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+/* ── Action tiles (format and insert sheets) ── */
+.ds-action-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--m-hit) + var(--m-space-6)), 1fr));
+  gap: var(--m-space-2);
+}
+
+.ds-action-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--m-space-1);
+  height: var(--m-list-item-h);
+  min-height: 0;
+  min-width: 0;
+  padding: var(--m-space-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--m-radius-control);
+  background: var(--surface-subtle);
+  color: var(--text-primary);
+  font-size: var(--m-text-caption);
+  font-weight: 600;
+  text-align: center;
+  word-break: keep-all;
+}
+
+.ds-action-tile:active {
+  background: var(--pressed);
+}
+
+.ds-action-tile[aria-pressed='true'],
+.ds-action-tile[aria-expanded='true'] {
+  border-color: var(--m-selected-ring);
+  background: var(--m-selected-bg);
+  box-shadow: inset 0 0 0 var(--m-selected-ring-w) var(--m-selected-ring);
+}
+
+.ds-action-tile svg {
+  flex-shrink: 0;
+}
+
+/* ── Text selection ── pixel positions from the document, so physical sides */
+.ds-selection-layer {
+  position: absolute;
+  inset: 0;
+  z-index: var(--m-z-page-2);
+  pointer-events: none;
+}
+
+.ds-selection-handle {
+  position: absolute;
+  display: block;
+  width: var(--m-hit);
+  height: var(--m-hit);
+  padding: 0;
+  border: 0;
+  background: none;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.ds-selection-handle-start,
+.ds-selection-handle-start:active:not(:disabled) {
+  transform: translateX(-100%);
+}
+
+/* the 20px drop of the selection ends (the tip touches the text edge) */
+.ds-selection-handle::after {
+  position: absolute;
+  top: 0;
+  width: var(--m-icon-m);
+  height: var(--m-icon-m);
+  background: var(--m-accent);
+  clip-path: path('M 20 0 C 18 5 20 11 16 16 C 12 21 5 21 2 16 C -1 11 2 6 7 4 C 11 2 16 2 20 0 Z');
+  content: '';
+}
+
+.ds-selection-handle-start::after {
+  right: 0;
+}
+
+.ds-selection-handle-end::after {
+  left: 0;
+  transform: scaleX(-1);
+}
+
+.ds-selection-menu {
+  position: absolute;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: max-content;
+  max-width: min(var(--m-panel-w), 100% - 2 * var(--m-space-2));
+  padding: 0 var(--m-space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--m-radius-control);
+  background: var(--m-surface-raised);
+  box-shadow: var(--m-elev-2);
+  transform: translateX(-50%);
+  pointer-events: auto;
+}
+
+.ds-selection-menu-btn {
+  min-height: var(--m-hit);
+  padding: 0 var(--m-space-2);
+  border: 0;
+  border-radius: var(--m-radius-control);
+  background: transparent;
+  color: var(--text-primary);
+  font-size: var(--m-text-caption);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.ds-selection-menu-btn:active {
+  background: var(--pressed);
+}
+
+/* Two rows: text actions above, icon actions below. */
+.ds-selection-menu-rows {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.ds-selection-menu-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.ds-selection-menu-row + .ds-selection-menu-row {
+  border-top: 1px solid var(--border);
+}
+
+.ds-selection-menu-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--m-hit);
+}
+
+/* ── Stepper ── */
+.ds-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--m-space-2);
+  max-width: 100%;
+}
+
+.ds-stepper-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: var(--m-hit);
+  height: var(--m-hit);
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--m-radius-control);
+  background: var(--surface);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.ds-stepper-value {
+  min-width: var(--m-hit);
+  font-size: var(--m-text-body-s);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+/* ── Page thumbnails ── */
+.ds-thumb-grid {
+  --ds-thumb-aspect: 210 / 297;
+
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--m-hit) * 2.75), 1fr));
+  gap: var(--m-space-3);
+  margin: 0;
+  padding: var(--m-space-2) 0 var(--m-space-6);
+  list-style: none;
+}
+
+.ds-thumb-item {
+  min-width: 0;
+}
+
+.ds-thumb-cell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-1);
+  width: 100%;
+  min-height: var(--m-hit);
+  padding: var(--m-space-1);
+  border: 2px solid transparent;
+  border-radius: var(--m-radius-control);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.ds-thumb-cell[aria-current] {
+  border-color: var(--m-selected-ring);
+  background: var(--m-selected-bg);
+}
+
+.ds-thumb-cell[aria-current] .ds-thumb-caption {
+  color: var(--m-current);
+  font-weight: 700;
+}
+
+.ds-thumb-frame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: var(--ds-thumb-aspect);
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-8);
+  background: var(--surface-subtle);
+}
+
+.ds-thumb-cell[data-hidden='true'] .ds-thumb-frame {
+  opacity: 0.4;
+}
+
+.ds-thumb-caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--m-space-1);
+  color: var(--text-secondary);
+  font-size: var(--m-text-caption);
+  overflow-wrap: anywhere;
+}
+
+/* PageThumbList: the rows that are not mounted leave their room as padding */
+.ds-thumb-window {
+  position: relative;
+  overflow-anchor: none;
+  padding: calc(var(--m-space-2) + var(--ds-thumb-before, 0px)) 0
+    calc(var(--m-space-6) + var(--ds-thumb-after, 0px));
+}
+
+.ds-thumb-window .ds-thumb-cell {
+  position: relative;
+}
+
+/* every row is as high as the next: the list counts on it */
+.ds-thumb-window .ds-thumb-caption {
+  display: block;
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ds-thumb-item[data-kept] {
+  position: absolute;
+  inset-inline-start: 0;
+  width: calc(var(--m-hit) * 2.75);
+}
+
+.ds-thumb-note {
+  position: absolute;
+  inset-block-start: var(--m-space-2);
+  inset-inline: var(--m-space-2);
+  padding: var(--m-space-half) var(--m-space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-8);
+  background: var(--surface);
+  color: var(--text-primary);
+  font-size: var(--m-text-caption);
+  overflow-wrap: anywhere;
+}
+
+/* ── Progress ── */
+.ds-spinner-s {
+  width: var(--m-icon-s);
+  height: var(--m-icon-s);
+  border-width: 2px;
+}
+
+.ds-progress {
+  position: relative;
+  width: 100%;
+  height: var(--m-space-1);
+  overflow: hidden;
+  border-radius: var(--m-radius-full);
+  background: var(--active-bg);
+}
+
+.ds-progress-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--m-accent);
+  border-radius: inherit;
+  transition: width var(--m-motion-standard) var(--m-ease-standard);
+}
+
+.ds-progress-flowing .ds-progress-fill {
+  width: 40%;
+  animation: ds-progress-flow 1.2s var(--m-ease-standard) infinite;
+}
+
+/* the bar fills from the start side and flows with the language */
+html[dir='rtl'] .ds-progress {
+  transform: scaleX(-1);
+}
+
+@keyframes ds-progress-flow {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+/* in a low window the page gives way and the text stays in sight */
+.ds-doc-skeleton {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--m-space-4);
+  min-height: 0;
+  max-height: 100%;
+  padding: var(--m-space-8) var(--m-space-4);
+}
+
+.ds-doc-skeleton > p {
+  flex-shrink: 0;
+}
+
+.ds-doc-skeleton[data-shape='slide'] .ds-doc-skeleton-page {
+  aspect-ratio: 16 / 9;
+}
+
+.ds-doc-skeleton-page {
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-3);
+  width: min(100%, var(--m-measure));
+  aspect-ratio: 1 / 1.414;
+  padding: var(--m-space-6);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-8);
+}
+
+.ds-doc-skeleton-line {
+  flex-shrink: 0;
+  height: var(--m-space-3);
+  border-radius: var(--m-radius-full);
+  background: var(--active-bg);
+}
+
+.ds-doc-skeleton-title {
+  width: 60%;
+  height: var(--m-space-5);
+}
+
+.ds-doc-skeleton-short {
+  width: 40%;
+}
+
+/* ── Reduced motion: fade only, no moving bars ── */
+@media (prefers-reduced-motion: reduce) {
+  .ds-progress-flowing .ds-progress-fill {
+    animation: none;
+    width: 100%;
+    opacity: 0.5;
+  }
+
+  .ds-progress-fill,
+  .ds-btn {
+    transition-duration: var(--m-motion-fast);
+  }
+
+  .ds-floating-tools,
+  .ds-floating-tools > *,
+  .ds-page-indicator,
+  .ds-page-indicator > * {
+    transition: none;
+  }
+
+  .ds-spinner {
+    animation-duration: 2.4s;
+  }
+}

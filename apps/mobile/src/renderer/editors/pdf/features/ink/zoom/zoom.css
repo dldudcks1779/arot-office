@@ -1,0 +1,156 @@
+/* Zoom writing (spec S10, approved layout pictures 09 and 10): the box on the page and the writing
+   strip under the pages. Chrome colors come from the design tokens; the strip's paper is the page
+   paper of the PDF stage (document content, white in every theme). */
+
+/* ── the box on its page ── */
+.m-pdf-zoom-box {
+  position: absolute;
+  z-index: var(--m-z-page-5);
+  box-sizing: border-box;
+  border: 2px solid var(--m-accent);
+  cursor: move;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* where writing moves the box on */
+.m-pdf-zoom-box-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-inline-start: 1px dashed var(--m-accent);
+  pointer-events: none;
+}
+
+/* the place the box goes next */
+.m-pdf-zoom-next {
+  position: absolute;
+  z-index: var(--m-z-page-4);
+  box-sizing: border-box;
+  border: 1px dashed var(--m-accent);
+  pointer-events: none;
+}
+
+/* the resize handle: a full touch target around a small square on the corner */
+.m-pdf-zoom-handle {
+  position: absolute;
+  right: calc(var(--m-hit) / -2);
+  bottom: calc(var(--m-hit) / -2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--m-hit);
+  height: var(--m-hit);
+  cursor: nwse-resize;
+  touch-action: none;
+}
+
+.m-pdf-zoom-handle-dot {
+  width: var(--m-space-3);
+  height: var(--m-space-3);
+  box-sizing: border-box;
+  border: 2px solid var(--m-accent);
+  border-radius: var(--m-space-half);
+  background: var(--surface);
+}
+
+/* ── the strip: one dock in the stage column, after the pages ── */
+.m-pdf-zoom-dock {
+  position: relative;
+  flex-shrink: 0;
+  z-index: var(--m-z-toolbar);
+  display: flex;
+  flex-direction: column;
+  background: var(--chrome-bg);
+}
+
+/* the strip's own bar sits over the writing area: the bottom inset belongs to the area */
+.m-pdf-zoom-dock > .ds-edit-bar {
+  padding-bottom: var(--m-space-1);
+}
+
+.m-pdf-zoom-title {
+  color: var(--text-secondary);
+  font-size: var(--m-text-body-s);
+  white-space: nowrap;
+}
+
+.m-pdf-zoom-body {
+  display: flex;
+  gap: 0;
+  margin: 0 calc(var(--m-space-2) + var(--m-safe-right))
+    calc(var(--m-space-2) + var(--m-safe-bottom)) calc(var(--m-space-2) + var(--m-safe-left));
+  border: 1px solid var(--border);
+  border-radius: var(--m-radius-card);
+  overflow: hidden;
+  background: var(--m-pdf-paper);
+}
+
+.m-pdf-zoom-area {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: calc(var(--m-hit) * 3.5);
+  overflow: hidden;
+  background: var(--m-pdf-paper);
+}
+
+.m-pdf-zoom-dock[data-layout='tablet'] .m-pdf-zoom-area {
+  height: calc(var(--m-hit) * 5);
+}
+
+.m-pdf-zoom-picture,
+.m-pdf-zoom-picture-canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+
+/* unsaved highlights, text and signatures of the page: seen, never touched. No stacking of its
+   own, so a highlight still multiplies with the page picture under it. */
+.m-pdf-zoom-edits {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.m-pdf-zoom-edits * {
+  pointer-events: none;
+}
+
+/* the writing line and the advance line: guides on screen only, never saved */
+.m-pdf-zoom-baseline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 72%;
+  border-top: 1px dashed var(--border);
+  pointer-events: none;
+}
+
+.m-pdf-zoom-advance {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-inline-start: 1px dashed var(--border);
+  pointer-events: none;
+}
+
+.m-pdf-zoom-next-btn {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--m-space-1);
+  min-width: var(--m-hit);
+  padding: 0 var(--m-space-2);
+  border: 0;
+  border-inline-start: 1px dashed var(--border);
+  background: var(--m-surface-raised);
+  color: var(--text-secondary);
+  font-size: var(--m-text-caption);
+}

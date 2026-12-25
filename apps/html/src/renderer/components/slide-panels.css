@@ -1,0 +1,231 @@
+/* deck side panels: the style dock beside the stage and the speaker notes strip under it */
+
+.hx-dock {
+  flex: none;
+  width: 250px;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-inline-start: 1px solid var(--border);
+  background: var(--surface-subtle);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  font-size: 12px;
+}
+
+.hx-dock-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding-block: 2px;
+  padding-inline: 12px 8px;
+  border-block-end: 1px solid var(--border);
+}
+
+.hx-dock-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.hx-dock-close {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.hx-dock-close:hover {
+  background: var(--hover);
+}
+
+.hx-dock-close:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.hx-dock-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: 12px;
+}
+
+.hx-dock-empty {
+  margin: 0;
+  padding-block: 8px;
+  padding-inline: 4px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-tertiary);
+}
+
+/* the docked style panel fills the dock: no float, border, shadow or close of its own */
+.hx-panel.docked {
+  position: static;
+  width: auto;
+  max-height: none;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+
+@container (max-width: 899px) {
+  .hx-dock {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    z-index: 6;
+    width: 250px;
+    max-width: 80%;
+    border-inline-start: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-md);
+  }
+}
+
+.hx-notes {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-block-start: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  font-size: 12px;
+}
+
+.hx-notes-resize {
+  flex: none;
+  height: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: ns-resize;
+  touch-action: none;
+}
+
+.hx-notes-resize::before {
+  content: '';
+  width: 32px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--border-strong);
+}
+
+.hx-notes-resize:hover::before {
+  background: var(--accent);
+}
+
+.hx-notes-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding-block: 2px;
+  padding-inline: 12px 8px;
+}
+
+.hx-notes-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.hx-notes-number {
+  flex: 1;
+  min-width: 0;
+  font-size: 11px;
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.hx-notes-toggle {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.hx-notes-toggle:hover {
+  background: var(--hover);
+}
+
+.hx-notes-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.hx-notes-toggle svg {
+  transition: transform 120ms ease;
+}
+
+.hx-notes[data-open='false'] .hx-notes-toggle svg {
+  transform: rotate(-90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hx-notes-toggle svg {
+    transition: none;
+  }
+}
+
+.hx-notes-input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding-block: 6px 8px;
+  padding-inline: 12px;
+  border: none;
+  border-block-start: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 13px;
+  line-height: 18px;
+  resize: none;
+}
+
+.hx-notes-input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.hx-notes-input:disabled {
+  color: var(--text-tertiary);
+  background: var(--surface-subtle);
+  cursor: not-allowed;
+}
+
+.hx-notes-reason {
+  margin: 0;
+  padding-block: 0 8px;
+  padding-inline: 12px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-tertiary);
+}

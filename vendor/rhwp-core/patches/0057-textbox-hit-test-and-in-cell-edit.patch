@@ -1,0 +1,134 @@
+Ported onto v0.9.3 (d29161a12): reduced to what #9401 and #9403 left out: isTextBox for a table in a text box, the caret of an empty text box in a cell, and the cell path of a rotated group child.
+---
+ src/document_core/queries/cursor_rect.rs | 82 ++++++++++++++++++++++++++------
+ src/renderer/layout/shape_layout.rs      |  2 +-
+ 2 files changed, 68 insertions(+), 16 deletions(-)
+
+diff --git a/src/document_core/queries/cursor_rect.rs b/src/document_core/queries/cursor_rect.rs
+index 1fe10a6205..b8946d6032 100644
+--- a/src/document_core/queries/cursor_rect.rs
++++ b/src/document_core/queries/cursor_rect.rs
+@@ -2162,7 +2162,7 @@ impl DocumentCore {
+             serde_json::json!({
+                 "sectionIndex":tb.section_index,"paragraphIndex":0,"charOffset":0,
+                 "parentParaIndex":tb.parent_para_index,"controlIndex":tb.control_index,
+-                "cellIndex":first.cell_index,"cellParaIndex":0,"isTextBox":true,
++                "cellIndex":first.cell_index,"cellParaIndex":first.cell_para_index,"isTextBox":true,
+                 "cellPath":tb.context.path.iter().map(|entry| serde_json::json!({
+                     "controlIndex":entry.control_index,"cellIndex":entry.cell_index,
+                     "cellParaIndex":entry.cell_para_index,
+@@ -2456,28 +2456,58 @@ impl DocumentCore {
+             }
+         }
+ 
+-        // is_textbox 정확 판별: document의 실제 컨트롤 타입으로 재확인
++        // Determine is_textbox by walking ctx.path in the model: true when any
++        // container step (outermost shape or a shape textbox inside a table cell)
++        // resolves to a Shape carrying a textbox at step.cell_index.
+         for run in &mut runs {
+             if let Some(ref ctx) = run.cell_context {
+-                let Some(outer) = ctx.path.first() else {
+-                    run.is_textbox = false;
+-                    continue;
+-                };
+-                // isTextBox는 바깥 편집 소유자가 글상자인지를 나타낸다. 안 표의 셀은
+-                // ctx.in_textbox=false여도 글상자 소유 경로를 유지한다 (#919).
+                 run.is_textbox = self
+                     .document
+                     .sections
+                     .get(run.section_index)
+                     .and_then(|s| s.paragraphs.get(ctx.parent_para_index))
+-                    .and_then(|p| p.controls.get(outer.control_index))
+-                    .and_then(|control| match control {
+-                        Control::Shape(shape) => {
+-                            super::super::helpers::get_textbox_at(shape, outer.cell_index)
++                    .is_some_and(|start_para| {
++                        let mut cur_para = start_para;
++                        let mut has_textbox = false;
++                        for (i, step) in ctx.path.iter().enumerate() {
++                            let is_last = i + 1 == ctx.path.len();
++                            let next_paras: Option<&[Paragraph]> =
++                                match cur_para.controls.get(step.control_index) {
++                                    Some(Control::Shape(shape)) => {
++                                        super::super::helpers::get_textbox_at(
++                                            shape,
++                                            step.cell_index,
++                                        )
++                                        .map(|tb| {
++                                            has_textbox = true;
++                                            tb.paragraphs.as_slice()
++                                        })
++                                    }
++                                    Some(Control::Table(table)) => table
++                                        .cells
++                                        .get(step.cell_index)
++                                        .map(|cell| cell.paragraphs.as_slice()),
++                                    Some(Control::Picture(pic)) if step.cell_index == 0 => {
++                                        pic.caption.as_ref().map(|c| c.paragraphs.as_slice())
++                                    }
++                                    Some(ctrl @ (Control::Header(_) | Control::Footer(_)))
++                                        if step.cell_index == 0 =>
++                                    {
++                                        ctrl.header_footer_paragraphs().map(Vec::as_slice)
++                                    }
++                                    _ => None,
++                                };
++                            if is_last {
++                                break;
++                            }
++                            let Some(next) = next_paras.and_then(|ps| ps.get(step.cell_para_index))
++                            else {
++                                break;
++                            };
++                            cur_para = next;
+                         }
+-                        _ => None,
+-                    })
+-                    .is_some();
++                        has_textbox
++                    });
+             } else {
+                 run.is_textbox = false;
+             }
+@@ -4439,6 +4469,28 @@ impl DocumentCore {
+                         return Some(hit);
+                     }
+                 }
++                if let Some((tb_sec, tb_ctx)) = &node.textbox_source {
++                    if *tb_sec == section_idx
++                        && tb_ctx.parent_para_index == parent_para
++                        && tb_ctx.path.len() == path.len()
++                        && tb_ctx.path.iter().zip(path).enumerate().all(
++                            |(i, (a, &(ci, cei, cpi)))| {
++                                a.control_index == ci
++                                    && a.cell_index == cei
++                                    && (i + 1 == path.len() || a.cell_para_index == cpi)
++                            },
++                        )
++                    {
++                        let caret_h = (node.bbox.height - 4.0).max(12.0).min(20.0);
++                        return Some((
++                            page,
++                            node.bbox.x + 2.0,
++                            node.bbox.y + 2.0,
++                            caret_h,
++                            current_cell_bounds,
++                        ));
++                    }
++                }
+                 None
+             }
+             if let Some(hit) = with_page_root(page_num, &|root| {
+diff --git a/src/renderer/layout/shape_layout.rs b/src/renderer/layout/shape_layout.rs
+index 28c47e5855..46a39e920d 100644
+--- a/src/renderer/layout/shape_layout.rs
++++ b/src/renderer/layout/shape_layout.rs
+@@ -2891,7 +2891,7 @@ impl LayoutEngine {
+                             control_index,
+                             styles,
+                             bin_data_content,
+-                            parent_cell_path,
++                            &textbox_parent_path,
+                         );
+                     } else {
+                         // render_tx/ty와 render_sx/sy에는 top-level group 로컬 좌표계

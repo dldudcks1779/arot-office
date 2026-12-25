@@ -1,0 +1,1297 @@
+/* The PDF tools window. Chrome colours come from @genoffice/ui/tokens.css;
+ * the shell's brand accent and this window's notice tints are defined here,
+ * with light, dark and system-dark values. */
+:root {
+  --accent: var(--brand-accent);
+  --accent-hover: var(--brand-accent-hover);
+  --accent-soft: var(--brand-accent-soft);
+}
+
+[data-theme='dark'] {
+  --accent: var(--brand-accent);
+  --accent-hover: var(--brand-accent-hover);
+  --accent-soft: var(--brand-accent-soft);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']):not([data-theme='dark']) {
+    --accent: var(--brand-accent);
+    --accent-hover: var(--brand-accent-hover);
+    --accent-soft: var(--brand-accent-soft);
+  }
+}
+
+:root {
+  --ui-cjk: 'Microsoft YaHei', 'PingFang SC';
+}
+
+:root:lang(ja) {
+  --ui-cjk: 'Yu Gothic UI', 'Yu Gothic', 'Meiryo', 'Hiragino Sans';
+}
+
+:root:lang(ko) {
+  --ui-cjk: 'UI Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic';
+  /* Korean wraps between words, not inside them */
+  word-break: keep-all;
+}
+
+:root:lang(zh-TW) {
+  --ui-cjk: 'Microsoft JhengHei', 'PingFang TC';
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family:
+    'Segoe UI',
+    -apple-system,
+    var(--ui-cjk),
+    sans-serif;
+  font-size: 13px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.pt {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.pt-head {
+  padding: 16px 24px 8px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.pt-title {
+  margin: 0 0 4px;
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.pt-intro,
+.pt-local {
+  margin: 2px 0;
+  color: var(--text-secondary);
+}
+
+.pt-local {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.pt-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px 24px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.pt-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pt-label {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.pt-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px;
+}
+
+.pt-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-8);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.pt-card:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.pt-card-editor {
+  background: var(--surface-subtle);
+}
+
+/* the PDF editor's 28px ribbon icon for the same command */
+.pt-card-icon {
+  display: flex;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin-top: 2px;
+  color: var(--text-secondary);
+}
+
+.pt-card:hover .pt-card-icon {
+  color: var(--accent);
+}
+
+.pt-card-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.pt-card-title {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.pt-card-desc {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.pt-back {
+  align-self: flex-start;
+  padding: 2px 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* the back arrow points the way the page reads */
+[dir='rtl'] .pt-back-arrow {
+  display: inline-flex;
+  transform: scaleX(-1);
+}
+
+.pt-tool-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.pt-hint {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.pt-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-8);
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.pt-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px 6px 12px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.pt-item:first-child {
+  border-top: none;
+}
+
+.pt-item-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pt-item-meta {
+  flex: none;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.pt-icon-btn {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-6);
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.pt-icon-btn:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.pt-icon-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.pt-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pt-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.pt-field-label {
+  padding: 0;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.pt-choices {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.pt-choices .pt-field-label {
+  flex-basis: 100%;
+}
+
+/* blank-page candidates, large enough to judge by eye */
+.pt-blank-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pt-blank {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-8);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.pt-blank:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.pt-blank-thumb {
+  display: block;
+  max-width: 100%;
+  max-height: 180px;
+  border: 1px solid var(--border);
+}
+
+.pt-blank-nothumb {
+  width: 100px;
+  height: 140px;
+  background: var(--surface-subtle);
+}
+
+.pt-blank-text {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.pt-blank-reason {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+/* a second set of files in one tool (overlay's background) */
+.pt-subhead {
+  margin: 8px 0 0;
+  font-size: inherit;
+}
+
+.pt-choice,
+.pt-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.pt-input {
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-6);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.pt-input-short {
+  width: 120px;
+}
+
+.pt-input:focus-visible,
+.pt-btn:focus-visible,
+.pt-card:focus-visible,
+.pt-icon-btn:focus-visible,
+.pt-back:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.pt-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.pt-actions-start {
+  justify-content: flex-start;
+}
+
+/* A tool's run button is the step the whole screen leads to, so it is the
+ * window's bottom bar: pinned under the options however long they get, with
+ * progress and results above it, in place of the footer's lone Close (the
+ * window's own close and "All tools" are still there). */
+.pt:has(.pt-run-row) > .pt-foot {
+  display: none;
+}
+
+.pt-body:has(.pt-run-row) {
+  padding-bottom: 0;
+}
+
+.pt-section:has(> .pt-run-row) {
+  flex: 1 0 auto;
+}
+
+.pt-run-row {
+  order: 1;
+  position: sticky;
+  bottom: 0;
+  margin: auto -24px 0;
+  padding: 8px 24px;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--surface);
+}
+
+.pt-btn {
+  height: 28px;
+  padding: 0 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-6);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.pt-btn:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.pt-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.pt-btn-primary {
+  border-color: var(--color-btn-primary);
+  background: var(--color-btn-primary);
+  color: var(--color-btn-primary-text);
+  font-weight: 600;
+}
+
+.pt-btn-primary:hover:not(:disabled) {
+  background: var(--color-btn-primary-hover);
+}
+
+.pt-note {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--radius-6);
+}
+
+.pt-note-error {
+  border: 1px solid var(--danger-border);
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.pt-note-done {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border: 1px solid var(--success-border);
+  background: var(--success-bg);
+  color: var(--text);
+}
+
+.pt-done-actions {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.pt-foot {
+  display: flex;
+  justify-content: flex-end;
+  padding: 8px 24px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* ── PDF tools v2 additions (tokens only) ── */
+.pt-search-wrap {
+  display: flex;
+}
+
+.pt-search-input {
+  width: 100%;
+  max-width: 360px;
+}
+
+/* the browser default placeholder grey fell to 3.6:1 on the dark surface */
+.pt-search-input::placeholder {
+  color: var(--text-tertiary);
+}
+
+.pt-dropzone {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1.5px dashed var(--border);
+  border-radius: var(--radius-8);
+  background: var(--surface-subtle);
+}
+
+.pt-dropzone.is-drag-over {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+/* files picked: the list is the box, so the zone around it drops its own
+ * frame instead of nesting one card in another; a drag still lights it up */
+.pt-dropzone:has(.pt-list):not(.is-drag-over) {
+  padding: 0;
+  border-color: transparent;
+  background: none;
+}
+
+/* nothing picked yet: a roomy target, the button and its hint centred */
+.pt-dropzone:not(:has(.pt-list)) {
+  min-height: 120px;
+  justify-content: center;
+}
+
+.pt-dropzone:not(:has(.pt-list)) > .pt-actions {
+  justify-content: center;
+}
+
+.pt-drop-inline {
+  align-self: center;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.pt-item-wrap {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.pt-item-wrap:first-child {
+  border-top: none;
+}
+
+.pt-item-wrap .pt-item {
+  border-top: none;
+}
+
+.pt-item-thumb {
+  width: 28px;
+  height: 36px;
+  object-fit: contain;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-4);
+  background: var(--surface);
+  flex: none;
+}
+
+.pt-item-warn {
+  margin: 0 12px 6px;
+  font-size: 11px;
+  color: var(--warning-text, var(--text-secondary));
+}
+
+.pt-unlock-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px 8px;
+}
+
+.pt-unlock-input {
+  width: 200px;
+  height: 28px;
+}
+
+.pt-inline-error {
+  font-size: 12px;
+  color: var(--danger);
+}
+
+.pt-badge {
+  flex: none;
+  padding: 2px 6px;
+  border-radius: var(--radius-4);
+  font-size: 11px;
+  background: var(--surface-subtle);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-subtle);
+}
+
+.pt-badge-ok {
+  background: var(--success-bg);
+  border-color: var(--success-border);
+  color: var(--text-primary);
+}
+
+.pt-badge-warn {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--text-primary);
+}
+
+.pt-badge-err {
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+  color: var(--danger);
+}
+
+.pt-range-mini {
+  width: 84px;
+  height: 24px;
+  font-size: 12px;
+}
+
+.pt-input-med {
+  width: 200px;
+}
+
+.pt-btn-sm {
+  height: 28px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+
+.pt-btn-sm.is-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--text-primary);
+}
+
+.pt-note-warn {
+  border: 1px solid var(--border-strong);
+  background: var(--surface-subtle);
+  color: var(--text);
+}
+
+.pt-warn-text {
+  margin: 0 0 6px;
+}
+
+.pt-done-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pt-done-sub {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.pt-chain-select {
+  height: 28px;
+  max-width: 210px;
+}
+
+/* ── Organize Pages grid ── */
+.pt-organize {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pt-org-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-8);
+  background: var(--surface-subtle);
+}
+
+.pt-org-sep {
+  width: 1px;
+  height: 18px;
+  background: var(--border);
+}
+
+.pt-org-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+  gap: 8px;
+  max-height: 380px;
+  overflow-y: auto;
+  padding: 4px;
+}
+
+.pt-org-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-8);
+  background: var(--surface);
+  cursor: pointer;
+  user-select: none;
+}
+
+.pt-org-card.is-selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.pt-org-card.is-drop-target {
+  outline: 2px dashed var(--accent);
+  outline-offset: 2px;
+}
+
+.pt-org-thumb-box {
+  width: 108px;
+  height: 140px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-subtle);
+}
+
+.pt-org-thumb {
+  max-width: 100%;
+  max-height: 100%;
+  display: block;
+}
+
+.pt-org-blank,
+.pt-org-placeholder {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.pt-org-card-foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pt-org-page-num {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* ── Compress v2 space audit ── */
+.pt-audit {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-8);
+  background: var(--surface-subtle);
+}
+
+.pt-audit-bar {
+  display: flex;
+  height: 10px;
+  border-radius: var(--radius-4);
+  overflow: hidden;
+  background: var(--border-subtle);
+}
+
+.pt-audit-seg {
+  display: block;
+  height: 100%;
+}
+
+.pt-audit-images {
+  background: var(--accent);
+}
+
+.pt-audit-fonts {
+  background: var(--success-border);
+}
+
+.pt-audit-content {
+  background: var(--text-secondary);
+}
+
+.pt-audit-other {
+  background: var(--border-strong);
+}
+
+.pt-audit-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.pt-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-inline-end: 4px;
+}
+
+.pt-target-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.pt-preset-btns {
+  display: flex;
+  gap: 6px;
+}
+
+.pt-checks-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* ── Batch summary ── */
+.pt-batch-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--success-border);
+  border-radius: var(--radius-8);
+  background: var(--success-bg);
+}
+
+.pt-batch-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pt-batch-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 180px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pt-batch-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.pt-batch-badge {
+  flex: none;
+  padding: 2px 6px;
+  border-radius: var(--radius-4);
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.pt-batch-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pt-batch-reason {
+  flex: none;
+  color: var(--text-secondary);
+}
+
+/* ── Split PDF options inside PDF tools window ── */
+.pt-split-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.pt-split-tab {
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-6);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.pt-split-tab:hover {
+  border-color: var(--accent);
+}
+
+.pt-split-tab.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.pt-split-presets,
+.pt-split-size-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.pt-split-unit {
+  width: 76px;
+}
+
+.pt-split-chip {
+  padding: 4px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.pt-split-chip:hover {
+  border-color: var(--accent);
+}
+
+.pt-split-chip.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.pt-split-preview {
+  padding: 8px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-6);
+  background: var(--surface-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pt-split-preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pt-split-preview-count {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.pt-split-link {
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  padding: 0;
+}
+
+.pt-split-link:hover {
+  text-decoration: underline;
+}
+
+.pt-split-files {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 120px;
+  overflow-y: auto;
+}
+
+.pt-split-file {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.pt-split-file-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+}
+
+.pt-split-file-pages {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+
+.pt-split-output-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+/* thin scrollbars without arrow buttons, as in the AI panel */
+.pt-body,
+.pt-list {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+/* ── personal information masking (piiMask) ──
+ * The review screen: find settings, the file list, one file's table of
+ * candidates, the hand-drawn region, the two outputs and the result lines.
+ * Values stay masked until the person asks for one row. */
+
+.pt-pii {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 980px;
+  border-radius: 8px;
+}
+
+.pt-pii.is-drag-over {
+  outline: 2px dashed var(--accent);
+  outline-offset: 4px;
+}
+
+.pt-pii-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-subtle);
+}
+
+.pt-pii-kinds {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 4px 12px;
+}
+
+.pt-pii-level {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.pt-pii-roster {
+  width: 100%;
+  resize: vertical;
+  min-height: 64px;
+}
+
+.pt-pii-file {
+  display: none;
+}
+
+.pt-pii-file-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pt-pii-file-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pt-pii-file-row:hover {
+  background: var(--hover);
+}
+
+.pt-pii-file-row.is-open {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.pt-pii-file-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pt-pii-file-meta,
+.pt-pii-file-status {
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pt-pii-file-status.is-warn {
+  color: var(--danger);
+}
+
+.pt-pii-status {
+  margin: 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  background: var(--surface-subtle);
+  color: var(--text-secondary);
+}
+
+.pt-pii-status.is-warn {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.pt-pii-status.is-ok {
+  background: var(--success-bg);
+  color: var(--text);
+}
+
+.pt-pii-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.pt-pii-table th,
+.pt-pii-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border-subtle);
+  vertical-align: top;
+  text-align: left;
+}
+
+.pt-pii-table th {
+  color: var(--text-secondary);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.pt-pii-table td.pt-pii-num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pt-pii-table tr.is-weak td {
+  background: var(--danger-bg);
+}
+
+.pt-pii-value {
+  font-family: var(--ui-cjk), monospace;
+  word-break: break-all;
+}
+
+.pt-pii-context {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-secondary);
+  font-family: var(--ui-cjk), sans-serif;
+  word-break: normal;
+  overflow-wrap: anywhere;
+}
+
+.pt-pii-note {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.pt-pii-row-actions {
+  display: flex;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.pt-pii-region {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Wide enough to read the page and point at a word; a tall page scrolls with the window. */
+.pt-pii-canvas {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 760px;
+  min-height: 160px;
+  align-self: flex-start;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.pt-pii-canvas img {
+  display: block;
+  width: 100%;
+  user-select: none;
+  pointer-events: none;
+}
+
+.pt-pii-drag {
+  position: absolute;
+  border: 1px dashed var(--accent);
+  /* see-through, to check that the box covers all of the stamp under it */
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  pointer-events: none;
+}
+
+.pt-pii-drawn {
+  border-style: solid;
+}
+
+.pt-pii-run {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 4px;
+}
+
+.pt-pii-results {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pt-pii-out {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.pt-pii-unmask {
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 8px;
+}
+
+.pt-pii-unmask summary {
+  cursor: pointer;
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.pt-pii-unmask-out {
+  margin: 0;
+  padding: 8px;
+  max-height: 200px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-subtle);
+  color: var(--text);
+  font-size: 12px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}

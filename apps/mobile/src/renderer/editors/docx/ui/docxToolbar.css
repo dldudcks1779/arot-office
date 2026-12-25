@@ -1,0 +1,63 @@
+.docx-toolbar {
+  flex: none;
+  min-inline-size: 0;
+}
+
+/* the sheet stays above the bar, so the bar keeps working while it is open */
+.docx-toolbar .mobile-sheet-layer-nonmodal {
+  padding-block-end: calc(var(--m-kb) + var(--m-toolbar-h) + var(--m-safe-bottom));
+}
+
+.docx-toolbar .mobile-sheet-surface {
+  max-block-size: calc(
+    100dvh - var(--m-safe-top) - var(--m-kb) - var(--m-toolbar-h) - var(--m-safe-bottom)
+  );
+}
+
+.docx-panel,
+.docx-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-4);
+}
+
+.docx-group {
+  gap: var(--m-space-2);
+}
+
+.docx-group-title {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--m-text-caption);
+  font-weight: 700;
+}
+
+.docx-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--m-space-2);
+}
+
+.docx-table-size {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--m-space-2);
+}
+
+.docx-table-size-label {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+html[dir='rtl'] .docx-icon-inline {
+  transform: scaleX(-1);
+}
+
+.docx-toolbar-error {
+  padding: var(--m-space-2);
+  color: var(--danger);
+  font-size: var(--m-text-body-s);
+}

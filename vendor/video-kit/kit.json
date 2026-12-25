@@ -1,0 +1,21 @@
+{
+  "name": "openfilm",
+  "version": "0.5.7",
+  "url": "https://registry.npmjs.org/openfilm/-/openfilm-0.5.7.tgz",
+  "integrity": "sha512-kXzxqZfvIeZ/AbJ+MNl7StN17Mp+g2MRQOJZ7x3UUYYc8mUUzJMbAK+rtz5xH1tJKzAcUNj5wUG0IApgr2j3EQ==",
+  "plugins": ["cut", "film", "media"],
+  "remove": [
+    "bin/**",
+    "models/**",
+    "library/pairs/**",
+    "**/*.mp4",
+    "plugins/*/screen.jpg",
+    "plugins/*/recording.jpg",
+    "plugins/*/skills/**",
+    "plugins/*/src/**",
+    "README.md",
+    "SYSTEM_PROMPT.md"
+  ],
+  "keep": ["library/text/**", "plugins/film/src/**", "plugins/cut/src/lib/clip-color.ts"],
+  "stubs": ["playwright-core", "@mediapipe/tasks-vision", "onnxruntime-web"]
+}

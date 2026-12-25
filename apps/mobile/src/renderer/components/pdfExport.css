@@ -1,0 +1,77 @@
+/* PDF export: the progress overlay while the PDF is made, and the result sheet. Tokens only. */
+
+.mobile-pdf-export-progress {
+  position: fixed;
+  inset: 0;
+  z-index: var(--m-z-modal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--m-space-6) calc(var(--m-space-6) + var(--m-safe-right))
+    calc(var(--m-space-6) + var(--m-safe-bottom)) calc(var(--m-space-6) + var(--m-safe-left));
+  background: var(--m-scrim);
+  outline: none;
+  touch-action: none;
+  /* blocks touches at once; shows itself only when the work is not over in a blink */
+  animation: mobile-pdf-export-in var(--m-motion-standard) var(--m-ease-standard)
+    var(--m-motion-fast) both;
+}
+
+.mobile-pdf-export-progress-card {
+  width: 100%;
+  max-width: var(--m-panel-w);
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-3);
+  padding: var(--m-space-4);
+  border-radius: var(--m-radius-card);
+  background: var(--m-surface-raised);
+  box-shadow: var(--m-elev-3);
+}
+
+.mobile-pdf-export-progress-text {
+  margin: 0;
+  font-size: var(--m-text-body);
+  line-height: var(--m-line-body);
+  color: var(--text-primary);
+  text-align: center;
+}
+
+@keyframes mobile-pdf-export-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-pdf-export-progress {
+    animation: none;
+  }
+}
+
+.mobile-pdf-export-result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-2);
+  padding-top: var(--m-space-3);
+}
+
+.mobile-pdf-export-result p {
+  margin: 0;
+}
+
+.mobile-pdf-export-result-name {
+  font-size: var(--m-text-body);
+  font-weight: 600;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.mobile-pdf-export-result-actions {
+  display: flex;
+  gap: var(--m-space-2);
+  padding-top: var(--m-space-2);
+}

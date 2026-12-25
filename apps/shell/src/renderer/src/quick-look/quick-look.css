@@ -1,0 +1,735 @@
+/* Quick Look modal (in-app) and standalone Explorer Quick Look window.
+ * Uses design tokens from @genoffice/ui/tokens.css; custom properties below
+ * provide light, dark, and system-dark values. */
+:root {
+  --accent: var(--brand-accent);
+  --accent-hover: var(--brand-accent-hover);
+  --accent-soft: var(--brand-accent-soft);
+  --ql-shadow: 0 20px 50px rgba(15, 23, 42, 0.28);
+  --ql-card-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+  --ql-badge-doc-bg: #e8f1ff;
+  --ql-badge-doc-fg: #1d5bd6;
+  --ql-badge-sheet-bg: #e6f6ec;
+  --ql-badge-sheet-fg: #157347;
+  --ql-badge-slide-bg: #fff0e6;
+  --ql-badge-slide-fg: #c2410c;
+  --ql-badge-pdf-bg: #fee2e2;
+  --ql-badge-pdf-fg: #b91c1c;
+  --ql-badge-mindmap-bg: #f3e8ff;
+  --ql-badge-mindmap-fg: #7e22ce;
+  --ql-badge-hwp-bg: #e0f2fe;
+  --ql-badge-hwp-fg: #0369a1;
+}
+
+[data-theme='dark'] {
+  --accent: var(--brand-accent);
+  --accent-hover: var(--brand-accent-hover);
+  --accent-soft: var(--brand-accent-soft);
+  --ql-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+  --ql-card-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  --ql-badge-doc-bg: #1e3a5f;
+  --ql-badge-doc-fg: #93c5fd;
+  --ql-badge-sheet-bg: #163e2b;
+  --ql-badge-sheet-fg: #86efac;
+  --ql-badge-slide-bg: #4a2511;
+  --ql-badge-slide-fg: #fdba74;
+  --ql-badge-pdf-bg: #4c1d1d;
+  --ql-badge-pdf-fg: #fca5a5;
+  --ql-badge-mindmap-bg: #3b1d5e;
+  --ql-badge-mindmap-fg: #d8b4fe;
+  --ql-badge-hwp-bg: #163b50;
+  --ql-badge-hwp-fg: #7dd3fc;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']):not([data-theme='dark']) {
+    --accent: var(--brand-accent);
+    --accent-hover: var(--brand-accent-hover);
+    --accent-soft: var(--brand-accent-soft);
+    --ql-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    --ql-card-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    --ql-badge-doc-bg: #1e3a5f;
+    --ql-badge-doc-fg: #93c5fd;
+    --ql-badge-sheet-bg: #163e2b;
+    --ql-badge-sheet-fg: #86efac;
+    --ql-badge-slide-bg: #4a2511;
+    --ql-badge-slide-fg: #fdba74;
+    --ql-badge-pdf-bg: #4c1d1d;
+    --ql-badge-pdf-fg: #fca5a5;
+    --ql-badge-mindmap-bg: #3b1d5e;
+    --ql-badge-mindmap-fg: #d8b4fe;
+    --ql-badge-hwp-bg: #163b50;
+    --ql-badge-hwp-fg: #7dd3fc;
+  }
+}
+
+@keyframes qlOverlayIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes qlOverlayOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes qlPopoverIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.92) translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes qlPopoverOut {
+  0% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.95) translateY(4px);
+  }
+}
+
+@keyframes qlPanelIn {
+  from {
+    opacity: 0;
+    transform: translateX(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes qlPanelOut {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(-4px);
+  }
+}
+
+@keyframes qlContentIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes qlContentUp {
+  from {
+    opacity: 0;
+    transform: translateY(-7px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes qlContentDown {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes qlSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.ql-standalone-body,
+.ql-standalone-body #root {
+  margin: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: transparent;
+  box-sizing: border-box;
+  font-family: var(--font-ui);
+}
+
+.ql-standalone-body #root {
+  padding: 16px;
+}
+
+.ql-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--color-bg-overlay);
+  will-change: opacity;
+  animation: qlOverlayIn 190ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.ql-overlay-closing {
+  animation: qlOverlayOut 150ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  pointer-events: none;
+}
+
+.ql-modal {
+  display: flex;
+  flex-direction: column;
+  width: min(860px, 92vw);
+  height: min(640px, 86vh);
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--ql-shadow);
+  overflow: hidden;
+  transform-origin: center center;
+  will-change: transform, opacity;
+  animation: qlPopoverIn 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.ql-standalone {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--ql-shadow);
+  overflow: hidden;
+  transform-origin: center center;
+  will-change: transform, opacity;
+  animation: qlPopoverIn 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.ql-standalone[data-origin='file-panel'] {
+  animation: qlPanelIn 140ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.ql-closing {
+  animation: qlPopoverOut 150ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  pointer-events: none;
+}
+
+.ql-standalone[data-origin='file-panel'].ql-closing {
+  animation: qlPanelOut 130ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+.ql-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+  background: var(--surface-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+  user-select: none;
+}
+
+.ql-header-draggable {
+  -webkit-app-region: drag;
+}
+
+.ql-header-draggable button {
+  -webkit-app-region: no-drag;
+}
+
+.ql-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.ql-badge {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  background: var(--ql-badge-doc-bg);
+  color: var(--ql-badge-doc-fg);
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
+}
+
+.ql-badge[data-kind='xlsx'],
+.ql-badge[data-kind='sheets'] {
+  background: var(--ql-badge-sheet-bg);
+  color: var(--ql-badge-sheet-fg);
+}
+
+.ql-badge[data-kind='pptx'],
+.ql-badge[data-kind='slides'] {
+  background: var(--ql-badge-slide-bg);
+  color: var(--ql-badge-slide-fg);
+}
+
+.ql-badge[data-kind='pdf'] {
+  background: var(--ql-badge-pdf-bg);
+  color: var(--ql-badge-pdf-fg);
+}
+
+.ql-badge[data-kind='xmind'],
+.ql-badge[data-kind='mindmap'] {
+  background: var(--ql-badge-mindmap-bg);
+  color: var(--ql-badge-mindmap-fg);
+}
+
+.ql-badge[data-kind='hwp'] {
+  background: var(--ql-badge-hwp-bg);
+  color: var(--ql-badge-hwp-fg);
+}
+
+.ql-title-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ql-filename {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ql-meta {
+  font-size: 12px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ql-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.ql-position {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-tertiary);
+  padding-inline: 4px;
+  white-space: nowrap;
+}
+
+.ql-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease,
+    transform 100ms ease;
+}
+
+.ql-btn:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.ql-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.ql-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.ql-btn-icon {
+  width: 28px;
+  padding: 0;
+}
+
+.ql-btn-danger:hover:not(:disabled) {
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+  color: var(--danger);
+}
+
+.ql-btn-primary {
+  border-color: var(--color-btn-primary);
+  background: var(--color-btn-primary);
+  color: var(--color-btn-primary-text);
+}
+
+.ql-btn-primary:hover:not(:disabled) {
+  background: var(--color-btn-primary-hover);
+  border-color: var(--color-btn-primary-hover);
+}
+
+.ql-subbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border-subtle);
+  overflow-x: auto;
+}
+
+.ql-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ql-tab {
+  padding: 4px 12px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease,
+    border-color 120ms ease;
+}
+
+.ql-tab:hover {
+  background: var(--hover);
+  color: var(--text-primary);
+}
+
+.ql-tab-active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--border-subtle);
+}
+
+.ql-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 16px 24px;
+  background: var(--surface);
+}
+
+.ql-content-stage {
+  min-height: 100%;
+  will-change: transform, opacity;
+  animation: qlContentIn 160ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.ql-content-stage[data-nav='up'] {
+  animation: qlContentUp 160ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.ql-content-stage[data-nav='down'] {
+  animation: qlContentDown 160ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.ql-spinner {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  animation: qlSpin 700ms linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ql-overlay,
+  .ql-overlay-closing,
+  .ql-modal,
+  .ql-standalone,
+  .ql-standalone[data-origin='file-panel'],
+  .ql-standalone[data-origin='file-panel'].ql-closing,
+  .ql-closing,
+  .ql-content-stage,
+  .ql-content-stage[data-nav='up'],
+  .ql-content-stage[data-nav='down'],
+  .ql-spinner {
+    animation: none !important;
+  }
+  .ql-btn,
+  .ql-tab,
+  .ql-badge {
+    transition: none !important;
+  }
+}
+
+.ql-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: 100%;
+  min-height: 220px;
+  text-align: center;
+  color: var(--text-secondary);
+  padding: 24px;
+}
+
+.ql-image-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100%;
+  padding: 16px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  background: var(--surface-subtle);
+}
+
+.ql-image {
+  max-width: 100%;
+  max-height: 520px;
+  object-fit: contain;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--ql-card-shadow);
+}
+
+.ql-doc {
+  max-width: 720px;
+  margin: 0 auto;
+  line-height: 1.65;
+  color: var(--text-primary);
+  font-size: 14px;
+}
+
+.ql-doc > :first-child {
+  margin-top: 0;
+}
+
+.ql-doc-h1 {
+  font-size: 22px;
+  font-weight: 700;
+  margin: 16px 0 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.ql-doc-h2 {
+  font-size: 17px;
+  font-weight: 600;
+  margin: 12px 0 6px;
+}
+
+.ql-doc-h3 {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 12px 0 4px;
+}
+
+.ql-doc-p {
+  margin: 0 0 8px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.ql-doc-ul {
+  margin: 0 0 8px;
+  padding-left: 24px;
+}
+
+.ql-doc-ul li {
+  margin-bottom: 4px;
+}
+
+.ql-doc-code {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-subtle);
+  font-family: Consolas, 'SF Mono', Menlo, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+.ql-table-wrap {
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  margin-bottom: 12px;
+}
+
+.ql-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.ql-table th,
+.ql-table td {
+  padding: 4px 8px;
+  border: 1px solid var(--border-subtle);
+  text-align: left;
+  white-space: nowrap;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ql-table th {
+  background: var(--surface-subtle);
+  color: var(--text-secondary);
+  font-weight: 600;
+  position: sticky;
+  top: 0;
+}
+
+.ql-table-rownum {
+  background: var(--surface-subtle);
+  color: var(--text-tertiary);
+  text-align: right;
+  width: 36px;
+  user-select: none;
+}
+
+.ql-slides {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.ql-slide-card {
+  padding: 12px 16px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+}
+
+.ql-slide-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.ql-slide-num {
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.ql-slide-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.ql-slide-bullets {
+  margin: 0;
+  padding-left: 16px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.ql-mindmap {
+  max-width: 720px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ql-mindmap-node {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 13px;
+}
+
+.ql-mindmap-node[data-depth='0'] {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+
+.ql-mindmap-node[data-depth='1'] {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.ql-mindmap-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex-shrink: 0;
+}
+
+.ql-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 16px;
+  background: var(--surface-subtle);
+  border-top: 1px solid var(--border-subtle);
+  font-size: 12px;
+  color: var(--text-secondary);
+  user-select: none;
+}
+
+.ql-truncated {
+  color: var(--text-secondary);
+}

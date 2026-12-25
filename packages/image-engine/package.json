@@ -1,0 +1,26 @@
+{
+  "name": "@genoffice/image-engine",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "description": "Rust WebAssembly core of the image editor: layers, edit commands, undo history, filters, and PNG/JPEG/WebP reading and writing",
+  "exports": {
+    ".": "./src/index.ts",
+    "./pkg/image_engine.js": "./pkg/image_engine.js",
+    "./pkg/image_engine_bg.wasm": "./pkg/image_engine_bg.wasm",
+    "./pkg/manifest.json": "./pkg/manifest.json"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "build:wasm": "node ../../tools/build-image-engine.mjs"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12"
+  }
+}

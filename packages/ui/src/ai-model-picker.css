@@ -1,0 +1,252 @@
+/* Model chip + its popover (AiModelPicker). Chrome tokens only;
+ * each app imports this next to its other @genoffice/ui sheets. */
+
+.ai-model-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ai-model-picker-label {
+  flex-shrink: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-caption);
+}
+
+.ai-model-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  max-width: 200px;
+  min-width: 0;
+  padding: 0 8px 0 6px;
+  flex-shrink: 1;
+  border: 1px solid transparent;
+  border-radius: var(--radius-30);
+  background: none;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: var(--text-caption);
+  font-weight: 500;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.ai-model-chip:hover,
+.ai-model-chip.open {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.ai-model-chip:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.ai-model-chip-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Solar Free: the short name (and its count) never shortens; the footer's other parts give way */
+.ai-model-picker[data-whole-name] {
+  flex-shrink: 0;
+}
+
+.ai-model-picker[data-whole-name] .ai-model-chip {
+  flex-shrink: 0;
+  max-width: none;
+}
+
+.ai-model-picker[data-whole-name] .ai-model-chip-text {
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.ai-model-chip-caret {
+  flex-shrink: 0;
+  color: var(--text-dim);
+}
+
+.gs-provider-logo {
+  flex-shrink: 0;
+  display: inline-flex;
+  width: 14px;
+  height: 14px;
+  color: var(--text);
+}
+
+.gs-provider-logo svg {
+  width: 100%;
+  height: 100%;
+}
+
+.ai-model-pop {
+  position: fixed;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  width: 264px;
+  max-height: min(420px, 70vh);
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-12);
+  box-shadow: var(--shadow-menu);
+  font-size: 12px;
+}
+
+.ai-model-pop-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.ai-model-group + .ai-model-group {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.ai-model-group-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px 2px;
+  color: var(--text-dim);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.ai-model-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 8px 4px 28px;
+  border: none;
+  border-radius: var(--radius-6);
+  background: none;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ai-model-item:hover,
+.ai-model-item:focus-visible {
+  background: var(--hover);
+  outline: none;
+}
+
+.ai-model-item.selected {
+  background: var(--accent-soft);
+}
+
+.ai-model-item-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* the concrete model id beside a model's display name, when the CLI listed its models */
+.ai-model-item-id {
+  color: var(--text-dim);
+  font-size: 11px;
+}
+
+.ai-model-manage {
+  flex-shrink: 0;
+  margin-top: 4px;
+  padding-left: 8px;
+  border-top: 1px solid var(--border-subtle);
+  border-radius: 0 0 var(--radius-6) var(--radius-6);
+  color: var(--text-secondary);
+}
+
+/* the automatic entry is a single row with its own mark, not a list under a head */
+.ai-model-auto {
+  padding-left: 8px;
+}
+
+/* tells a subscription login apart from the same vendor's API-key provider */
+.ai-model-tag {
+  flex-shrink: 0;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-30);
+  color: var(--text-dim);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 14px;
+  white-space: nowrap;
+}
+
+/* cost marker on a connection charged by usage (an accepted metered login) */
+.ai-model-cost {
+  flex-shrink: 0;
+  padding: 0 6px;
+  border: 1px solid var(--danger-border);
+  border-radius: var(--radius-30);
+  background: var(--danger-bg);
+  color: var(--danger);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 14px;
+  white-space: nowrap;
+}
+
+/* how hard the running model thinks: a row of levels under the list, shown when the CLI lists them */
+.ai-effort {
+  flex-shrink: 0;
+  margin-top: 4px;
+  padding: 4px 8px 6px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.ai-effort-head {
+  padding: 2px 0 4px;
+  color: var(--text-dim);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.ai-effort-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.ai-effort-option {
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-30);
+  background: none;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 16px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ai-effort-option:hover,
+.ai-effort-option:focus-visible {
+  background: var(--hover);
+  color: var(--text);
+  outline: none;
+}
+
+.ai-effort-option.selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--text);
+  font-weight: 600;
+}

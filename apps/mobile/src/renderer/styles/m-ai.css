@@ -1,0 +1,207 @@
+/* AI panel.
+ * Moved verbatim from mobile-tokens.css (design system split); the import order there
+ * keeps the original cascade. Colors only reference @genoffice/ui/tokens.css variables. */
+
+/* ── AI Panel (IeumOffice AiPanel aesthetic) ───────────────────────────── */
+
+.mobile-ai-panel {
+  /* The least height the message list keeps when notices crowd the panel; past that the
+   * panel scrolls (tests/ai-panel-layout-chromium.test.ts measures it). */
+  --m-ai-messages-min-height: 96px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-3);
+  /* A flexible fill, not height: 100%: a parent with a title row (the tablet dock) would
+   * otherwise push the composer past its bottom edge, where it is clipped. */
+  flex: 1 1 auto;
+  min-height: 280px;
+  /* Last resort when the notices alone outgrow the panel: it scrolls, the composer stays pinned. */
+  overflow-y: auto;
+}
+
+/* Everything but the message list keeps its height; the list shrinks and scrolls. */
+.mobile-ai-panel > * {
+  flex-shrink: 0;
+}
+
+/* The phone sheet body hands its whole height to the panel, so the body itself never
+ * scrolls the composer out of view. */
+.mobile-sheet-body:has(> .mobile-ai-panel) {
+  display: flex;
+  flex-direction: column;
+}
+
+.mobile-sheet-body > .mobile-ai-panel {
+  min-height: 0;
+}
+
+/* An answer is read here: half the screen left it three lines. */
+.mobile-sheet-surface[data-detent='medium']:has(> .mobile-sheet-body > .mobile-ai-panel) {
+  height: 62dvh;
+}
+
+.mobile-ai-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--m-space-3);
+  padding: var(--m-space-8) var(--m-space-4);
+  text-align: center;
+  word-break: keep-all;
+}
+
+.mobile-ai-empty-mark {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--surface-subtle);
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.mobile-ai-messages {
+  flex: 1 1 0;
+  /* Never collapse to nothing: when the notices, quick requests and composer leave less
+   * room than this, the panel scrolls and the sticky composer stays on top of the list. */
+  min-height: var(--m-ai-messages-min-height);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-3);
+}
+
+.mobile-ai-bubble {
+  padding: var(--m-space-3) var(--m-space-4);
+  border-radius: var(--radius-12);
+  font-size: var(--m-text-body-s);
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-width: 90%;
+}
+
+.mobile-ai-user {
+  align-self: flex-end;
+  background: var(--ai-user-bubble-bg);
+  border: 1px solid var(--ai-user-bubble-border);
+}
+
+.mobile-ai-assistant {
+  align-self: flex-start;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.mobile-changes-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--m-space-3);
+  padding: var(--m-space-3) var(--m-space-3);
+  border-radius: var(--radius-12);
+  border: 1px solid var(--border);
+  background: var(--ai-card-bg);
+  font-size: var(--m-text-body-s);
+}
+
+.mobile-changes-summary {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mobile-ai-composer {
+  position: sticky;
+  bottom: 0;
+  flex-shrink: 0;
+  display: grid;
+  /* photo, text, send; past one line the text takes a row of its own */
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas: 'photo text send';
+  align-items: center;
+  padding: var(--m-space-1);
+  border-radius: var(--radius-30);
+  border: 1px solid var(--border-strong);
+  background: var(--ai-composer-bg);
+}
+
+.mobile-ai-composer[data-tall] {
+  grid-template-areas:
+    'text text text'
+    'photo . send';
+  row-gap: var(--m-space-1);
+  padding-top: var(--m-space-3);
+  border-radius: var(--radius-16);
+}
+
+.mobile-ai-composer > .mobile-ai-photo-btn {
+  grid-area: photo;
+}
+
+.mobile-ai-composer > .mobile-ai-composer-input {
+  grid-area: text;
+}
+
+.mobile-ai-composer-send {
+  grid-area: send;
+  display: flex;
+  gap: var(--m-space-2);
+}
+
+.mobile-ai-composer:focus-within {
+  border-color: var(--color-border-brand);
+  box-shadow: 0 0 0 3px var(--ai-composer-focus-ring);
+}
+
+.mobile-ai-composer-input {
+  width: 100%;
+  min-width: 0;
+  /* grows with what is written (AiSheetPanel.tsx sets the height), up to five lines */
+  max-height: calc(5 * var(--m-line-body) * var(--m-text-body));
+  padding: 0 var(--m-space-2);
+  border: 0;
+  outline: none;
+  resize: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: var(--m-text-body);
+  line-height: var(--m-line-body);
+}
+
+.mobile-ai-composer-input:focus-visible {
+  outline: none;
+}
+
+.mobile-ai-send-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--m-hit);
+  height: var(--m-hit);
+  min-width: var(--m-hit);
+  min-height: var(--m-hit);
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* one line, so an empty composer keeps one line's height */
+.mobile-ai-composer-input::placeholder {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mobile-ai-composer-send > .mobile-btn-secondary {
+  border: 1px solid var(--border-strong);
+}

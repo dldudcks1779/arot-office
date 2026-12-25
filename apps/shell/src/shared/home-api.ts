@@ -1,0 +1,695 @@
+import type {
+  AiChatResponse,
+  AiLocalDiscoveryResult,
+  AiLocalInspectionResult,
+  AiLocalTestResult,
+  AiMediaProviderConfig,
+  AiMediaProviderId,
+  AiMediaProviderMeta,
+  AiProviderMeta,
+  AiSearchProviderId,
+  AiSearchProviderMeta,
+  AiSettings,
+  AiStreamChunk,
+  AiStreamRequest,
+  CodexModelCatalog,
+  FreeAiConnectResult,
+  FreeAiProviderId,
+  FreeAiQuota,
+  FreePartnerEnableResult,
+  FreePartnerStatus,
+} from '@genoffice/ai-provider'
+import type { UpdateChannel, UpdateUiState } from './update-api'
+import type { RecentFileSettings } from './recent-file-settings'
+import type { KbFileInfo, KbReadPage, KbSearchHit } from '@genoffice/agent-core'
+import type { AiPanelPrefs } from '@genoffice/ui/ai-panel-prefs'
+import type { SlidesAiFonts } from '@genoffice/ui/slides-ai-fonts'
+import type { FontFamilyInfo } from '@genoffice/ui'
+
+/** UI language; kept self-contained here (mirrors Lang in @genoffice/i18n) */
+
+export type UiLanguage =
+  | 'zh'
+  | 'en'
+  | 'ja'
+  | 'ko'
+  | 'fr'
+  | 'de'
+  | 'es'
+  | 'th'
+  | 'id'
+  | 'ru'
+  | 'ar'
+  | 'pt'
+  | 'it'
+  | 'pl'
+  | 'cs'
+  | 'nl'
+  | 'ms'
+  | 'he'
+  | 'hi'
+  | 'zh-TW'
+  | 'vi'
+  | 'tr'
+
+/** UI theme preference */
+export type UiTheme = 'light' | 'dark' | 'system'
+
+/**
+ * Document page theme preference (genoffice#1811): what the editors' canvas/paper does
+ * relative to the UI theme. 'follow' reproduces the previous single-theme
+ * behavior; 'light'/'dark' pin the paper regardless of the UI theme.
+ */
+export type DocTheme = 'follow' | 'light' | 'dark'
+
+/** Format a brand-new Hangul document is first saved as (Settings › General). */
+export type HwpDefaultFormat = 'hwp' | 'hwpx'
+
+/** mirrors AUTHOR_NAME_MAX in @genoffice/electron-utils (the renderer cannot import it) */
+export const AUTHOR_NAME_MAX = 120
+
+export interface AuthorNameSetting {
+  /** stored override; '' means "use fallback" */
+  value: string
+  /** the OS account name */
+  fallback: string
+}
+
+/** shell-wide AutoSave default for every editor; updatedAt is 0 until first set */
+export interface AutoSaveDefault {
+  on: boolean
+  updatedAt: number
+}
+
+/** local MCP server state (persisted in userData/app-settings.json) */
+export interface McpStatus {
+  running: boolean
+  enabled: boolean
+  port: number
+  /** headless generation (create_docx without opening the UI) is allowed */
+  background: boolean
+  /** server/tool activity is recorded to the local log file */
+  logging: boolean
+  /** base URL when running, else null */
+  url: string | null
+  /** capability families the running build exposes, e.g. ['docs', 'slides'] */
+  capabilities: string[]
+  /** present when the last start attempt failed (e.g. port in use) */
+  error?: string
+}
+
+/** a recent file entry shown on the home screen; type derives from the extension */
+export interface RecentEntry {
+  path: string
+  name: string
+  /** lowercased extension without the dot ('docx' | 'xlsx' | 'pptx') */
+  ext: string
+  /** last-modified time, ms since epoch */
+  mtimeMs: number
+  /** file size in bytes */
+  sizeBytes: number
+  /** whether the user starred this file */
+  starred: boolean
+  /** the starred group this file belongs to (absent when ungrouped); only
+      populated by the starred() query — the other list queries omit it */
+  group?: string
+  /** the path failed to stat (disconnected drive, moved, deleted) — kept
+      listed like Word's recents instead of silently dropped (r158) */
+  missing?: boolean
+}
+
+/** paged query for the home file lists */
+export interface RecentQuery {
+  /** number of entries to skip (default 0) */
+  offset?: number
+  /** page size; 0 returns no entries but still reports totals (default 50) */
+  limit?: number
+  /** restrict to one extension ('docx' | 'xlsx' | 'pptx'); omit for all */
+  ext?: string
+  /** starred() only: restrict to one starred group; omit for all */
+  group?: string
+}
+
+export interface RecentPage {
+  entries: RecentEntry[]
+  /** total matching the query's ext filter */
+  total: number
+  /** total ignoring the ext filter (for the sidebar counters) */
+  totalAll: number
+}
+
+/** local file search over names, folders and extracted text */
+export interface FileSearchQuery {
+  q: string
+  /** sidebar filter key ('docx' | 'xlsx' | ...); omit for all */
+  ext?: string
+  offset?: number
+  limit?: number
+}
+
+export interface FileSearchSnippetPart {
+  text: string
+  hit: boolean
+}
+
+export interface FileSearchHit extends RecentEntry {
+  /** excerpt around the first content match; null when only the name or folder matched */
+  snippet: FileSearchSnippetPart[] | null
+  /** folded query fragments the file matched; highlight them in the name and folder */
+  needles: string[]
+}
+
+/**
+ * Endpoints the search reranker can judge against. The hosted Jev routes are
+ * OpenRouter and TypeSafe's own API; Perplexity, Cloudflare and Liquid AI host
+ * their own decision models; Kev and Rizzo Flow are local /v1/systemone
+ * servers; `custom` points at any other /v1/systemone-compatible server.
+ */
+export type DecisionEndpoint =
+  'openrouter' | 'direct' | 'perplexity' | 'liquid' | 'cloudflare' | 'kev' | 'rizzo' | 'custom'
+
+/** home search options persisted in app-settings.json under `fileSearch` */
+export interface FileSearchSettings {
+  /** send the top local hits to a decision model for reranking; default off */
+  rerank: boolean
+  endpoint: DecisionEndpoint
+  /** one API key per endpoint; local endpoints (kev/rizzo/custom) may stay empty */
+  keys: Record<DecisionEndpoint, string>
+  /** `custom` endpoint only: base URL of a /v1/systemone-compatible server */
+  customBaseUrl: string
+  /** `custom` endpoint only: model id the server expects */
+  customModel: string
+  /** `cloudflare` endpoint only: Workers AI account id */
+  cloudflareAccountId: string
+  /** `cloudflare` endpoint only: Workers AI model path, e.g. @cf/cloudflare/clef or @cf/cloudflare/clef-omni */
+  cloudflareModel: string
+}
+
+export interface FileSearchRerank {
+  /** paths in the decision model's order, most relevant first; paths not judged keep their local order after these */
+  order: string[]
+  /** calibrated 0–2 relevance per judged path */
+  scores: Record<string, number>
+}
+
+export interface FileSearchPage {
+  hits: FileSearchHit[]
+  total: number
+  index: {
+    indexed: number
+    pending: number
+    scanning: boolean
+  }
+}
+
+/**
+ * Default-app ownership of the Office document types. `others` lists the apps
+ * (display names) currently holding at least one type; `manualOnly` means the
+ * platform (Windows) only lets us open the system page.
+ */
+export interface DefaultAppStatus {
+  state: 'unsupported' | 'unknown' | 'default' | 'other'
+  others: string[]
+  manualOnly: boolean
+}
+
+/** The part of the tool report (`AiToolCapabilities`) Settings reads */
+export interface HomeToolCapabilities {
+  imageGeneration: { available: boolean }
+}
+
+export interface HomeApi {
+  /** unified recents across document types, newest first (paged) */
+  recents(query?: RecentQuery): Promise<RecentPage>
+  /** search indexed files by name, folder and content */
+  searchFiles(query: FileSearchQuery): Promise<FileSearchPage>
+  /** decision-model order for the hits currently shown (≤ 20 paths); null when reranking is off or unavailable */
+  rerankSearch(query: { q: string; paths: string[] }): Promise<FileSearchRerank | null>
+  getFileSearchSettings(): Promise<FileSearchSettings>
+  setFileSearchSettings(patch: Partial<FileSearchSettings>): Promise<FileSearchSettings>
+  /** one two-document judgement against the (possibly unsaved) settings */
+  testFileSearchRerank(settings: FileSearchSettings): Promise<{ ok: boolean; error?: string }>
+  /** starred files (independent of the recent list), newest first (paged) */
+  starred(query?: RecentQuery): Promise<RecentPage>
+  /** starred group names that currently have at least one file, in creation order */
+  starredGroups(): Promise<string[]>
+  /** put each starred path into `group` (null = remove from its group) */
+  setStarredGroup(paths: string[], group: string | null): Promise<void>
+  /** stat a specific set of paths (project view); unstat-able files come back flagged `missing` */
+  statPaths(paths: string[]): Promise<RecentEntry[]>
+  /** star / unstar a file */
+  toggleStar(path: string): Promise<void>
+  // ---- knowledge-base ask panel: the reader's starred corpus, askable ----
+  /** the starred corpus as the AI's knowledge base (`scope`: only the run's group, see kbOpenScope) */
+  kbList(scope?: string): Promise<KbFileInfo[]>
+  /** full-text search over the corpus (`scope`: only the run's group) */
+  kbSearch(query: { q: string; limit?: number }, scope?: string): Promise<KbSearchHit[]>
+  /** one page of a corpus file's parsed text (path must be in kbList; with `scope`, in the run's group) */
+  kbRead(path: string, offset: number, scope?: string): Promise<KbReadPage>
+  /** open a run narrowed to one starred group; main mints the scope and keeps the narrowing.
+   *  Rejects when the group has no starred files (the run must not widen to all).
+   *  With a project chosen in the home ask: `{ group, projectId }`, the project folder
+   *  plus the starred part (null: every starred file) */
+  kbOpenScope(group: string | { group?: string | null; projectId: string }): Promise<string>
+  /** the narrowed run is over */
+  kbCloseScope(scope: string): Promise<void>
+  /** write the AI's markdown as a new .md / .docx in the save folder; resolves to its path */
+  kbCreateDocument(request: {
+    title: string
+    format: 'md' | 'docx'
+    content: string
+  }): Promise<{ path: string }>
+  /** the user's AI provider settings (shared with every app's panel) */
+  aiGetSettings(): Promise<AiSettings>
+  /** one streamed model turn over the shared ai:stream handler */
+  aiStream(request: AiStreamRequest): Promise<void>
+  aiStreamCancel(requestId: string): Promise<void>
+  /** subscribe to stream chunks; returns unsubscribe */
+  onAiStream(handler: (chunk: AiStreamChunk) => void): () => void
+  /** open the in-app manual, at `topic` (a help topic id) when given */
+  openHelp(topic?: string): Promise<void>
+  /** open an existing file, routing to the right module by extension */
+  openPath(path: string): Promise<void>
+  /** file picker accepting every supported extension, then routes */
+  browse(): Promise<void>
+  /** open a docs window at its start screen; `dir` = folder the first save should land in */
+  newDoc(opts?: NewFileOpts): Promise<void>
+  /** open a sheets window */
+  newSheet(opts?: NewFileOpts): Promise<void>
+  /** open a slides tab at its start screen (open-a-pptx) */
+  newSlide(opts?: NewFileOpts): Promise<void>
+  /** open a blank markdown editor tab */
+  newMarkdown(opts?: NewFileOpts): Promise<void>
+  /** open a blank html editor tab */
+  newHtml(opts?: NewFileOpts): Promise<void>
+  /** open a new, untitled mind map tab */
+  newMindmap(opts?: NewFileOpts): Promise<void>
+  /** open a new, untitled one-page diagram tab; its first save proposes .drawio */
+  newDiagram(opts?: NewFileOpts): Promise<void>
+  newWhiteboard(opts?: NewFileOpts): Promise<void>
+  newVoice(opts?: NewFileOpts): Promise<void>
+  /** opens the picture on the clipboard as a new one, or says that there is none */
+  pasteImage(): Promise<void>
+  /** open a blank HWP editor tab; the file is named at its first save */
+  newHwp(opts?: NewFileOpts): Promise<void>
+  /** create a blank single-page PDF in the default save folder and open it */
+  newPdf(opts?: NewFileOpts): Promise<void>
+  /** drop entries from the recent list (does not touch the files) */
+  removeRecent(paths: string[]): Promise<void>
+  recentFileSettings(): Promise<RecentFileSettings>
+  setRecentFileSetting(key: keyof RecentFileSettings, enabled: boolean): Promise<RecentFileSettings>
+  clearRecentFiles(): Promise<void>
+  onRecentFilesChanged(handler: (settings: RecentFileSettings) => void): () => void
+  /** unstar files in bulk (Starred view selection bar); the recents list and the files are untouched */
+  unstarPaths(paths: string[]): Promise<void>
+  /** reveal the file in Finder / Explorer */
+  revealPath(path: string): Promise<void>
+  /** rename the file on disk (same directory) and update the recent list */
+  renameFile(path: string, newName: string): Promise<RenameResult>
+  /** copy the file next to itself (localized "copy" suffix before .ext) and record it as recent */
+  duplicateFile(path: string): Promise<void>
+  /** move files to the trash and drop them from the recent list */
+  deleteFiles(paths: string[]): Promise<void>
+  /** open the OS trash, where deleted files can be restored */
+  openTrash(): Promise<void>
+  /** the tree roots: the default save folder first, then the folders the user added */
+  folderRoots(): Promise<FolderRoot[]>
+  /** directory picker; the chosen folder joins the tree in place (nothing is copied or moved) */
+  addFolderRoot(): Promise<FolderRoot | null>
+  /** OS paths dropped on the Folders panel: folders join the tree, documents open */
+  dropFolderRoots(paths: string[]): Promise<FolderRoot[]>
+  /** take an added folder off the list; the disk is untouched */
+  removeFolderRoot(path: string): Promise<void>
+  /** absolute path of a File from an OS drag (Electron webUtils) */
+  pathForFile(file: File): string
+  /** one level of the tree: sub-folders + supported files directly inside `dir` */
+  listFolder(dir: string): Promise<FolderListing>
+  /** create `parent/name`; resolves to the new path */
+  createFolder(parent: string, name: string): Promise<RenameResult>
+  /** rename a folder in place (files inside keep their recents/stars/chat history) */
+  renameFolder(dir: string, newName: string): Promise<RenameResult>
+  /** move files and/or folders into `targetDir` */
+  movePaths(paths: string[], targetDir: string, onConflict: MoveConflictPolicy): Promise<MoveResult>
+  /** move a folder (and everything inside) to the trash */
+  deleteFolder(dir: string): Promise<void>
+  /** a folder under the root changed on disk (created/renamed/deleted/moved, from anywhere) */
+  onFolderChanged(handler: (dirs: string[]) => void): () => void
+  /** current UI language (persisted in userData/app-settings.json) */
+  getLanguage(): Promise<UiLanguage>
+  /** switch + persist the UI language; main rebuilds its menus to match */
+  setLanguage(lang: UiLanguage): Promise<void>
+  /** current update channel (persisted in userData/app-settings.json; default 'stable') */
+  getUpdateChannel(): Promise<UpdateChannel>
+  /** switch + persist the update channel; triggers an immediate update check */
+  setUpdateChannel(channel: UpdateChannel): Promise<void>
+  /** whether the launch and periodic background update checks run (default on) */
+  getAutoUpdateCheck(): Promise<boolean>
+  setAutoUpdateCheck(on: boolean): Promise<void>
+  /** a tab asked for the settings modal (composer model chip → AI Model section) */
+  onOpenSettings(handler: (target: { section: string; field?: string }) => void): () => void
+  /** app version (from package.json / electron app.getVersion) */
+  getAppVersion(): Promise<string>
+  /** live updater state (null until an update was first seen); Settings → About */
+  getUpdateState(): Promise<UpdateUiState | null>
+  /** re-open the (minimized) update dialog; a not-yet-started download also starts */
+  openUpdateDialog(): Promise<boolean>
+  onUpdateStateChanged(handler: (state: UpdateUiState) => void): () => void
+  /** whether the first-run onboarding has been completed or skipped (persisted in userData/app-settings.json) */
+  onboardingSeen(): Promise<boolean>
+  /** mark onboarding done */
+  setOnboardingSeen(): Promise<boolean>
+  /** current UI theme preference (persisted in userData/app-settings.json) */
+  getTheme(): Promise<UiTheme>
+  /** switch + persist the UI theme; broadcasts 'app:theme-changed' to all web contents */
+  setTheme(theme: UiTheme): Promise<void>
+  /** current document page theme preference (genoffice#1811, persisted in userData/app-settings.json) */
+  getDocumentTheme(): Promise<DocTheme>
+  /** switch + persist the document page theme; broadcasts 'app:document-theme-changed' to all web contents */
+  setDocumentTheme(theme: DocTheme): Promise<void>
+  /** AutoSave default applied by every editor window (persisted in userData/app-settings.json) */
+  getAutoSaveDefault(): Promise<AutoSaveDefault>
+  /** persist the AutoSave default; broadcasts 'app:auto-save-default-changed' to all web contents */
+  setAutoSaveDefault(on: boolean): Promise<void>
+  /** current local MCP server state (running/enabled/port/url) */
+  getMcpStatus(): Promise<McpStatus>
+  /** enable/disable the MCP server and/or change its port/background/logging; applies and persists, returns the new state */
+  setMcpSettings(patch: {
+    enabled?: boolean
+    port?: number
+    background?: boolean
+    logging?: boolean
+  }): Promise<McpStatus>
+  /** last MCP log lines (empty when logging has never been on) */
+  getMcpLogs(): Promise<string[]>
+  /** truncate the MCP log file */
+  clearMcpLogs(): Promise<void>
+  /** reveal the MCP log file in the file manager (created empty when missing) */
+  openMcpLogFile(): Promise<void>
+  /** name on comments and tracked changes; `value` is the stored override ('' = use `fallback`, the OS account) */
+  getAuthorName(): Promise<AuthorNameSetting>
+  /** persist; broadcasts 'app:author-name-changed' (the effective name) to all web contents */
+  setAuthorName(value: string): Promise<AuthorNameSetting>
+  /** AI panel text size + chat-input spellcheck (persisted in userData/app-settings.json) */
+  getAiPanelPrefs(): Promise<AiPanelPrefs>
+  /** merge + persist; broadcasts 'app:ai-panel-prefs-changed' to all web contents */
+  setAiPanelPrefs(patch: Partial<AiPanelPrefs>): Promise<AiPanelPrefs>
+  /** zoom (percent) every editor starts a document at; persisted as `docDefaultZoom` */
+  getDocDefaultZoom(): Promise<number>
+  setDocDefaultZoom(percent: number): Promise<number>
+  /** interface scale (1 = 100%), the same value as View → Interface Zoom */
+  getUiScale(): Promise<number>
+  setUiScale(scale: number): Promise<number>
+  /** effective default save folder for new/untitled files (configured in userData/app-settings.json, falls back to <Documents>/GenOffice) */
+  getDefaultSaveDir(): Promise<string>
+  /** directory picker to change the default save folder; resolves to the new folder, or null when canceled or the pick was unusable */
+  pickDefaultSaveDir(): Promise<string | null>
+  /** format offered by the first save of a new Hangul document (userData/app-settings.json) */
+  getHwpDefaultFormat(): Promise<HwpDefaultFormat>
+  /** persist the choice; an unknown value is stored as HWP */
+  setHwpDefaultFormat(format: HwpDefaultFormat): Promise<HwpDefaultFormat>
+  /** custom folder for Hangul .bak backups, or null when kept beside the document (userData/app-settings.json) */
+  getHwpBackupDir?(): Promise<string | null>
+  /** persist the custom folder, or null to keep .bak backups beside the document */
+  setHwpBackupDir?(dir: string | null): Promise<string | null>
+  /** directory picker to choose the Hangul backup folder; resolves to the new folder, or null when canceled or unusable */
+  pickHwpBackupDir?(): Promise<string | null>
+  /** fonts AI slide generation uses when the request names none (userData/app-settings.json) */
+  getSlidesAiFonts?(): Promise<SlidesAiFonts>
+  /** persist the choice; resolves to the value as stored (unknown parts fall back to the defaults) */
+  setSlidesAiFonts?(fonts: SlidesAiFonts): Promise<SlidesAiFonts>
+  /** Korean names and similar details of installed families, read from the font files */
+  fontFamilyInfo?(
+    families: readonly string[],
+  ): Promise<ReadonlyArray<readonly [string, FontFamilyInfo]>>
+  /** who opens .docx/.xlsx/.pptx today (Settings → General "default app" row) */
+  getDefaultAppStatus(): Promise<DefaultAppStatus>
+  /** claim the Office types (mac/linux) or open the system Default Apps page (win); resolves to the refreshed status */
+  setDefaultApp(): Promise<DefaultAppStatus>
+  /** theme switched anywhere (broadcast from the main process) */
+  onThemeChanged(handler: (theme: UiTheme) => void): () => void
+  /** document page theme switched anywhere (broadcast from the main process) */
+  onDocumentThemeChanged(handler: (theme: DocTheme) => void): () => void
+  /** open the public GitHub repository in the default browser */
+  openGitHubRepo(): Promise<void>
+  /**
+   * Show what the app would contribute (version, OS, UI language), copy it,
+   * and open the feedback survey in the browser. The app sends nothing itself.
+   */
+  openFeedbackSurvey(): Promise<void>
+  /** open the bundled license and copyright notices (THIRD-PARTY-NOTICES.txt) */
+  openLicenseNotices(): Promise<void>
+  /** start an e-mail to the trademark and copyright contact address */
+  openRightsContact(): Promise<void>
+  /** AI settings (userData/ai-settings.json, shared by every editor) */
+  getAiSettings(): Promise<AiSettings>
+  /** persist AI settings; every renderer gets ai:settings-changed and re-reads */
+  setAiSettings(settings: AiSettings): Promise<void>
+  /** ai-settings.json was rewritten by any renderer (composer model chip, another window) */
+  onAiSettingsChanged(handler: () => void): () => void
+  /** provider catalog with each fixed endpoint's default base URL (empty for custom) */
+  getAiProviders(): AiCatalogEntry[]
+  /** live Codex model catalog discovered through the current or overridden app-server */
+  getCodexModels(cliPath?: string): Promise<CodexModelCatalog>
+  /** live model list advertised by a user-hosted OpenAI-compatible endpoint; empty when it cannot answer */
+  getCustomModels(baseUrl: string, apiKey?: string): Promise<CodexModelCatalog>
+  /** models a local AI server advertises (Ollama's own API or OpenAI-compatible `/models`) */
+  getLocalModels(input: { baseUrl: string; apiKey?: string }): Promise<AiLocalDiscoveryResult>
+  /** what one model on a local server reports about itself (context window, tools, vision) */
+  inspectLocalModel(input: {
+    baseUrl: string
+    apiKey?: string
+    model: string
+    server?: 'ollama' | 'openai-compatible'
+  }): Promise<AiLocalInspectionResult>
+  /** the four-step connection test of one model on a local server */
+  testLocalModel(input: {
+    baseUrl: string
+    apiKey?: string
+    model: string
+    /** true when the user typed the id instead of picking a listed model */
+    typed?: boolean
+    timeoutMs?: number
+    /** the handle `cancelLocalTest` aborts this test by (letters, digits, `_`, `-`; up to 128) */
+    testId?: string
+  }): Promise<AiLocalTestResult>
+  /** abort the connection test started with this id in the main process; true when one was running */
+  cancelLocalTest(testId: string): Promise<boolean>
+  /** one-shot round trip against the given (possibly unsaved) settings — the settings-UI connection test */
+  testAiSettings(settings: AiSettings): Promise<AiChatResponse>
+  /**
+   * What the tool report (`ai:tool-capabilities`, answered by the docs main)
+   * says about image generation on the screen path right now; null when it
+   * gave no answer. Only the part Settings reads is passed on.
+   */
+  aiToolCapabilities(): Promise<HomeToolCapabilities | null>
+  /** image generation / media analysis provider catalog */
+  getAiMediaProviders(): AiMediaProviderMeta[]
+  /** credential check for a (possibly unsaved) media provider */
+  testAiMediaSettings(input: {
+    provider: AiMediaProviderId
+    config: AiMediaProviderConfig
+  }): Promise<{ ok: boolean; error?: string }>
+  /** web search provider catalog */
+  getAiSearchProviders(): AiSearchProviderMeta[]
+  /** one minimal query against the given key */
+  testAiSearchSettings(input: {
+    provider: AiSearchProviderId
+    apiKey: string
+  }): Promise<{ ok: boolean; error?: string }>
+  openAiModelSettings(): Promise<void>
+  /**
+   * Make a free connection: OpenRouter through its browser sign-in (resolves
+   * once the browser came back, failed or was cancelled), Gemini by checking a
+   * pasted key. Advanced settings pass activate: false to save without selecting it.
+   */
+  connectFreeAi(
+    input: { provider: 'openrouter'; activate?: false } | { provider: 'gemini'; apiKey: string },
+  ): Promise<FreeAiConnectResult>
+  /** stop an OpenRouter browser sign-in that is still waiting */
+  cancelFreeAiConnect(): Promise<void>
+  /** forget a free connection's key; a selection of it goes back to auto */
+  disconnectFreeAi(provider: FreeAiProviderId): Promise<void>
+  /** today's free requests, when the provider reports them (OpenRouter) */
+  getFreeAiQuota(provider: FreeAiProviderId): Promise<FreeAiQuota | null>
+  /** open the provider's page where a key is made */
+  openFreeAiKeyPage(provider: FreeAiProviderId): Promise<void>
+  /**
+   * Turn free Solar on: the main process asks for its install token (with the
+   * proof of work when asked) and saves the switch only when that worked.
+   * The token itself never comes back here.
+   */
+  enableFreeSolar(): Promise<FreePartnerEnableResult>
+  /** turn free Solar off; the token is kept for the next time */
+  disableFreeSolar(): Promise<FreePartnerStatus>
+  /** where free Solar stands; `refresh` asks the service for today's quota */
+  getFreeSolarStatus(refresh?: boolean): Promise<FreePartnerStatus>
+  /** told whenever free Solar's state changes (a chat answer's quota, a stop) */
+  onFreeSolarChanged(handler: (status: FreePartnerStatus) => void): () => void
+}
+
+export interface AiCatalogEntry extends AiProviderMeta {
+  /** default endpoint for fixed-endpoint providers ('' = model-dependent or user-supplied) */
+  defaultBaseUrl: string
+}
+
+export interface RenameResult {
+  ok: boolean
+  /** the new absolute path when ok */
+  path?: string
+  error?: string
+}
+
+export interface NewFileOpts {
+  /** folder the new file's first save should land in (defaults to the save folder root) */
+  dir?: string
+}
+
+// ── Folder tree (home "Folders" panel: the default save folder plus any folder the user added) ──
+
+export interface FolderRoot {
+  path: string
+  /** folder name shown on the root row */
+  name: string
+  /** false when the folder does not exist and cannot be created, or is read-only */
+  usable: boolean
+  /** the folder exists and can be listed (a read-only or unplugged root is still shown) */
+  readable: boolean
+  /** an added folder: can be taken off the list; the default save folder cannot */
+  removable: boolean
+}
+
+export interface FolderEntry {
+  path: string
+  name: string
+  mtimeMs: number
+  /** whether it contains at least one visible sub-folder (drives the expand chevron) */
+  hasSubfolders: boolean
+}
+
+/** a document file listed by the tree (same shape as the home recents rows) */
+export interface FileEntry {
+  path: string
+  name: string
+  /** lowercased extension without the dot */
+  ext: string
+  mtimeMs: number
+  sizeBytes: number
+  starred: boolean
+  /** the path failed to stat */
+  missing?: boolean
+}
+
+export interface FolderListing {
+  dir: string
+  folders: FolderEntry[]
+  /** supported document files directly inside `dir`, newest first */
+  files: FileEntry[]
+  /** the directory could not be read (deleted or moved outside the app) */
+  missing?: boolean
+}
+
+/** what to do when a moved item's name already exists in the target */
+export type MoveConflictPolicy = 'ask' | 'replace' | 'keepBoth' | 'skip'
+
+export interface MoveResult {
+  /** old path → new path for everything that moved */
+  moved: Array<{ from: string; to: string }>
+  /** items skipped because the name exists in the target (policy 'ask'/'skip') */
+  conflicts: string[]
+  /** items that failed for another reason */
+  failed: Array<{ path: string; error: string }>
+}
+
+export const HOME_CHANNELS = {
+  openHelp: 'home:open-help',
+  recents: 'home:recents',
+  searchFiles: 'home:search-files',
+  rerankSearch: 'home:rerank-search',
+  getFileSearchSettings: 'home:get-file-search-settings',
+  setFileSearchSettings: 'home:set-file-search-settings',
+  testFileSearchRerank: 'home:test-file-search-rerank',
+  starred: 'home:starred',
+  statPaths: 'home:stat-paths',
+  toggleStar: 'home:toggle-star',
+  unstarPaths: 'home:unstar-paths',
+  starredGroups: 'home:starred-groups',
+  setStarredGroup: 'home:set-starred-group',
+  openPath: 'home:open-path',
+  browse: 'home:browse',
+  newDoc: 'home:new-doc',
+  newSheet: 'home:new-sheet',
+  newSlide: 'home:new-slide',
+  newMarkdown: 'home:new-markdown',
+  newHtml: 'home:new-html',
+  newMindmap: 'home:new-mindmap',
+  pasteImage: 'home:paste-image',
+  newDiagram: 'home:new-diagram',
+  newWhiteboard: 'home:new-whiteboard',
+  newVoice: 'home:new-voice',
+  newHwp: 'home:new-hwp',
+  newPdf: 'home:new-pdf',
+  removeRecent: 'home:remove-recent',
+  recentFileSettings: 'home:recent-file-settings',
+  setRecentFileSetting: 'home:set-recent-file-setting',
+  clearRecentFiles: 'home:clear-recent-files',
+  recentFilesChanged: 'home:recent-files-changed',
+  revealPath: 'home:reveal-path',
+  renameFile: 'home:rename-file',
+  duplicateFile: 'home:duplicate-file',
+  deleteFiles: 'home:delete-files',
+  openTrash: 'home:open-trash',
+  folderRoots: 'home:folder-roots',
+  addFolderRoot: 'home:folder-root-add',
+  dropFolderRoots: 'home:folder-root-drop',
+  removeFolderRoot: 'home:folder-root-remove',
+  listFolder: 'home:folder-list',
+  createFolder: 'home:folder-create',
+  renameFolder: 'home:folder-rename',
+  movePaths: 'home:move-paths',
+  deleteFolder: 'home:folder-delete',
+  folderChanged: 'home:folder-changed',
+  getLanguage: 'home:get-language',
+  setLanguage: 'home:set-language',
+  getUpdateChannel: 'home:get-update-channel',
+  setUpdateChannel: 'home:set-update-channel',
+  getAutoUpdateCheck: 'home:get-auto-update-check',
+  setAutoUpdateCheck: 'home:set-auto-update-check',
+  openSettings: 'home:open-settings',
+  getAppVersion: 'home:get-app-version',
+  onboardingSeen: 'home:onboarding-seen',
+  setOnboardingSeen: 'home:set-onboarding-seen',
+  getTheme: 'home:get-theme',
+  setTheme: 'home:set-theme',
+  getDocumentTheme: 'home:get-document-theme',
+  setDocumentTheme: 'home:set-document-theme',
+  getAutoSaveDefault: 'home:get-auto-save-default',
+  setAutoSaveDefault: 'home:set-auto-save-default',
+  getMcpStatus: 'home:get-mcp-status',
+  setMcpSettings: 'home:set-mcp-settings',
+  getMcpLogs: 'home:get-mcp-logs',
+  clearMcpLogs: 'home:clear-mcp-logs',
+  openMcpLogFile: 'home:open-mcp-log-file',
+  getAuthorName: 'home:get-author-name',
+  setAuthorName: 'home:set-author-name',
+  getAiPanelPrefs: 'home:get-ai-panel-prefs',
+  setAiPanelPrefs: 'home:set-ai-panel-prefs',
+  getDocDefaultZoom: 'home:get-doc-default-zoom',
+  setDocDefaultZoom: 'home:set-doc-default-zoom',
+  getUiScale: 'home:get-ui-scale',
+  setUiScale: 'home:set-ui-scale',
+  getDefaultSaveDir: 'home:get-default-save-dir',
+  getDefaultAppStatus: 'home:get-default-app-status',
+  setDefaultApp: 'home:set-default-app',
+  pickDefaultSaveDir: 'home:pick-default-save-dir',
+  getHwpDefaultFormat: 'home:get-hwp-default-format',
+  setHwpDefaultFormat: 'home:set-hwp-default-format',
+  getHwpBackupDir: 'home:get-hwp-backup-dir',
+  setHwpBackupDir: 'home:set-hwp-backup-dir',
+  pickHwpBackupDir: 'home:pick-hwp-backup-dir',
+  getSlidesAiFonts: 'home:get-slides-ai-fonts',
+  setSlidesAiFonts: 'home:set-slides-ai-fonts',
+  openGitHubRepo: 'home:open-github-repo',
+  openFeedbackSurvey: 'home:open-feedback-survey',
+  openLicenseNotices: 'home:open-license-notices',
+  openRightsContact: 'home:open-rights-contact',
+} as const

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ieum_shortcut_scan_short">Pindai</string>
+    <string name="ieum_shortcut_scan_long">Pindai dokumen</string>
+</resources>

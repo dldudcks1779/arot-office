@@ -1,0 +1,279 @@
+/* Text box tool of the mobile PDF editor (track T2, PDF-T9). Chrome colors come from the
+   design tokens; the ink and paper of previews are document colors, not chrome. */
+
+.m-pdf-text-layer {
+  /* document content: default ink of a run whose own color is unknown */
+  --m-pdf-text-ink: #000;
+  /* edge of the box being typed in: on paper, so it does not follow the theme */
+  --m-pdf-text-edge: #232425;
+
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.m-pdf-text-catcher {
+  position: absolute;
+  inset: 0;
+  z-index: var(--m-z-page-2);
+  pointer-events: auto;
+  /* one finger still scrolls the page; a pan cancels the tap */
+  touch-action: pan-x pan-y;
+  cursor: text;
+}
+
+.m-pdf-text-cover {
+  position: absolute;
+  z-index: var(--m-z-page-3);
+  background: var(--m-pdf-paper);
+  pointer-events: none;
+}
+
+.m-pdf-text-edit-preview {
+  position: absolute;
+  z-index: var(--m-z-page-3);
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  white-space: pre;
+  line-height: 1;
+  background: var(--m-pdf-paper);
+  color: var(--m-pdf-text-ink);
+}
+
+.m-pdf-text-insert-preview {
+  position: absolute;
+  z-index: var(--m-z-page-4);
+  min-width: 2px;
+  color: var(--m-pdf-text-ink);
+}
+
+.m-pdf-text-layer[data-active='true'] .m-pdf-text-edit-preview,
+.m-pdf-text-layer[data-active='true'] .m-pdf-text-insert-preview {
+  pointer-events: auto;
+  outline: 1px dashed var(--border-strong);
+  outline-offset: 1px;
+}
+
+.m-pdf-text-layer[data-active='true'] .m-pdf-text-insert-preview {
+  /* a pending insert is dragged to move it */
+  touch-action: none;
+}
+
+.m-pdf-text-insert-preview[data-moving] {
+  opacity: 0.72;
+}
+
+/* annotation text boxes (spec S9): drawn on paper like the save lays them out */
+.m-pdf-text-box {
+  position: absolute;
+  z-index: var(--m-z-page-4);
+  box-sizing: border-box;
+  overflow: visible;
+  white-space: pre;
+  color: var(--m-pdf-text-ink);
+}
+
+.m-pdf-text-layer[data-active='true'] .m-pdf-text-box {
+  pointer-events: auto;
+  /* a box is dragged to move it */
+  touch-action: none;
+  outline: 1px dashed var(--border-strong);
+  outline-offset: 1px;
+}
+
+.m-pdf-text-layer[data-active='true'] .m-pdf-text-box:focus-visible {
+  outline: var(--m-selected-ring-w) solid var(--m-selected-ring);
+}
+
+.m-pdf-text-box[data-moving] {
+  opacity: 0.72;
+}
+
+.m-pdf-text-box-line {
+  overflow: visible;
+}
+
+/* the width handle on the right edge of the box being typed in: a finger-sized hit area
+   around a small knob */
+.m-pdf-text-box-resize {
+  position: absolute;
+  z-index: var(--m-z-page-5);
+  width: var(--m-hit);
+  height: var(--m-hit);
+  margin: calc(var(--m-hit) / -2) 0 0 calc(var(--m-hit) / -2);
+  pointer-events: auto;
+  touch-action: none;
+  cursor: ew-resize;
+}
+
+.m-pdf-text-box-resize::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border-radius: var(--m-radius-full);
+  border: 2px solid var(--m-pdf-text-edge);
+  background: var(--m-pdf-paper);
+}
+
+.m-pdf-text-draft {
+  position: absolute;
+  z-index: var(--m-z-page-5);
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  outline: 2px solid var(--m-pdf-text-edge);
+  outline-offset: 2px;
+  background: var(--m-pdf-paper);
+  color: var(--m-pdf-text-ink);
+  resize: none;
+  overflow: hidden;
+  white-space: pre-wrap;
+  pointer-events: auto;
+}
+
+.m-pdf-text-draft[wrap='soft'] {
+  /* break anywhere like the committed CJK-aware wrap (PC .pdf-textedit-block) */
+  word-break: break-word;
+}
+
+.m-pdf-text-draft[wrap='off'] {
+  white-space: pre;
+}
+
+.m-pdf-text-draft-cover {
+  z-index: var(--m-z-page-4);
+}
+
+/* ── secondary bar while typing (design system 5.4) ──
+   Budget at 390px: seven hit-wide controls plus the size number (about 380px with the
+   side padding), so the buttons sit edge to edge: each hit area is its own spacing. */
+.m-pdf-text-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: var(--m-z-toolbar);
+  display: flex;
+  align-items: center;
+  gap: 0;
+  height: var(--m-kbbar-h);
+  padding: 0 calc(var(--m-space-1) + var(--m-safe-right)) 0
+    calc(var(--m-space-1) + var(--m-safe-left));
+  background: var(--m-surface-raised);
+  border-top: 1px solid var(--border);
+  box-shadow: var(--m-elev-1);
+}
+
+.m-pdf-text-bar-scroll {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.m-pdf-text-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--m-hit);
+  height: var(--m-hit);
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-8);
+  background: transparent;
+  color: var(--text-primary);
+}
+
+.m-pdf-text-btn[aria-pressed='true'] {
+  background: var(--m-selected-bg);
+  color: var(--m-selected-ring);
+}
+
+.m-pdf-text-btn:disabled {
+  opacity: 0.4;
+}
+
+.m-pdf-text-btn-primary {
+  color: var(--m-selected-ring);
+}
+
+.m-pdf-text-btn-danger {
+  color: var(--danger);
+}
+
+.m-pdf-text-size {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+
+.m-pdf-text-size .ds-stepper {
+  gap: 0;
+}
+
+.m-pdf-text-size .ds-stepper-value {
+  min-width: 2.5em;
+  text-align: center;
+  font-size: var(--m-text-body-s);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+.m-pdf-text-swatch {
+  display: inline-block;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--m-radius-full);
+  border: 1px solid var(--border-strong);
+}
+
+.m-pdf-text-swatch[data-document] {
+  outline: 2px dashed var(--border-strong);
+  outline-offset: 1px;
+}
+
+/* the font name gives way first: it shrinks to the room left and ends in an ellipsis
+   instead of running under the delete and done buttons */
+.m-pdf-text-font {
+  flex: 0 1 auto;
+  min-inline-size: var(--m-hit);
+  max-inline-size: calc(2 * var(--m-hit));
+  padding-inline: var(--m-space-2);
+  font-size: var(--m-text-body-s);
+}
+
+.m-pdf-text-font > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.m-pdf-text-font[data-document] {
+  /* the document's own face: marked like the document-color swatch */
+  text-decoration: underline dashed var(--border-strong);
+  text-underline-offset: 3px;
+}
+
+.m-pdf-stage:has(.m-pdf-text-bar) .ds-page-indicator {
+  margin-bottom: var(--m-kbbar-h);
+}
+.m-pdf-text-bar-scroll .ds-choice-group-row {
+  flex-wrap: nowrap;
+}
+.m-pdf-text-bar-scroll .ds-choice {
+  white-space: nowrap;
+}
+
+.m-pdf-text-bar-scroll .ds-swatch {
+  flex: none;
+}

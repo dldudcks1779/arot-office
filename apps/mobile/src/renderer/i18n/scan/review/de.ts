@@ -1,0 +1,60 @@
+import type { zh } from './zh'
+
+export const de = {
+  scanAddDocument: 'Weiter scannen — Dokument',
+  scanAddBook: 'Weiter scannen — Buch',
+  scanDiscardDraft: 'Stapel verwerfen',
+  scanDiscardDraftConfirm:
+    'Diesen Stapel und alle gescannten Seiten löschen? Dies kann nicht rückgängig gemacht werden.',
+  scanDiscardDraftAction: 'Verwerfen',
+  scanMultiSelect: 'Seiten auswählen',
+  scanMultiSelectDone: 'Fertig',
+  scanMultiSelectCount: '{n} ausgewählt',
+  scanSelectAll: 'Alle auswählen',
+  scanDeselectAll: 'Auswahl aufheben',
+  scanBatchRotate: 'Um 90° drehen',
+  scanBatchLook: 'Ansicht',
+  scanBatchDelete: 'Löschen',
+  scanEditPage: 'Vergrößern und bearbeiten',
+  scanEditorTitle: 'Seite {n} von {total}',
+  scanEditorReset: 'Zurücksetzen',
+  scanEditorTabCrop: 'Neu zuschneiden',
+  scanEditorTabRotate: 'Drehen',
+  scanEditorTabLook: 'Ansicht',
+  scanCropApply: 'Zuschnitt anwenden',
+  scanCropCornerTopLeft: 'Obere linke Ecke',
+  scanCropCornerTopRight: 'Obere rechte Ecke',
+  scanCropCornerBottomRight: 'Untere rechte Ecke',
+  scanCropCornerBottomLeft: 'Untere linke Ecke',
+  scanFineRotateLabel: 'Feindrehung',
+  scanFineRotateDecrease: 'Winkel verringern',
+  scanFineRotateIncrease: 'Winkel vergrößern',
+  scanLookOriginal: 'Original',
+  scanLookClear: 'Klar',
+  scanLookGray: 'Graustufen',
+  scanLookBw: 'Schwarzweiß',
+  scanLookApplyAll: 'Auf alle Seiten anwenden',
+  scanLookAppliedAllToast: 'Auf alle Seiten angewendet.',
+  scanFlagDewarpFailedTitle: 'Nicht geglättet',
+  scanFlagDewarpFailedDesc:
+    'Es wurden keine Textzeilen gefunden, daher wurde nur die Perspektive korrigiert.',
+  scanFlagSplitFailedTitle: 'Nicht geteilt',
+  scanFlagSplitFailedDesc:
+    'Konnte nicht in zwei Seiten geteilt werden und blieb als eine Seite erhalten.',
+  scanFlagFingerOverTextTitle: 'Finger verdeckt Text',
+  scanFlagFingerOverTextDesc:
+    'Einige Bereiche konnten nicht bereinigt werden, da ein Finger Text verdeckt.',
+  scanFlagPossibleDuplicateTitle: 'Mögliches Duplikat',
+  scanFlagPossibleDuplicateDesc:
+    'Diese Seite ähnelt der vorherigen. Löschen Sie sie, falls sie nicht benötigt wird.',
+  scanFlagBadgeLabel: 'Seitenhinweis',
+  scanDamagedPagesNotice:
+    'Einige Seiten konnten nicht gelesen werden. Beschädigte Seiten können aus der Liste gelöscht werden.',
+  scanPageDamagedLabel: 'Unlesbar',
+  scanErrUnsupportedVersionTitle: 'Dieser Stapel kann nicht geöffnet werden.',
+  scanErrUnsupportedVersionBody:
+    'Dieser Stapel verwendet ein unbekanntes Format. Bitte aktualisieren Sie GenOffice.',
+  scanErrDraftCorruptTitle: 'Dieser Stapel ist beschädigt.',
+  scanErrDraftCorruptBody: 'Die Datei konnte nicht gelesen werden.',
+  scanDraftAlreadyOpenToast: 'Zum bereits geöffneten Stapel gewechselt.',
+} as const satisfies Record<keyof typeof zh, string>

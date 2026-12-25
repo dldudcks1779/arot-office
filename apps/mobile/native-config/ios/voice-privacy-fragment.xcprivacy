@@ -1,0 +1,13 @@
+    <!-- Only in builds with voice notes (voice-release.json). Two more reasons they need are already
+         in PrivacyInfo.xcprivacy, and Apple wants each category once: the user defaults (which
+         recording is running, so that the app goes on with it) and the disk space (warns before a
+         recording with too little of it, and saves one in time). -->
+    <dict>
+      <key>NSPrivacyAccessedAPIType</key>
+      <string>NSPrivacyAccessedAPICategorySystemBootTime</string>
+      <key>NSPrivacyAccessedAPITypeReasons</key>
+      <array>
+        <!-- How long a break in a recording was. -->
+        <string>35F9.1</string>
+      </array>
+    </dict>

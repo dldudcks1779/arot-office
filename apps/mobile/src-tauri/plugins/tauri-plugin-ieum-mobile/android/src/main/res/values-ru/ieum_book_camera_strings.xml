@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ieum_book_camera_title">Сканирование книги</string>
+    <string name="ieum_book_camera_close">Закрыть</string>
+    <string name="ieum_book_camera_done">Готово</string>
+    <string name="ieum_book_camera_captured_count">Снято: %1$d</string>
+    <string name="ieum_book_camera_shutter">Снять</string>
+    <string name="ieum_book_camera_guide_place_book">Поместите книгу в рамку</string>
+    <string name="ieum_book_camera_guide_move_farther">Отведите немного дальше</string>
+    <string name="ieum_book_camera_guide_move_closer">Поднесите немного ближе</string>
+    <string name="ieum_book_camera_guide_hold_steady">Держите камеру неподвижно</string>
+    <string name="ieum_book_camera_guide_ready">Готово к съёмке</string>
+    <string name="ieum_book_camera_guide_turn_page">Переверните страницу</string>
+    <string name="ieum_book_camera_layout_label">Макет страницы</string>
+    <string name="ieum_book_camera_layout_single">Одна страница</string>
+    <string name="ieum_book_camera_layout_spread">Разворот</string>
+    <string name="ieum_book_camera_layout_auto">Авто</string>
+    <string name="ieum_book_camera_mode_label">Режим съёмки</string>
+    <string name="ieum_book_camera_mode_page_turn">При перелистывании</string>
+    <string name="ieum_book_camera_mode_interval">По интервалу</string>
+    <string name="ieum_book_camera_mode_manual">Вручную</string>
+    <string name="ieum_book_camera_interval_label">Интервал</string>
+    <string name="ieum_book_camera_interval_seconds">%1$d с</string>
+    <string name="ieum_book_camera_interval_start">Начать</string>
+    <string name="ieum_book_camera_interval_pause">Пауза</string>
+    <string name="ieum_book_camera_interval_resume">Продолжить</string>
+    <string name="ieum_book_camera_interval_countdown">Съёмка через %1$d с</string>
+    <string name="ieum_book_camera_finger_label">Удаление пальцев</string>
+    <string name="ieum_book_camera_on">Вкл.</string>
+    <string name="ieum_book_camera_off">Выкл.</string>
+    <string name="ieum_book_camera_order_label">Порядок страниц</string>
+    <string name="ieum_book_camera_order_left_first">Сначала левая</string>
+    <string name="ieum_book_camera_order_right_first">Сначала правая</string>
+    <string name="ieum_book_camera_flash_label">Вспышка</string>
+    <string name="ieum_book_camera_settings">Настройки съёмки</string>
+    <string name="ieum_book_camera_permission_title">Нужен доступ к камере</string>
+    <string name="ieum_book_camera_permission_body">Разрешите доступ к камере для сканирования книг. Сделанные снимки не покидают ваше устройство.</string>
+    <string name="ieum_book_camera_open_settings">Открыть настройки</string>
+    <string name="ieum_book_camera_import_photos">Импорт из фото</string>
+    <string name="ieum_book_camera_low_storage_title">Недостаточно памяти</string>
+    <string name="ieum_book_camera_low_storage_body">Съёмка остановлена из-за нехватки свободного места. Уже снятые страницы сохранены.</string>
+    <string name="ieum_book_camera_init_error">Не удалось открыть камеру</string>
+</resources>

@@ -1,0 +1,6 @@
+target/
+gen/
+plugins/*/android/.tauri/
+plugins/*/android/build/
+plugins/*/voice/jniLibs/
+plugins/*/hear/jniLibs/

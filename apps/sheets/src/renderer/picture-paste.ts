@@ -1,0 +1,174 @@
+/**
+ * Clipboard / drag-and-drop bitmaps become floating pictures anchored at a
+ * cell, the way Excel handles a pasted screenshot. Univer's own paste path
+ * (hidden editor -> SheetPasteShortKeyCommand -> drawing-ui float image)
+ * would otherwise insert a drawing this app never journals or saves, so the
+ * window-capture listener claims image-only transfers before it runs.
+ */
+import { clipboardPictureIsRendering } from '@genoffice/ui/clipboard-picture'
+import { isGridKeyTarget } from './clear-selection-keyboard'
+export const PICTURE_MAX_BYTES = 20 * 1024 * 1024
+const PICTURE_MEDIA_TYPES = new Set(['image/png', 'image/jpeg', 'image/gif'])
+
+export interface PictureAnchor {
+  readonly row: number
+  readonly column: number
+}
+
+export interface TransferItemLike {
+  readonly kind: string
+  readonly type: string
+  getAsFile(): File | null
+}
+
+export interface TransferLike {
+  readonly items: ArrayLike<TransferItemLike>
+  getData(format: string): string
+}
+
+/// Whether the transfer carries an image file at all (drag-over exposes item
+/// types but not the files themselves).
+export function transferHasImage(data: Pick<TransferLike, 'items'>): boolean {
+  return Array.from(data.items).some(
+    (item) => item.kind === 'file' && item.type.startsWith('image/'),
+  )
+}
+
+/**
+ * Whether a transfer's HTML comes from Excel.
+ *
+ * The engine's own rule (sheets-ui's htmlIsFromExcel, which its clipboard
+ * service uses to decide what a transfer pastes as): a copy from Excel carries
+ * a bitmap of the cells next to the table markup, and there the cells are
+ * pasted and the bitmap is incidental. Mirrored here because the app has to
+ * claim exactly the transfers the engine would paste as a file — the picture
+ * the engine inserts is a drawing in its own model, which the save path never
+ * sees (genoffice#2566).
+ */
+export function htmlIsFromExcel(html: string): boolean {
+  if (!html) return false
+  return [
+    /<td[^>]*class=".*?xl.*?"[^>]*>/i,
+    /xmlns:x="urn:schemas-microsoft-com:office:excel"/i,
+    /ProgId="Excel.Sheet"/i,
+    /xmlns:o="urn:schemas-microsoft-com:office:office"/i,
+    /@mso-|mso-excel/i,
+    /<x:ExcelWorkbook>/i,
+  ].some((marker) => marker.test(html))
+}
+
+/// The image to insert when the transfer is a picture rather than cell data.
+/// A picture that only renders the transfer's cells or text (Excel's copy,
+/// Numbers', and this editor's own range copy, which puts a picture of the
+/// cells next to its table: copy-picture.ts) stays a cell paste. In this fork
+/// the engine's paste drops the files of such a transfer too, so no picture
+/// lands in the engine's drawing model, where nothing would save it
+/// (genoffice#2566). Every other transfer that carries an image is claimed.
+export function pickTransferImage(data: TransferLike): File | null {
+  if (!transferHasImage(data)) return null
+  const html = data.getData('text/html')
+  if (clipboardPictureIsRendering(html, data.getData('text/plain'))) return null
+  for (const item of Array.from(data.items)) {
+    if (item.kind !== 'file' || !item.type.startsWith('image/')) continue
+    const file = item.getAsFile()
+    if (file) return file
+  }
+  return null
+}
+
+export function pictureMediaType(fileType: string): string {
+  return fileType === 'image/jpg' ? 'image/jpeg' : fileType
+}
+
+export function pictureFileProblem(
+  file: Pick<File, 'size' | 'type'>,
+): 'too-large' | 'bad-type' | null {
+  if (file.size > PICTURE_MAX_BYTES) return 'too-large'
+  if (!PICTURE_MEDIA_TYPES.has(pictureMediaType(file.type))) return 'bad-type'
+  return null
+}
+
+/// Frame size in grid cells for a picture of the given natural pixel size:
+/// ~80px per column, ~22px per row, scaled down to a <=480px-wide frame.
+export function fitPictureFrame(
+  naturalWidth: number,
+  naturalHeight: number,
+): { columns: number; rows: number } {
+  const scale = Math.min(1, 480 / Math.max(1, naturalWidth))
+  return {
+    columns: Math.min(16, Math.max(2, Math.round((naturalWidth * scale) / 80))),
+    rows: Math.min(40, Math.max(2, Math.round((naturalHeight * scale) / 22))),
+  }
+}
+
+export function pointInRect(
+  x: number,
+  y: number,
+  rect: { left: number; top: number; right: number; bottom: number },
+): boolean {
+  return x >= rect.left && x < rect.right && y >= rect.top && y < rect.bottom
+}
+
+export interface PictureTransferHost {
+  isCellEditing(): boolean
+  cellAtPoint(clientX: number, clientY: number): PictureAnchor | null
+  insert(file: File, anchor: PictureAnchor | null): void
+}
+
+export function installPictureTransfer(
+  gridHost: HTMLElement,
+  host: PictureTransferHost,
+): () => void {
+  const onPaste = (event: ClipboardEvent): void => {
+    if (event.defaultPrevented || !event.clipboardData) return
+    if (host.isCellEditing() || !isGridKeyTarget(event.target)) return
+    const file = pickTransferImage(event.clipboardData)
+    if (!file) return
+    event.preventDefault()
+    event.stopImmediatePropagation()
+    host.insert(file, null)
+  }
+  const onDragOver = (event: DragEvent): void => {
+    if (host.isCellEditing()) return
+    if (!event.dataTransfer || !transferHasImage(event.dataTransfer)) return
+    event.preventDefault()
+    event.dataTransfer.dropEffect = 'copy'
+  }
+  const onDrop = (event: DragEvent): void => {
+    if (host.isCellEditing()) return
+    const file = event.dataTransfer ? pickTransferImage(event.dataTransfer) : null
+    if (!file) return
+    event.preventDefault()
+    event.stopPropagation()
+    host.insert(file, host.cellAtPoint(event.clientX, event.clientY))
+  }
+  window.addEventListener('paste', onPaste, true)
+  gridHost.addEventListener('dragover', onDragOver, true)
+  gridHost.addEventListener('drop', onDrop, true)
+  return () => {
+    window.removeEventListener('paste', onPaste, true)
+    gridHost.removeEventListener('dragover', onDragOver, true)
+    gridHost.removeEventListener('drop', onDrop, true)
+  }
+}
+
+export function readAsDataUrl(file: File): Promise<string | null> {
+  return new Promise((resolve) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : null)
+    reader.onerror = () => resolve(null)
+    reader.readAsDataURL(file)
+  })
+}
+
+/// The picture's own size, so a photograph keeps its proportions (480 x 320
+/// when it cannot be read).
+export function measureImage(dataUrl: string): Promise<{ width: number; height: number }> {
+  return new Promise((resolve) => {
+    const image = new Image()
+    image.onload = () =>
+      resolve({ width: image.naturalWidth || 480, height: image.naturalHeight || 320 })
+    image.onerror = () => resolve({ width: 480, height: 320 })
+    image.src = dataUrl
+  })
+}

@@ -1,0 +1,141 @@
+From 26f75ccabc77447eef9ed204a00f15e6c362d24f Mon Sep 17 00:00:00 2001
+From: Codex <noreply@openai.com>
+Date: Fri, 4 Dec 2026 15:34:44 +0900
+Subject: [PATCH] fix(hwp): preserve reopened header and footer page fields
+
+Project parsed page-number placeholders as the editing markers and remove the corresponding wire slots on text replacement.
+
+Co-Authored-By: Codex <noreply@openai.com>
+
+Ported onto v0.9.3 (d29161a12): reduced to reading page fields as their marks. Deleting them with their slots is upstream.
+---
+ src/document_core/commands/header_footer_ops.rs | 88 +++++++++++++++++++++++--
+ 1 file changed, 84 insertions(+), 4 deletions(-)
+
+diff --git a/src/document_core/commands/header_footer_ops.rs b/src/document_core/commands/header_footer_ops.rs
+index 2292e5c920..cfe8a33428 100644
+--- a/src/document_core/commands/header_footer_ops.rs
++++ b/src/document_core/commands/header_footer_ops.rs
+@@ -15,7 +15,7 @@ use crate::document_core::{
+     DocumentCore,
+ };
+ use crate::error::HwpError;
+-use crate::model::control::Control;
++use crate::model::control::{AutoNumberType, Control};
+ use crate::model::event::DocumentEvent;
+ use crate::model::header_footer::{Footer, Header, HeaderFooterApply};
+ use crate::model::paragraph::{ParaMeta, Paragraph};
+@@ -91,7 +91,7 @@ impl DocumentCore {
+             };
+             let text: String = paragraphs
+                 .iter()
+-                .map(|p| p.text.clone())
++                .map(header_footer_text)
+                 .collect::<Vec<_>>()
+                 .join("\n");
+             let kind = if is_header { "header" } else { "footer" };
+@@ -426,8 +426,7 @@ impl DocumentCore {
+         // delete_text_at 의 클램핑(text_len - char_offset)과 동일 범위이며, Rust char 경계로
+         // 잘라 studio(UTF-16) 측 조인 모호성을 피한다. 역연산 삭제 커맨드가 재삽입에 쓴다.
+         let actual_offset = char_offset.min(hf_para.text.chars().count());
+-        let deleted_text: String = hf_para
+-            .text
++        let deleted_text: String = header_footer_text(hf_para)
+             .chars()
+             .skip(actual_offset)
+             .take(count)
+@@ -1494,6 +1493,40 @@ impl DocumentCore {
+     }
+ }
+ 
++// A parsed page field owns one placeholder character and the rest of its HWP slot.
++fn header_footer_page_fields(para: &Paragraph) -> Vec<(usize, char)> {
++    para.control_source_positions()
++        .into_iter()
++        .zip(&para.controls)
++        .filter_map(|(source, control)| {
++            let Control::AutoNumber(number) = control else {
++                return None;
++            };
++            if !source.owns_char {
++                return None;
++            }
++            let marker = match number.number_type {
++                AutoNumberType::Page => '\u{0015}',
++                AutoNumberType::TotalPage => '\u{0016}',
++                _ => return None,
++            };
++            Some((source.char_index, marker))
++        })
++        .collect()
++}
++
++fn header_footer_text(para: &Paragraph) -> String {
++    let fields = header_footer_page_fields(para);
++    if fields.is_empty() {
++        return para.text.clone();
++    }
++    let mut chars: Vec<_> = para.text.chars().collect();
++    for (index, marker) in fields {
++        chars[index] = marker;
++    }
++    chars.into_iter().collect()
++}
++
+ /// 머리말/꼬리말 필드 마커(쪽 번호 U+0015 · 전체 쪽수 U+0016 · 파일 이름 U+0017).
+ fn is_hf_field_marker(ch: char) -> bool {
+     matches!(ch, '\u{0015}'..='\u{0017}')
+@@ -1719,6 +1752,53 @@ fn path_field(field_id: u32, hwpx: bool) -> crate::model::control::Field {
+ 
+ #[cfg(test)]
+ mod tests {
++    #[test]
++    fn reopened_page_fields_can_be_read_and_replaced() {
++        let mut core =
++            DocumentCore::from_bytes(include_bytes!("../../../saved/blank2010.hwp")).unwrap();
++        for is_header in [true, false] {
++            core.create_header_footer_native(0, is_header, 0).unwrap();
++            core.insert_text_in_header_footer_native(0, is_header, 0, 0, 0, "A \u{1f600}  /  B")
++                .unwrap();
++            core.insert_field_in_hf_native(0, is_header, 0, 0, 4, 1)
++                .unwrap();
++            core.insert_field_in_hf_native(0, is_header, 0, 0, 8, 2)
++                .unwrap();
++        }
++        for export in [
++            DocumentCore::export_hwp_with_adapter,
++            DocumentCore::export_hwpx_native,
++        ] {
++            let mut reopened = DocumentCore::from_bytes(&export(&core).unwrap()).unwrap();
++            for is_header in [true, false] {
++                let get_text = |doc: &DocumentCore| {
++                    let json = doc.get_header_footer_native(0, is_header, 0).unwrap();
++                    serde_json::from_str::<serde_json::Value>(&json).unwrap()["text"]
++                        .as_str()
++                        .unwrap()
++                        .to_owned()
++                };
++                let text = get_text(&reopened);
++                assert_eq!(text, "A \u{1f600} \u{0015} / \u{0016} B");
++                reopened
++                    .delete_text_in_header_footer_native(
++                        0,
++                        is_header,
++                        0,
++                        0,
++                        0,
++                        text.chars().count(),
++                    )
++                    .unwrap();
++                reopened
++                    .insert_field_in_hf_native(0, is_header, 0, 0, 0, 2)
++                    .unwrap();
++                let saved_again = DocumentCore::from_bytes(&export(&reopened).unwrap()).unwrap();
++                assert_eq!(get_text(&saved_again), "\u{0016}");
++            }
++        }
++    }
++
+     use super::*;
+ 
+     fn make_test_core() -> DocumentCore {

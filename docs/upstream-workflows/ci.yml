@@ -1,0 +1,376 @@
+name: CI
+
+# Test gate for every PR and push: changed-file formatting, lint, typecheck across
+# all workspaces (the `check` job), and the full unit-test suite (engine packages
+# and app tests; the sheets suite also runs the Rust xlsx-sidecar tests), split
+# over four `test` runners. Installers are built and
+# published by hand (docs/releasing.ko.md) — this workflow never builds or uploads
+# one, and it uses no repository secret.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # Static checks: they need no Rust toolchain and no built sidecar, so they run
+  # beside the test shards instead of ahead of them in one 66m serial job.
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      # electron's postinstall downloads its binary from GitHub Releases on every
+      # fresh install; a cache hit skips the download (and its 5xx flakes)
+      - name: Cache electron binaries
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/electron
+          # own prefix: the build workflows' electron-* entries also hold
+          # ~/.cache/electron-builder, and a saved key is never updated
+          key: electron-bin-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: electron-bin-${{ runner.os }}-
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check dependency licenses
+        run: npm run licenses
+
+      - name: Check Rust dependency licenses (xlsx-sidecar)
+        uses: EmbarkStudios/cargo-deny-action@3c6349835b2b7b196a839186cb8b78e02f7b5f25 # v2.1.1
+        with:
+          command: check licenses
+          manifest-path: apps/sheets/native/xlsx-engine/Cargo.toml
+
+      - name: Check Rust dependency licenses (ieum-parse-sidecar)
+        uses: EmbarkStudios/cargo-deny-action@3c6349835b2b7b196a839186cb8b78e02f7b5f25 # v2.1.1
+        with:
+          command: check licenses
+          manifest-path: packages/file-parse/native/parse-sidecar/Cargo.toml
+
+      - name: Check Rust dependency licenses (hwp5-wasm)
+        uses: EmbarkStudios/cargo-deny-action@3c6349835b2b7b196a839186cb8b78e02f7b5f25 # v2.1.1
+        with:
+          command: check licenses
+          manifest-path: packages/hwp5-wasm/Cargo.toml
+
+      - name: Check Rust dependency licenses (print-layout-wasm)
+        uses: EmbarkStudios/cargo-deny-action@3c6349835b2b7b196a839186cb8b78e02f7b5f25 # v2.1.1
+        with:
+          command: check licenses
+          manifest-path: packages/print-layout/wasm/Cargo.toml
+
+      - name: Check Rust dependency licenses (scan-engine)
+        uses: EmbarkStudios/cargo-deny-action@3c6349835b2b7b196a839186cb8b78e02f7b5f25 # v2.1.1
+        with:
+          command: check licenses
+          manifest-path: packages/scan-engine/Cargo.toml
+
+      - name: Check Rust dependency licenses (voice recorder)
+        uses: EmbarkStudios/cargo-deny-action@3c6349835b2b7b196a839186cb8b78e02f7b5f25 # v2.1.1
+        with:
+          command: check licenses
+          manifest-path: packages/voice-recorder/native/Cargo.toml
+
+      - name: Check formatting
+        env:
+          FORMAT_BASE_REF: ${{ github.event.pull_request.base.sha || github.event.before }}
+        # For PRs the checkout is the PR merge commit, so its first parent is the
+        # exact main revision the merge was built against. The event's base.sha can
+        # lag behind a fast-moving main, which pulls unrelated main-side files into
+        # the changed-file set and fails the check on files the PR never touched.
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            FORMAT_BASE_REF=$(git rev-parse HEAD^1)
+          fi
+          npm run format:check
+
+      - name: Check theme colors
+        env:
+          FORMAT_BASE_REF: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            FORMAT_BASE_REF=$(git rev-parse HEAD^1)
+          fi
+          npm run check:theme-colors
+
+      # skills/*/SKILL.md ship to users' agent directories; a body change
+      # without a metadata.version bump would never be offered as an update.
+      - name: Check skill versions
+        env:
+          FORMAT_BASE_REF: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            FORMAT_BASE_REF=$(git rev-parse HEAD^1)
+          fi
+          npm run check:skill-version
+
+      # Whole-tree, not changed-files: every one of the manual's 22 languages
+      # has to match the English article's structure. A language that quietly
+      # falls behind is exactly what no reviewer sees, and it is invisible in a
+      # diff — the change that causes it looks like an ordinary translation.
+      - name: Check manual language coverage
+        run: npm run check:help-langs
+
+      # Prose no type can see: an AGENTS.md or doc that still says "all N
+      # languages" after one was added is read as an instruction, and the new
+      # language is skipped. The count comes from LANGS.
+      - name: Check stated language counts
+        run: npm run check:lang-count
+
+      # Keep tracked code comments and contributor-facing documentation
+      # English-only; functional CJK strings and AI prompt examples are allowed.
+      - name: Check comments/docs are English-only
+        run: npm run check:english-comments
+
+      # Whole-tree, lockfile included: the vendor services this product was
+      # cut loose from must not come back with a merge of upstream fixes. What
+      # may still name the vendor (licence, attribution, identifiers stored in
+      # documents) is the allowlist inside the tool.
+      - name: Check the removed vendor stays out
+        run: npm run check:no-genspark
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Regenerate test fixtures
+        run: npm run fixtures
+
+      # Generation is byte-deterministic (zip entry mtimes are pinned in
+      # tests/helpers/build-docx.ts); a diff here means the generator and the
+      # committed fixtures have drifted apart.
+      - name: Check committed fixtures match the generator
+        run: git diff --exit-code -- fixtures/generated
+
+  # The unit-test suite, spread over runners. Each runner stays serial (TEST_JOBS=1):
+  # `docs/operations.md` explains why the merge gate does not overlap suites on
+  # one machine. Slices come from tools/run-workspace-tests.mjs, which reads the
+  # root `test` script, so a new workspace joins a slice without editing this file.
+  test:
+    runs-on: ubuntu-latest
+    # One slice is about 11m of tests on top of about 6m of setup; the whole
+    # suite took 43m serial. The old 75m limit (#609, #791) was for the serial job.
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    name: test (${{ matrix.shard }}/4)
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Setup Rust
+        # SHA-pinned (third-party action); the ref no longer selects the
+        # toolchain, so it is passed explicitly.
+        uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4 # stable branch, 2026-07
+        with:
+          toolchain: stable
+
+      - name: Cache cargo (Rust crates)
+        uses: Swatinem/rust-cache@c19371144df3bb44fab255c43d04cbc2ab54d1c4 # v2.9.1
+        with:
+          # the four slices share one key; one main run saves it, PRs only read it
+          save-if: ${{ github.ref == 'refs/heads/main' && matrix.shard == 1 }}
+          workspaces: |
+            apps/sheets/native/xlsx-engine
+            packages/file-parse/native/parse-sidecar
+            packages/hwp5-wasm
+            packages/print-layout/wasm
+            packages/voice-recorder/native
+
+      # electron's postinstall downloads its binary from GitHub Releases on every
+      # fresh install; a cache hit skips the download (and its 5xx flakes)
+      - name: Cache electron binaries
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/electron
+          # own prefix: the build workflows' electron-* entries also hold
+          # ~/.cache/electron-builder, and a saved key is never updated
+          key: electron-bin-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: electron-bin-${{ runner.os }}-
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Regenerate test fixtures
+        run: npm run fixtures
+
+      # pptx-engine's OOXML schema gate validates saved decks with xmllint
+      # (tools/ooxml-validate); the runner image is not guaranteed to have it.
+      # The voice recorder links ALSA, which it finds with pkg-config.
+      - name: Install xmllint and the ALSA headers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libxml2-utils libasound2-dev pkg-config
+
+      # `sheet apply`'s dependent-cache audit lives in the Rust xlsx-sidecar, and
+      # the CLI suite skips its sidecar-backed tests (`it.skipIf(!sidecar)`) when
+      # the binary is missing. Only the sheets package's test script builds it,
+      # and the root `test` script runs @genoffice/cli before @genoffice/sheets —
+      # so build the sidecar up front or CI's pass proves nothing about the
+      # audit. The cargo cache above holds the target dir, so this is cheap.
+      - name: Build native Rust sidecars (for file-parse, shell, and CLI tests)
+        run: |
+          npm run native:build -w @genoffice/file-parse
+          npm run native:build -w @genoffice/sheets
+          # the sidecar-gated CLI tests read the generated compatibility fixture
+          # (gitignored, normally produced by the sheets gate below)
+          npm run fixtures -w @genoffice/sheets
+
+      - name: Test (slice ${{ matrix.shard }} of 4)
+        env:
+          TEST_SHARD: ${{ matrix.shard }}/4
+          TEST_JOBS: 1
+        run: npm run test:parallel
+
+      # Preservation gate: a no-op-adjacent edit through the OOXML gateway must
+      # leave every untouched package entry byte-identical (fails closed otherwise).
+      - name: Sheets compatibility gate
+        if: matrix.shard == 1
+        run: |
+          npm run fixtures -w @genoffice/sheets
+          npm run compat -w @genoffice/sheets
+
+  e2e:
+    # 22.04, not -latest: 24.04's AppArmor hardening blocks Electron renderer
+    # spawn under xvfb even with --no-sandbox and the userns sysctl lifted
+    runs-on: ubuntu-22.04
+    # A cold font install took 24m in #124; leave room for the full serial
+    # Electron suite as well as setup. Individual test timeouts stay unchanged.
+    timeout-minutes: 60
+    # The serial suite took about 42m. Playwright splits the spec files over the
+    # runners; each runner still drives one Electron at a time (workers: 1).
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    name: e2e (${{ matrix.shard }}/3)
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4 # stable branch, 2026-07
+        with:
+          toolchain: stable
+
+      - name: Cache cargo (Rust crates)
+        uses: Swatinem/rust-cache@c19371144df3bb44fab255c43d04cbc2ab54d1c4 # v2.9.1
+        with:
+          # the slices share one key; one main run saves it, PRs only read it
+          save-if: ${{ github.ref == 'refs/heads/main' && matrix.shard == 1 }}
+          workspaces: |
+            apps/sheets/native/xlsx-engine
+            packages/file-parse/native/parse-sidecar
+            packages/hwp5-wasm
+            packages/print-layout/wasm
+
+      # electron's postinstall downloads its binary from GitHub Releases on every
+      # fresh install; a cache hit skips the download (and its 5xx flakes)
+      - name: Cache electron binaries
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/electron
+          # own prefix: the build workflows' electron-* entries also hold
+          # ~/.cache/electron-builder, and a saved key is never updated
+          key: electron-bin-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: electron-bin-${{ runner.os }}-
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build apps
+        run: npm run build:all
+
+      - name: Generate sheets fixtures
+        run: npm run fixtures -w @genoffice/sheets
+
+      # Newer Ubuntu kernels ship an AppArmor policy that blocks unprivileged
+      # user namespaces, which kills the Chromium zygote even with --no-sandbox
+      # (window opens, renderer never loads). The knob only exists on kernels
+      # that enforce the restriction, so skip it where it is absent instead of
+      # failing the job (22.04 runner images vary by kernel).
+      - name: Allow unprivileged user namespaces (Electron)
+        run: |
+          if sysctl kernel.apparmor_restrict_unprivileged_userns >/dev/null 2>&1; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          else
+            echo "kernel.apparmor_restrict_unprivileged_userns not present — skipping"
+          fi
+
+      # Pixel baselines (docs-visual.spec.ts) depend on the font stack: pin
+      # Calibri/Cambria metric-compatible faces and CJK glyphs so renders are
+      # reproducible across runner images and contributor machines.
+      - name: Install document fonts (visual baselines)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            fonts-crosextra-carlito fonts-crosextra-caladea fonts-noto-cjk
+
+      # CSS layout tests use standalone Chromium in addition to Electron.
+      # Keep the pinned document font stack unchanged: --with-deps adds fonts
+      # that alter the existing pixel baselines. Electron already supplies the
+      # required system libraries on this runner.
+      - name: Install Chromium for layout tests
+        run: npx playwright install chromium
+
+      - name: Markdown browser tests
+        if: matrix.shard == 1
+        run: npx playwright test --config apps/markdown/playwright.config.ts
+
+      # Electron needs a display server on Linux runners. DEBUG=pw:browser
+      # forwards the Electron process stdout/stderr into the CI log so launch
+      # failures are diagnosable.
+      - name: E2E (Electron shell)
+        env:
+          DEBUG: 'pw:browser'
+        run: xvfb-run --auto-servernum -- npm run test:e2e -- --shard=${{ matrix.shard }}/3
+
+      - name: Upload E2E artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: e2e-artifacts-${{ matrix.shard }}
+          path: |
+            e2e/artifacts
+            e2e/test-results
+          retention-days: 7

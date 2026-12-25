@@ -1,0 +1,44 @@
+{
+  "name": "@genoffice/file-parse",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "description": "shared attachment parsing: PDF, Office, HWP and plain-text formats to text; images flagged for multimodal input",
+  "exports": {
+    ".": "./src/index.ts",
+    "./hwp": "./src/hwp.ts"
+  },
+  "scripts": {
+    "native:build": "node scripts/build-sidecar.mjs",
+    "native:build:universal": "node scripts/build-sidecar-universal.mjs",
+    "native:test": "cargo test --manifest-path native/parse-sidecar/Cargo.toml",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run native:test && npm run native:build && vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@genoffice/agent-core": "*",
+    "@genoffice/docx-engine": "*",
+    "@genoffice/drawio-model": "*",
+    "@genoffice/epub-engine": "*",
+    "@genoffice/odt-engine": "*",
+    "@genoffice/voice-note": "*",
+    "@genoffice/whiteboard-engine": "*",
+    "@genoffice/xlsx-gateway": "*",
+    "@genoffice/xmind-engine": "*",
+    "@rhwp/core": "file:../../vendor/rhwp-core",
+    "cfb": "^1.2.2",
+    "fast-xml-parser": "^5.3.4",
+    "jszip": "^3.10.1",
+    "parse5": "^8.0.1",
+    "pdfjs-dist": "^6.2.108",
+    "ppt-to-text": "^1.0.1",
+    "word-extractor": "^1.0.4"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12"
+  }
+}

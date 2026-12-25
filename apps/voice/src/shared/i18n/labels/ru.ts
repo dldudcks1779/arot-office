@@ -1,0 +1,27 @@
+import type { zh } from './zh'
+
+export const ru = {
+  speaker: 'Говорящий {n}',
+  minutes: '{minutes} мин',
+  seconds: '{seconds} с',
+  items: 'Метки и пометки',
+  mark: 'Метка',
+  missing: 'пропуск {length}',
+  missingWhy: 'пропуск {length} ({why})',
+  append: 'записано позже',
+  pause: 'пауза',
+  call: 'звонок',
+  microphone: 'нет микрофона',
+  sleep: 'спящий режим',
+  recorder: 'ошибка записи',
+  system: 'система',
+  memo: 'Пометка',
+  transcript: 'Расшифровка',
+  columnStart: 'Начало',
+  columnEnd: 'Конец',
+  columnSpeaker: 'Говорящий',
+  columnText: 'Текст',
+  columnTime: 'Время',
+  columnKind: 'Вид',
+  columnContent: 'Содержание',
+} satisfies Record<keyof typeof zh, string>

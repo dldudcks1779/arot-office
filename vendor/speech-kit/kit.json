@@ -1,0 +1,91 @@
+{
+  "common": [
+    {
+      "name": "transcribe-cpp",
+      "version": "0.6.0",
+      "url": "https://registry.npmjs.org/transcribe-cpp/-/transcribe-cpp-0.6.0.tgz",
+      "integrity": "sha512-tWm0W3i+Z6momq8xEV303TdD2tUCfg7OCeZBZ/C3X/8YmQVE7ncjYkwFtYNAuigrT7/uOQQp7NP5A76VKZn0HQ=="
+    },
+    {
+      "name": "koffi",
+      "version": "3.5.1",
+      "url": "https://registry.npmjs.org/koffi/-/koffi-3.5.1.tgz",
+      "integrity": "sha512-pCmXjnf0KQWd0b6mUwQiN0Rgf5DBqKiCDHa/zxNDFuQIOTg42GZPSXNohER/kvwZNFKxLXmFZz4Frv74VsYOkg=="
+    }
+  ],
+  "detector": {
+    "name": "silero-vad",
+    "version": "6.2",
+    "file": "silero-vad-v6.2-F32.gguf",
+    "url": "https://huggingface.co/handy-computer/silero-vad-v6.2-gguf/resolve/a9b2d61c20ae4ddf3644edb34969e8185a485448/silero-vad-v6.2-F32.gguf",
+    "integrity": "sha256-DYcagAxCD91dGxejrqQpbRw5YI8P9KkpXrdkV+sciOY="
+  },
+  "platforms": {
+    "win32-x64": [
+      {
+        "name": "@transcribe-cpp/win32-x64-cpu-vulkan",
+        "version": "0.6.0",
+        "url": "https://registry.npmjs.org/@transcribe-cpp/win32-x64-cpu-vulkan/-/win32-x64-cpu-vulkan-0.6.0.tgz",
+        "integrity": "sha512-G9em/adZI7z/vvYcU1253b3qe2QaXvbKC9qqJCrAtXMFAEtAY/PFRdA64jIkiMETWamQ69FDDjhf9bfb9fQ51g=="
+      },
+      {
+        "name": "@koromix/koffi-win32-x64",
+        "version": "3.5.1",
+        "url": "https://registry.npmjs.org/@koromix/koffi-win32-x64/-/koffi-win32-x64-3.5.1.tgz",
+        "integrity": "sha512-bQum9wgEKRQKlMSRdbt2AMFO14SJLgOqKiJUdoQLwQXu1Qx9nbj8lAVezayDk68ZbSSI+CyXLQYp0PD2OI06yg=="
+      }
+    ],
+    "darwin-arm64": [
+      {
+        "name": "@transcribe-cpp/darwin-arm64-metal",
+        "version": "0.6.0",
+        "url": "https://registry.npmjs.org/@transcribe-cpp/darwin-arm64-metal/-/darwin-arm64-metal-0.6.0.tgz",
+        "integrity": "sha512-T0hXEe/osxe6WVkWGEwyQbCvWy78rJrvEa+iKuvPldSvuWocBFb97kfs7BB+h888kSLovL+ElW/lKuC5UIm6Uw=="
+      },
+      {
+        "name": "@koromix/koffi-darwin-arm64",
+        "version": "3.5.1",
+        "url": "https://registry.npmjs.org/@koromix/koffi-darwin-arm64/-/koffi-darwin-arm64-3.5.1.tgz",
+        "integrity": "sha512-zG+PeEzi0EKVWmN8dQZE8SYNmtrj95si2Lg5jqV+lh7QQDd4xTIAazkyS2iRTGMGpXfFNlvzC6V8nqND5ucZSA=="
+      }
+    ],
+    "darwin-x64": [
+      {
+        "name": "@transcribe-cpp/darwin-x64-cpu",
+        "version": "0.6.0",
+        "url": "https://registry.npmjs.org/@transcribe-cpp/darwin-x64-cpu/-/darwin-x64-cpu-0.6.0.tgz",
+        "integrity": "sha512-iv/oGJZbllafV7P9FI6q06WHlABl9Ut3B1q1+qGOLytaD6bQSdBqQTzxv0gDhsFxDh7PMh5+JL5pKPRH0tPM5w=="
+      },
+      {
+        "name": "@koromix/koffi-darwin-x64",
+        "version": "3.5.1",
+        "url": "https://registry.npmjs.org/@koromix/koffi-darwin-x64/-/koffi-darwin-x64-3.5.1.tgz",
+        "integrity": "sha512-vM0VWeSvfMRwDlEd2X+/cAiroe5EYweHMJLfFLNRDehYJnZ/2XPBmTZtJDD+JJZbgB7uOTlmg4YVBMsdI91ZwQ=="
+      }
+    ],
+    "linux-x64": [
+      {
+        "name": "@transcribe-cpp/linux-x64-cpu-vulkan",
+        "version": "0.6.0",
+        "url": "https://registry.npmjs.org/@transcribe-cpp/linux-x64-cpu-vulkan/-/linux-x64-cpu-vulkan-0.6.0.tgz",
+        "integrity": "sha512-e263U+LEvahKQS907B+/gKymIQf0Znl8VzkD2VpJlkzYCj1W6dIkzr7qZcoy/EmKgmEg2g0xqapTZ0OrudIbUA=="
+      },
+      {
+        "name": "@koromix/koffi-linux-x64",
+        "version": "3.5.1",
+        "url": "https://registry.npmjs.org/@koromix/koffi-linux-x64/-/koffi-linux-x64-3.5.1.tgz",
+        "integrity": "sha512-JgonkVeXsic592tPyo7SWPouzxYRUi3dwHZwa7YY+Vkji1IYhz5CtmRzu8OP2wEINinPi1LtNDsvpa0y+a8MwA=="
+      }
+    ]
+  },
+  "remove": [
+    "*ggml-vulkan*",
+    "doc/**",
+    "vendor/**",
+    "scripts/**",
+    "**/*.lib",
+    "**/*.cc",
+    "**/*.hh",
+    "**/*.inc"
+  ]
+}

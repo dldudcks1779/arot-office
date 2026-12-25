@@ -1,0 +1,204 @@
+/* Document scan screens (mobile v2 track V2): semantic design tokens only. */
+
+.scan-hidden-input {
+  display: none;
+}
+
+.scan-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40vh;
+}
+
+.scan-unavailable {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 50vh;
+}
+
+/* ── First-use ML Kit notice sheet ─────────────────────────────────────── */
+
+.scan-notice-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-4);
+}
+
+.scan-notice-text {
+  margin: 0;
+  font-size: var(--m-text-body);
+  line-height: var(--m-line-body);
+  color: var(--text-primary);
+}
+
+.scan-notice-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-2);
+}
+
+.scan-notice-actions .mobile-btn {
+  width: 100%;
+  min-height: var(--m-hit);
+}
+
+/* ── Review & options screen ───────────────────────────────────────────── */
+
+.scan-flow-body:has(> .scan-review) {
+  padding-bottom: 0;
+}
+
+.scan-review {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-5);
+  min-height: 100%;
+  box-sizing: border-box;
+}
+
+.scan-pages-section,
+.scan-options-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-3);
+}
+
+.scan-pages-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--m-space-2);
+}
+
+.scan-pages-add-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--m-space-2);
+}
+
+.scan-pages-add-actions .mobile-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--m-space-1);
+}
+
+/* Compact phone: single horizontal thumbnail strip so options stay visible below. */
+.scan-thumb-list {
+  list-style: none;
+  margin: 0;
+  padding: var(--m-space-1) 0;
+  display: flex;
+  flex-direction: row;
+  gap: var(--m-space-3);
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.scan-thumb-item {
+  flex: 0 0 auto;
+  width: 96px;
+}
+
+/* Tablet (medium / expanded / large): 4-column thumbnail grid. */
+:root:is([data-window='medium'], [data-window='expanded'], [data-window='large']) .scan-thumb-list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  overflow-x: visible;
+}
+
+:root:is([data-window='medium'], [data-window='expanded'], [data-window='large']) .scan-thumb-item {
+  width: auto;
+}
+
+.scan-thumb-btn {
+  width: 100%;
+  min-height: var(--m-hit);
+  padding: var(--m-space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--m-radius-card);
+  background: var(--surface);
+  color: var(--text-primary);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--m-space-1);
+  cursor: pointer;
+}
+
+.scan-thumb-btn[aria-current='true'] {
+  background: var(--m-selected-bg);
+  border-color: var(--m-selected-border);
+  box-shadow: 0 0 0 var(--m-selected-ring-w) var(--m-selected-ring);
+}
+
+.scan-thumb-frame {
+  width: 100%;
+  aspect-ratio: 210 / 297;
+  border-radius: var(--m-radius-sm);
+  background: var(--surface-subtle);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.scan-thumb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.scan-thumb-placeholder {
+  font-size: var(--m-text-title);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.scan-thumb-caption {
+  font-size: var(--m-text-caption);
+  color: var(--text-secondary);
+}
+
+.scan-page-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--m-space-1);
+  padding: var(--m-space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--m-radius-card);
+  background: var(--surface);
+  width: fit-content;
+}
+
+.scan-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-2);
+}
+
+.scan-field-label {
+  font-size: var(--m-text-body-s);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.scan-filename-input {
+  width: 100%;
+  min-height: var(--m-hit);
+  box-sizing: border-box;
+}
+
+.scan-result-more {
+  display: flex;
+  justify-content: center;
+  padding-top: var(--m-space-1);
+}
+
+.scan-result-more .mobile-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--m-space-1);
+}

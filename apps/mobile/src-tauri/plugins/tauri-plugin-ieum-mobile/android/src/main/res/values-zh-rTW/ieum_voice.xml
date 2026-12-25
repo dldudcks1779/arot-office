@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ieum_voice_channel_recording">錄音</string>
+    <string name="ieum_voice_channel_alerts">錄音提醒</string>
+    <string name="ieum_voice_recording">正在錄音</string>
+    <string name="ieum_voice_paused">已暫停</string>
+    <string name="ieum_voice_waiting">正在等待麥克風</string>
+    <string name="ieum_voice_waiting_call">通話或其他聲音結束後繼續錄音</string>
+    <string name="ieum_voice_saving">正在儲存錄音</string>
+    <string name="ieum_voice_so_far">已錄長度：%1$s</string>
+    <string name="ieum_voice_finish">結束</string>
+    <string name="ieum_voice_mic_phone">手機麥克風</string>
+    <string name="ieum_voice_mic_headset">耳機麥克風</string>
+    <string name="ieum_voice_mic_usb">USB 麥克風</string>
+
+    <string name="ieum_voice_ask_break">要保留中斷之後的部分嗎？</string>
+    <string name="ieum_voice_ask_break_text">錄音中斷了 %1$s，現在又在繼續。點一下進行選擇。選擇之前會一直錄音。</string>
+    <string name="ieum_voice_not_recording">現在沒有在錄音</string>
+    <string name="ieum_voice_not_recording_text">錄音已在 %1$s前中斷。麥克風可用後會繼續。</string>
+    <string name="ieum_voice_no_microphone">沒有可用的麥克風</string>
+    <string name="ieum_voice_no_microphone_text">有可用的麥克風後會立即繼續錄音。</string>
+    <string name="ieum_voice_not_allowed">麥克風未獲允許</string>
+    <string name="ieum_voice_not_allowed_text">在設定中允許後會繼續錄音。</string>
+    <string name="ieum_voice_open_app">錄音已停止</string>
+    <string name="ieum_voice_open_app_text">點一下繼續。已錄下的內容不會遺失。</string>
+    <string name="ieum_voice_no_sound">麥克風沒有聲音</string>
+    <string name="ieum_voice_no_sound_text">錄音仍在繼續。</string>
+    <string name="ieum_voice_no_speech">仍在錄音</string>
+    <string name="ieum_voice_no_speech_text">已經 30 分鐘沒有人說話。</string>
+    <string name="ieum_voice_paused_long">錄音仍處於暫停狀態</string>
+    <string name="ieum_voice_paused_long_text">已經暫停 30 分鐘。</string>
+    <string name="ieum_voice_disk_low">剩餘空間不多了</string>
+    <string name="ieum_voice_disk_low_text">空間用完時，會儲存錄音並結束。</string>
+    <string name="ieum_voice_cannot_write">無法儲存錄音</string>
+    <string name="ieum_voice_cannot_write_text">請騰出一些空間。在此之前聲音暫存在記憶體中。</string>
+    <string name="ieum_voice_switched">麥克風已更換</string>
+    <string name="ieum_voice_switched_text">現在使用的麥克風：%1$s</string>
+    <string name="ieum_voice_ended">錄音已結束</string>
+    <string name="ieum_voice_ended_text">點一下即可儲存。</string>
+    <string name="ieum_voice_ended_disk">儲存空間已滿，錄音已結束</string>
+    <string name="ieum_voice_ended_disk_text">到這裡為止的內容都已保留。點一下即可儲存。</string>
+
+    <string name="ieum_voice_channel_hearing">轉成文字</string>
+    <string name="ieum_voice_hearing">正在轉成文字</string>
+    <string name="ieum_voice_hearing_voices">區分說話者</string>
+    <string name="ieum_voice_hearing_resting">錄音結束後繼續</string>
+    <string name="ieum_voice_hearing_stop">停止</string>
+    <string name="ieum_voice_fetching">正在下載語音辨識模型</string>
+    <string name="ieum_voice_fetching_wifi">連上 Wi‑Fi 後會繼續下載</string>
+    <string name="ieum_voice_fetching_network">連上網路後會繼續下載</string>
+    <string name="ieum_voice_fetching_ended">下載沒有完成。可以在 App 中繼續。</string>
+    <string name="ieum_voice_fetching_stopped">下載已停止</string>
+    <string name="ieum_voice_fetched">可以轉成文字了</string>
+    <string name="ieum_voice_fetched_text">現在可以在這支手機上把錄音筆記轉成文字。</string>
+    <string name="ieum_voice_heard">已轉成文字</string>
+    <string name="ieum_voice_heard_text">點一下查看。</string>
+    <string name="ieum_voice_hearing_ended">轉文字已停止</string>
+    <string name="ieum_voice_hearing_ended_text">已完成的部分會保留。可以在 App 中繼續。</string>
+    <string name="ieum_voice_hearing_hot">手機太熱，已停止轉文字。請等手機降溫後再試。</string>
+    <string name="ieum_voice_hearing_memory">記憶體不足，無法轉成文字。請關閉其他 App 後再試。</string>
+    <string name="ieum_voice_hearing_disk">手機儲存空間不足。</string>
+</resources>

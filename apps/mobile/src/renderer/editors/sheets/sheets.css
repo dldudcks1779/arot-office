@@ -1,0 +1,77 @@
+/* Track T1 sheets: the grid stage and its keyboard bar. Colors are tokens only. */
+
+.m-sheets-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.m-sheets-stage[data-cell-editing],
+.m-sheets-stage:has([data-u-comp='formula-bar'] input:focus) {
+  padding-bottom: max(var(--m-kb), var(--m-safe-bottom));
+}
+
+.m-sheets-slot {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.m-sheets-grid-host {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+}
+
+.m-sheets-kbbar {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: var(--m-space-2);
+  min-height: var(--m-kbbar-h);
+  padding: 0 calc(var(--m-space-2) + var(--m-safe-right)) 0
+    calc(var(--m-space-2) + var(--m-safe-left));
+  background: var(--chrome-bg);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.m-sheets-kbbar-keys {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--m-space-half);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.m-sheets-kbbar-keys::-webkit-scrollbar {
+  display: none;
+}
+
+/* the keys stand closer together than a full edit bar's */
+.m-sheets-kbbar .ds-edit-bar-btn {
+  padding: 0 var(--m-space-2);
+}
+
+.m-sheets-kbbar-keys .ds-edit-bar-btn {
+  font-size: var(--m-text-body);
+}
+
+.m-sheets-kbbar-fixed {
+  display: flex;
+  align-items: center;
+  gap: var(--m-space-1);
+  flex-shrink: 0;
+}
+
+.m-sheets-kbbar-fixed .ds-edit-bar-btn {
+  font-weight: 600;
+}
+
+.m-sheets-kbbar .ds-edit-bar-btn[data-item='confirm'] {
+  color: var(--m-accent);
+}

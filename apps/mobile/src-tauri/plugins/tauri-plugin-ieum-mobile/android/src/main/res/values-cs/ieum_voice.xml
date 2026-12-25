@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ieum_voice_channel_recording">Nahrávání</string>
+    <string name="ieum_voice_channel_alerts">Upozornění na nahrávání</string>
+    <string name="ieum_voice_recording">Nahrává se</string>
+    <string name="ieum_voice_paused">Pozastaveno</string>
+    <string name="ieum_voice_waiting">Čeká se na mikrofon</string>
+    <string name="ieum_voice_waiting_call">Pokračuje po hovoru nebo jiném zvuku</string>
+    <string name="ieum_voice_saving">Nahrávka se ukládá</string>
+    <string name="ieum_voice_so_far">Zatím nahráno: %1$s</string>
+    <string name="ieum_voice_finish">Ukončit</string>
+    <string name="ieum_voice_mic_phone">Mikrofon telefonu</string>
+    <string name="ieum_voice_mic_headset">Mikrofon sluchátek</string>
+    <string name="ieum_voice_mic_usb">Mikrofon USB</string>
+
+    <string name="ieum_voice_ask_break">Ponechat část po přerušení?</string>
+    <string name="ieum_voice_ask_break_text">Nahrávání bylo přerušeno (délka: %1$s) a znovu běží. Klepnutím vyberte. Do té doby se nahrává dál.</string>
+    <string name="ieum_voice_not_recording">Právě teď se nic nenahrává</string>
+    <string name="ieum_voice_not_recording_text">Doba od přerušení: %1$s. Nahrávání bude pokračovat, až bude mikrofon volný.</string>
+    <string name="ieum_voice_no_microphone">Žádný mikrofon nefunguje</string>
+    <string name="ieum_voice_no_microphone_text">Nahrávání bude pokračovat, jakmile některý začne fungovat.</string>
+    <string name="ieum_voice_not_allowed">Mikrofon není povolen</string>
+    <string name="ieum_voice_not_allowed_text">Povolte ho v nastavení a nahrávejte dál.</string>
+    <string name="ieum_voice_open_app">Nahrávání se zastavilo</string>
+    <string name="ieum_voice_open_app_text">Klepnutím pokračujte. Co se nahrálo, je v bezpečí.</string>
+    <string name="ieum_voice_no_sound">Mikrofon nedává zvuk</string>
+    <string name="ieum_voice_no_sound_text">Nahrávání stále běží.</string>
+    <string name="ieum_voice_no_speech">Stále se nahrává</string>
+    <string name="ieum_voice_no_speech_text">Už 30 minut nikdo nemluvil.</string>
+    <string name="ieum_voice_paused_long">Nahrávání je stále pozastaveno</string>
+    <string name="ieum_voice_paused_long_text">Je pozastaveno 30 minut.</string>
+    <string name="ieum_voice_disk_low">Zbývá málo místa</string>
+    <string name="ieum_voice_disk_low_text">Až dojde, nahrávka se uloží a ukončí.</string>
+    <string name="ieum_voice_cannot_write">Nahrávku nelze uložit</string>
+    <string name="ieum_voice_cannot_write_text">Uvolněte místo. Do té doby zůstává zvuk v paměti.</string>
+    <string name="ieum_voice_switched">Mikrofon se změnil</string>
+    <string name="ieum_voice_switched_text">Nyní nahrává: %1$s</string>
+    <string name="ieum_voice_ended">Nahrávání ukončeno</string>
+    <string name="ieum_voice_ended_text">Klepnutím nahrávku uložíte.</string>
+    <string name="ieum_voice_ended_disk">Nahrávání ukončeno: došlo místo</string>
+    <string name="ieum_voice_ended_disk_text">Vše až sem je v bezpečí. Klepnutím to uložíte.</string>
+
+    <string name="ieum_voice_channel_hearing">Přepis</string>
+    <string name="ieum_voice_hearing">Probíhá přepis</string>
+    <string name="ieum_voice_hearing_voices">Rozlišení mluvčích</string>
+    <string name="ieum_voice_hearing_resting">Pokračuje po nahrávání</string>
+    <string name="ieum_voice_hearing_stop">Zastavit</string>
+    <string name="ieum_voice_fetching">Stahují se modely řeči</string>
+    <string name="ieum_voice_fetching_wifi">Stahování bude pokračovat, až bude telefon na Wi‑Fi</string>
+    <string name="ieum_voice_fetching_network">Stahování bude pokračovat, až bude telefon online</string>
+    <string name="ieum_voice_fetching_ended">Stahování není dokončeno. Můžete v něm pokračovat v aplikaci.</string>
+    <string name="ieum_voice_fetching_stopped">Stahování zastaveno</string>
+    <string name="ieum_voice_fetched">Připraveno k přepisu</string>
+    <string name="ieum_voice_fetched_text">Hlasové poznámky lze nyní přepisovat v tomto telefonu.</string>
+    <string name="ieum_voice_heard">Přepis je hotový</string>
+    <string name="ieum_voice_heard_text">Klepnutím ho zobrazíte.</string>
+    <string name="ieum_voice_hearing_ended">Přepis zastaven</string>
+    <string name="ieum_voice_hearing_ended_text">Co je hotové, zůstává. Pokračovat můžete v aplikaci.</string>
+    <string name="ieum_voice_hearing_hot">Telefon je příliš horký, a tak se přepis zastavil. Zkuste to znovu, až vychladne.</string>
+    <string name="ieum_voice_hearing_memory">K přepisu chybí paměť. Zavřete jiné aplikace a zkuste to znovu.</string>
+    <string name="ieum_voice_hearing_disk">V telefonu není dost místa.</string>
+</resources>

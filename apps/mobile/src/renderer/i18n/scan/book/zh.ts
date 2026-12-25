@@ -1,0 +1,23 @@
+// Strings of the scan "book" area (source kind, spread layout, split line, finger removal). zh defines the keys.
+export const zh = {
+  scanBookTabSource: '原图设置',
+  scanBookKindLabel: '处理类型',
+  scanBookKindDocument: '文档',
+  scanBookKindBook: '书籍',
+  scanBookLayoutLabel: '页面布局',
+  scanBookLayoutSingle: '单页',
+  scanBookLayoutSpread: '双页',
+  scanBookOrderLabel: '双页顺序',
+  scanBookOrderLeftFirst: '先左页',
+  scanBookOrderRightFirst: '先右页',
+  scanBookFingerTitle: '去除手指',
+  scanBookFingerHint: '清除按住页面边缘的手指。',
+  scanBookSplitLabel: '分割线',
+  scanBookSplitAdjust: '调整分割线',
+  scanBookSplitApply: '应用分割线',
+  scanBookSplitReset: '居中',
+  scanBookSplitHandleTop: '分割线上端手柄',
+  scanBookSplitHandleCenter: '分割线中间手柄',
+  scanBookSplitHandleBottom: '分割线下端手柄',
+  scanBookErrPermissionDenied: '需要相机权限。请在设备设置中允许访问相机。',
+} as const

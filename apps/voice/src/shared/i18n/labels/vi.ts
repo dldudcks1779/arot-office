@@ -1,0 +1,27 @@
+import type { zh } from './zh'
+
+export const vi = {
+  speaker: 'Người nói {n}',
+  minutes: '{minutes} phút',
+  seconds: '{seconds} giây',
+  items: 'Dấu và ghi nhớ',
+  mark: 'Dấu',
+  missing: 'thiếu {length}',
+  missingWhy: 'thiếu {length} ({why})',
+  append: 'ghi nối sau',
+  pause: 'tạm dừng',
+  call: 'cuộc gọi',
+  microphone: 'không có micrô',
+  sleep: 'máy tính ngủ',
+  recorder: 'lỗi ghi âm',
+  system: 'hệ thống',
+  memo: 'Ghi nhớ',
+  transcript: 'Bản chép lời',
+  columnStart: 'Bắt đầu',
+  columnEnd: 'Kết thúc',
+  columnSpeaker: 'Người nói',
+  columnText: 'Lời nói',
+  columnTime: 'Thời điểm',
+  columnKind: 'Loại',
+  columnContent: 'Nội dung',
+} satisfies Record<keyof typeof zh, string>

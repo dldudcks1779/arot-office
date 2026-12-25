@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en" data-launching>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content"
+    />
+    <title>IeumOffice</title>
+    <script>
+      // No remembered theme yet: the first launch after install keeps the splash longer.
+      document.documentElement.dataset.launchMinMs = '%MOBILE_STARTUP_MIN_MS%'
+      try {
+        const theme = localStorage.getItem('%MOBILE_STARTUP_THEME_KEY%')
+        if (theme === null) {
+          document.documentElement.dataset.launchMinMs = '%MOBILE_STARTUP_MIN_FIRST_MS%'
+        }
+        if (theme === 'light' || theme === 'dark') {
+          document.documentElement.dataset.launchTheme = theme
+          document.querySelector('meta[name="color-scheme"]').content = theme
+        }
+      } catch {}
+    </script>
+    <style>
+      :root[data-launching] {
+        /* The surface and text tokens have to be available before the app stylesheet. */
+        --launch-surface-light: #ffffff;
+        --launch-text-light: #242424;
+        --launch-surface-dark: #1e1e1e;
+        --launch-text-dark: #e4e4e4;
+        --launch-surface: var(--launch-surface-light);
+        --launch-text: var(--launch-text-light);
+        background-color: var(--launch-surface);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root[data-launching]:not([data-launch-theme='light']) {
+          --launch-surface: var(--launch-surface-dark);
+          --launch-text: var(--launch-text-dark);
+        }
+      }
+      :root[data-launching][data-launch-theme='dark'] {
+        --launch-surface: var(--launch-surface-dark);
+        --launch-text: var(--launch-text-dark);
+      }
+      #launch-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        display: grid;
+        place-items: center;
+        padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+          env(safe-area-inset-left);
+        background-color: var(--launch-surface);
+        color: var(--launch-text);
+        text-align: center;
+        transition: opacity var(--m-motion-standard, 220ms) ease-out;
+      }
+      #launch-splash.is-leaving {
+        opacity: 0;
+        pointer-events: none;
+      }
+      .launch-brand {
+        display: grid;
+        justify-items: center;
+        gap: var(--m-space-4, 16px);
+        font:
+          700 var(--m-text-title-l, 1.375rem)/1.3 var(--m-font-ui, system-ui),
+          sans-serif;
+      }
+      /* The icon and the name settle in together, within the motion tokens (apps/mobile/DESIGN.md). */
+      .launch-brand img {
+        animation: launch-icon var(--m-motion-standard, 220ms) var(--m-ease-standard, ease-out) both;
+      }
+      #launch-product-name {
+        animation: launch-name var(--m-motion-standard, 220ms) var(--m-ease-standard, ease-out) both;
+      }
+      @keyframes launch-icon {
+        from {
+          opacity: 0;
+          transform: scale(0.96);
+        }
+      }
+      @keyframes launch-name {
+        from {
+          opacity: 0;
+          transform: translateY(var(--m-space-3, 12px));
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #launch-splash {
+          transition: none;
+        }
+        .launch-brand img,
+        #launch-product-name {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="launch-splash">
+      <div class="launch-brand">
+        <img src="%MOBILE_STARTUP_ICON%" alt="" width="80" height="80" />
+        <span id="launch-product-name" lang="en">%MOBILE_PRODUCT_NAME%</span>
+      </div>
+    </div>
+    <script>
+      (() => {
+        let lang = navigator.language
+        try {
+          lang = localStorage.getItem('%MOBILE_STARTUP_LANG_KEY%')?.trim() || lang
+        } catch {}
+        const base = lang?.trim().toLowerCase().split(/[-_]/)[0]
+        const localizedNames = %MOBILE_STARTUP_LOCALIZED_NAMES%
+        const localized = localizedNames.find(([locale]) => locale === base)
+        if (localized) {
+          const brand = document.getElementById('launch-product-name')
+          brand.lang = localized[0]
+          brand.textContent = localized[1]
+        }
+      })()
+    </script>
+    <div id="root"></div>
+    <script type="module" src="./main.tsx"></script>
+  </body>
+</html>

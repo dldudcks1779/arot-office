@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="ieum_scan"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_scan"
+        android:shortcutShortLabel="@string/ieum_shortcut_scan_short"
+        android:shortcutLongLabel="@string/ieum_shortcut_scan_long">
+        <intent
+            android:action="com.ieumoffice.mobile.action.SCAN"
+            android:targetPackage="com.ieumoffice.mobile"
+            android:targetClass="com.ieumoffice.mobile.plugin.ScanShortcutActivity" />
+    </shortcut>
+</shortcuts>

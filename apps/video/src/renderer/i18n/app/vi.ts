@@ -1,0 +1,38 @@
+import type { zh } from './zh'
+
+export const vi = {
+  appName: 'Video',
+  untitled: 'Video mới',
+  loading: 'Đang mở trình chỉnh sửa video…',
+  failEditor: 'Không thể khởi động trình chỉnh sửa video.',
+  btnRetry: 'Thử lại',
+  menuOpenProject: 'Mở dự án video…',
+  menuUpdate: 'Cập nhật trình chỉnh sửa video…',
+  menuExport: 'Xuất sang MP4…',
+  exportFailed: 'Xuất không thành công: {error}',
+  exporting: 'Đang xuất… {percent}%',
+  exportDone: 'Đã lưu thành {name}.',
+  exportShow: 'Hiện trong thư mục',
+  btnCancel: 'Hủy',
+  btnClose: 'Đóng',
+  speechAskTitle: 'Tạo phụ đề từ lời nói?',
+  speechAsk:
+    'Chỉ cần tải mô hình giọng nói ({size} MB) một lần. Âm thanh chỉ được xử lý trên máy tính này và không gửi đi đâu cả.',
+  speechGet: 'Tải xuống',
+  speechGetting: 'Đang tải mô hình giọng nói… {percent}%',
+  speechHearing: 'Đang chép lại lời nói… {percent}%',
+  speechNoModel: 'Cần tải mô hình giọng nói để tạo phụ đề từ lời nói.',
+  speechGetFailed: 'Không tải được mô hình giọng nói. Hãy kiểm tra kết nối internet rồi thử lại.',
+  speechFailed: 'Không chép lại được lời nói. Hãy thử lại.',
+  speechStopped: 'Đã dừng chép lời nói.',
+  speechRemove: 'Xóa mô hình giọng nói…',
+  speechRemoveAsk:
+    'Xóa mô hình giọng nói ({size} MB)? Phụ đề đã tạo vẫn được giữ. Mô hình sẽ được tải lại khi bạn tạo phụ đề từ lời nói lần sau.',
+  speechRemoveYes: 'Xóa',
+  speechNone: 'Chưa tải mô hình giọng nói nào.',
+  musicDip: 'Giảm nhạc khi có người nói',
+  musicNone: 'Video này không có nhạc do ứng dụng tự điều chỉnh.',
+  musicNoSpeech: 'Không có clip nào có tiếng nói nên không có chỗ để giảm nhạc.',
+  musicDipFailed: 'Không thể giảm nhạc khi có người nói. {reason}',
+  musicStepChanged: 'Video đã thay đổi sau đó nên không thể hoàn tác hoặc làm lại bước này.',
+} satisfies Record<keyof typeof zh, string>

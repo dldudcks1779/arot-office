@@ -1,0 +1,23 @@
+/* Pages in the HWP page previews; the grid itself is PageThumbGrid. */
+
+.hwp-thumb-paper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  background: var(--m-doc-paper);
+  color: var(--m-doc-ink-muted);
+}
+
+.hwp-thumb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.hwp-thumb-placeholder {
+  font-size: var(--m-text-title-m);
+  font-weight: 700;
+}

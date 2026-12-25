@@ -1,0 +1,316 @@
+//! The binary layer of an .xls workbook (BIFF8 inside an OLE2 container),
+//! walked record by record for the parts calamine does not expose: the
+//! workbook drawing group (embedded pictures), per-sheet drawing shapes,
+//! column widths (COLINFO), hand-set row heights (ROW), and the cell
+//! formatting layer (`xls_styles`) with the XF index of every cell, row and
+//! column that carries one. Everything here is
+//! best-effort — a stream that refuses to parse yields empty collections, and
+//! the conversion keeps the cell data calamine already read.
+
+use std::collections::HashSet;
+use std::fs::File;
+use std::io::{Cursor, Read, Seek};
+use std::path::Path;
+
+use crate::escher::{self, Blip};
+use crate::xls_print::{self, XlsPageSetup, XlsPrintName};
+use crate::xls_styles::XlsStyles;
+
+/// Per-sheet binary extras calamine does not surface.
+pub(crate) struct XlsSheetBinary {
+    /// (first column, last column, width in 1/256 character units), 0-based.
+    pub(crate) col_infos: Vec<(u16, u16, u16)>,
+    /// (first column, last column, XF index) for columns given a format of
+    /// their own; the sheet default (0xF) and the general XF are left out.
+    pub(crate) col_styles: Vec<(u16, u16, u16)>,
+    /// (row, XF index) for rows formatted as a whole.
+    pub(crate) row_styles: Vec<(u16, u16)>,
+    /// XF index of every cell record, blanks included — a bordered empty
+    /// cell exists in the file only through its format.
+    pub(crate) cell_styles: Vec<(u16, u16, u16)>,
+    /// Non-shared PtgExp records, whose cached array results the importer keeps.
+    pub(crate) cached_formula_cells: HashSet<(u32, u32)>,
+    /// (row, height in twips, set by hand) for every row the file describes;
+    /// the flag separates heights someone chose from the sheet's default
+    /// echoed back, and only the former are worth writing to the conversion.
+    pub(crate) row_heights: Vec<(u16, u16, bool)>,
+    /// DEFAULTROWHEIGHT in twips: rows at this height need no `ht`.
+    pub(crate) default_row_twips: Option<u16>,
+    /// The sheet's MSODRAWING record with its continues merged into one
+    /// Escher stream, when the sheet carries drawings.
+    pub(crate) drawing: Option<Vec<u8>>,
+    /// Page setup, margins, header/footer and manual breaks (`xls_print`).
+    pub(crate) print: XlsPageSetup,
+}
+
+pub(crate) struct XlsBinary {
+    /// Pictures embedded in the workbook drawing group, in BSE order.
+    pub(crate) blips: Vec<Blip>,
+    /// One entry per BOUNDSHEET, in sheet order.
+    pub(crate) sheets: Vec<XlsSheetBinary>,
+    pub(crate) styles: XlsStyles,
+    /// Built-in Print_Area / Print_Titles names from the globals.
+    pub(crate) print_names: Vec<XlsPrintName>,
+    /// A BIFF8 workbook whose CODEPAGE record names something other than
+    /// UTF-16 (1200). BIFF8 strings are UTF-16 (or its Latin-1 low half)
+    /// whatever that record says, and Excel ignores it; calamine trusts it
+    /// and turns every Korean cell into Windows-1252 mojibake. Some bank
+    /// exports write 1252 here (external user report, 2026-12-14).
+    pub(crate) biff8_codepage_misdeclared: bool,
+}
+
+/// Reads the .xls binary layer. `None` when the file is not an OLE2 workbook
+/// (ODF and XML spreadsheets take the same converter) or carries no Workbook
+/// stream.
+pub(crate) fn read_xls_binary(source: &Path) -> Option<XlsBinary> {
+    let mut container = cfb::CompoundFile::open(File::open(source).ok()?).ok()?;
+    read_xls_binary_from_compound(&mut container)
+}
+
+/// Reads the .xls binary layer from an in-memory container copy (used after
+/// CFB directory-tree repair so styles, widths, drawings, and print setup are
+/// preserved alongside calamine's cells).
+pub(crate) fn read_xls_binary_from_bytes(bytes: &[u8]) -> Option<XlsBinary> {
+    let mut container = cfb::CompoundFile::open(Cursor::new(bytes)).ok()?;
+    read_xls_binary_from_compound(&mut container)
+}
+
+fn read_xls_binary_from_compound<R: Read + Seek>(
+    container: &mut cfb::CompoundFile<R>,
+) -> Option<XlsBinary> {
+    let mut stream = ["/Workbook", "/Book"]
+        .into_iter()
+        .find_map(|name| container.open_stream(name).ok())?;
+    let mut data = Vec::new();
+    stream.read_to_end(&mut data).ok()?;
+    if data.is_empty() {
+        return None;
+    }
+    Some(walk(&data))
+}
+
+/// One BIFF record: file position of the header, id, payload length.
+struct Record {
+    at: usize,
+    id: u16,
+    len: usize,
+}
+
+fn scan(data: &[u8]) -> Vec<Record> {
+    let mut out = Vec::new();
+    let mut pos = 0usize;
+    while pos + 4 <= data.len() {
+        let id = u16::from_le_bytes([data[pos], data[pos + 1]]);
+        let len = u16::from_le_bytes([data[pos + 2], data[pos + 3]]) as usize;
+        let at = pos;
+        pos += 4 + len;
+        // A truncated tail (or a mis-parse) ends the walk: records are only
+        // meaningful while the stream stays self-consistent.
+        if pos > data.len() {
+            break;
+        }
+        out.push(Record { at, id, len });
+    }
+    out
+}
+
+fn payload<'a>(data: &'a [u8], record: &Record) -> &'a [u8] {
+    &data[record.at + 4..record.at + 4 + record.len]
+}
+
+/// A record's payload with consecutive Continue records appended. Drawing
+/// records fragment their Escher stream across continues; the concatenation
+/// is the stream the Escher parser expects.
+fn payload_with_continues(data: &[u8], records: &[Record], index: usize) -> Vec<u8> {
+    let mut out = payload(data, &records[index]).to_vec();
+    for record in records.iter().skip(index + 1) {
+        if record.id != 0x003C {
+            break;
+        }
+        out.extend_from_slice(payload(data, record));
+    }
+    out
+}
+
+fn walk(data: &[u8]) -> XlsBinary {
+    let records = scan(data);
+    // BOUNDSHEET entries carry each sheet's BOF position, in sheet order —
+    // that is how records between one BOF and the next are attributed.
+    let mut sheet_bofs: Vec<u32> = Vec::new();
+    for record in &records {
+        if record.id == 0x0085 && record.len >= 8 {
+            let bytes = payload(data, record);
+            sheet_bofs.push(u32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]));
+        }
+    }
+    let mut sheets: Vec<XlsSheetBinary> = sheet_bofs
+        .iter()
+        .map(|_| XlsSheetBinary {
+            col_infos: Vec::new(),
+            col_styles: Vec::new(),
+            row_styles: Vec::new(),
+            cell_styles: Vec::new(),
+            cached_formula_cells: HashSet::new(),
+            row_heights: Vec::new(),
+            default_row_twips: None,
+            drawing: None,
+            print: XlsPageSetup::default(),
+        })
+        .collect();
+
+    let mut dgg: Vec<u8> = Vec::new();
+    let mut styles = XlsStyles::default();
+    let mut print_names: Vec<XlsPrintName> = Vec::new();
+    let mut current: Option<usize> = None;
+    let mut index = 0usize;
+    while index < records.len() {
+        let record = &records[index];
+        if record.id == 0x0809 {
+            // A substream starts. A position that matches a BOUNDSHEET entry
+            // opens that sheet; the globals and chart substreams (whose BOFs
+            // no BOUNDSHEET points at) detach collection so chart drawings
+            // never land on the preceding sheet.
+            current = sheet_bofs.iter().position(|&bof| bof as usize == record.at);
+            index += 1;
+            continue;
+        }
+        match current {
+            None => match record.id {
+                0x00EB => dgg.extend_from_slice(&payload_with_continues(data, &records, index)),
+                0x0031 => styles.push_font(payload(data, record)),
+                0x041E => styles.push_format(payload(data, record)),
+                0x00E0 => styles.push_xf(payload(data, record)),
+                0x0092 => styles.set_palette(payload(data, record)),
+                0x0018 => print_names.extend(xls_print::print_name(payload(data, record))),
+                _ => {}
+            },
+            Some(sheet) => match record.id {
+                0x00EC => {
+                    let bytes = payload_with_continues(data, &records, index);
+                    let drawing = sheets[sheet].drawing.get_or_insert_with(Vec::new);
+                    drawing.extend_from_slice(&bytes);
+                }
+                0x007D if record.len >= 6 => {
+                    let bytes = payload(data, record);
+                    let first = u16::from_le_bytes([bytes[0], bytes[1]]);
+                    let last = u16::from_le_bytes([bytes[2], bytes[3]]);
+                    let width = u16::from_le_bytes([bytes[4], bytes[5]]);
+                    sheets[sheet].col_infos.push((first, last, width));
+                    if record.len >= 8 {
+                        let ixfe = u16::from_le_bytes([bytes[6], bytes[7]]);
+                        if ixfe != 0 && ixfe != 0x0F {
+                            sheets[sheet].col_styles.push((first, last, ixfe));
+                        }
+                    }
+                }
+                0x0208 if record.len >= 14 => {
+                    let bytes = payload(data, record);
+                    let row = u16::from_le_bytes([bytes[0], bytes[1]]);
+                    let twips = u16::from_le_bytes([bytes[6], bytes[7]]);
+                    let grbit = u16::from_le_bytes([bytes[12], bytes[13]]);
+                    // bit 0x40 marks a height that is not the sheet default
+                    if twips > 0 {
+                        sheets[sheet]
+                            .row_heights
+                            .push((row, twips, grbit & 0x0040 != 0));
+                    }
+                    // bit 0x80 (fGhostDirty) says the row carries a format
+                    if record.len >= 16 && grbit & 0x0080 != 0 {
+                        let ixfe = u16::from_le_bytes([bytes[14], bytes[15]]) & 0x0FFF;
+                        if ixfe != 0x0F {
+                            sheets[sheet].row_styles.push((row, ixfe));
+                        }
+                    }
+                }
+                // DEFAULTROWHEIGHT: flags, then miyRw unless fDyZero (0x02)
+                0x0225 if record.len >= 4 => {
+                    let bytes = payload(data, record);
+                    if u16::from_le_bytes([bytes[0], bytes[1]]) & 0x0002 == 0 {
+                        sheets[sheet].default_row_twips =
+                            Some(u16::from_le_bytes([bytes[2], bytes[3]]));
+                    }
+                }
+                // single-cell records all open with rw, col, ixfe
+                0x0201 | 0x0203 | 0x027E | 0x00FD | 0x0204 | 0x0006 | 0x0205 | 0x00D6
+                    if record.len >= 6 =>
+                {
+                    let bytes = payload(data, record);
+                    let row = u16::from_le_bytes([bytes[0], bytes[1]]);
+                    let col = u16::from_le_bytes([bytes[2], bytes[3]]);
+                    let ixfe = u16::from_le_bytes([bytes[4], bytes[5]]);
+                    sheets[sheet].cell_styles.push((row, col, ixfe));
+                    // A BIFF8 FORMULA's fShrFmla flag distinguishes shared
+                    // formulas from array cells that also point at a PtgExp anchor.
+                    if record.id == 0x0006
+                        && bytes.len() >= 27
+                        && bytes[14] & 0x08 == 0
+                        && bytes[20..23] == [5, 0, 0x01]
+                    {
+                        sheets[sheet]
+                            .cached_formula_cells
+                            .insert((u32::from(row), u32::from(col)));
+                    }
+                }
+                // MULBLANK: rw, colFirst, ixfe per column, colLast
+                0x00BE if record.len >= 8 => {
+                    let bytes = payload(data, record);
+                    let row = u16::from_le_bytes([bytes[0], bytes[1]]);
+                    let first = u16::from_le_bytes([bytes[2], bytes[3]]);
+                    for (offset, chunk) in bytes[4..record.len - 2].chunks_exact(2).enumerate() {
+                        let ixfe = u16::from_le_bytes([chunk[0], chunk[1]]);
+                        sheets[sheet]
+                            .cell_styles
+                            .push((row, first + offset as u16, ixfe));
+                    }
+                }
+                // MULRK: rw, colFirst, (ixfe, rk) per column, colLast
+                0x00BD if record.len >= 12 => {
+                    let bytes = payload(data, record);
+                    let row = u16::from_le_bytes([bytes[0], bytes[1]]);
+                    let first = u16::from_le_bytes([bytes[2], bytes[3]]);
+                    for (offset, chunk) in bytes[4..record.len - 2].chunks_exact(6).enumerate() {
+                        let ixfe = u16::from_le_bytes([chunk[0], chunk[1]]);
+                        sheets[sheet]
+                            .cell_styles
+                            .push((row, first + offset as u16, ixfe));
+                    }
+                }
+                id => {
+                    sheets[sheet].print.take_record(id, payload(data, record));
+                }
+            },
+        }
+        index += 1;
+    }
+
+    let blips = escher::parse_blips(&dgg);
+    XlsBinary {
+        blips,
+        sheets,
+        styles,
+        print_names,
+        biff8_codepage_misdeclared: biff8_codepage_misdeclared(data, &records),
+    }
+}
+
+/// True when the globals substream opens with a BIFF8 BOF (version 0x0600)
+/// and its CODEPAGE record declares anything but 1200.
+fn biff8_codepage_misdeclared(data: &[u8], records: &[Record]) -> bool {
+    let Some(bof) = records.first().filter(|r| r.id == 0x0809 && r.len >= 2) else {
+        return false;
+    };
+    let version = payload(data, bof);
+    if u16::from_le_bytes([version[0], version[1]]) != 0x0600 {
+        return false;
+    }
+    records
+        .iter()
+        .skip(1)
+        .take_while(|r| r.id != 0x0809)
+        .find(|r| r.id == 0x0042 && r.len >= 2)
+        .map(|r| {
+            let bytes = payload(data, r);
+            u16::from_le_bytes([bytes[0], bytes[1]]) != 1200
+        })
+        .unwrap_or(false)
+}

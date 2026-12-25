@@ -1,0 +1,92 @@
+.m-docx-workspace {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--surface);
+  color: var(--text-primary);
+}
+
+.m-docx-view,
+.m-docx-editor {
+  flex: 1;
+  min-height: 0;
+  /* room after the text for the floating row */
+  padding-bottom: var(--ds-floating-reserved, 0px);
+  overflow: auto;
+}
+
+.m-docx-flow {
+  box-sizing: border-box;
+  max-width: 70ch;
+  margin-inline: auto;
+  padding: var(--m-space-4);
+  font:
+    var(--docx-text-size, 1.2rem) / 1.6 'GenOffice Sans KR',
+    system-ui,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.m-docx-flow:lang(ko) {
+  word-break: keep-all;
+}
+
+:root[data-theme='light'] .m-docx-flow :is(span, sub, sup) {
+  color: var(--docx-run-ink, inherit);
+  background-color: var(--docx-run-highlight, transparent);
+}
+
+.m-docx-flow p {
+  margin-block: 0 0.65em;
+  white-space: pre-wrap;
+}
+
+.m-docx-flow :is(header, footer, aside) {
+  margin-block: var(--m-space-4);
+  padding-block: var(--m-space-2);
+  border-block-end: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: 0.85em;
+}
+
+.m-docx-flow table {
+  border-collapse: collapse;
+  min-width: 100%;
+}
+
+.m-docx-flow :is(td, th) {
+  min-width: 5ch;
+  padding: var(--m-space-2);
+  vertical-align: top;
+  border: 1px solid var(--border-subtle);
+}
+
+.m-docx-flow-table {
+  max-width: 100%;
+  overflow-x: auto;
+  margin-block-end: var(--m-space-3);
+}
+
+.m-docx-flow img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-block: var(--m-space-3);
+}
+
+.m-docx-flow a {
+  color: var(--accent);
+}
+
+.m-docx-message,
+.m-docx-find {
+  padding: var(--m-space-4);
+}
+
+.m-docx-find {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--m-space-2);
+}

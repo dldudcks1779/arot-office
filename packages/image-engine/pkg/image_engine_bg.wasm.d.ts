@@ -1,0 +1,36 @@
+/* tslint:disable */
+/* eslint-disable */
+export const memory: WebAssembly.Memory;
+export const __wbg_get_wasmfile_bytes: (a: number) => any;
+export const __wbg_get_wasmfile_height: (a: number) => number;
+export const __wbg_get_wasmfile_width: (a: number) => number;
+export const __wbg_set_wasmfile_bytes: (a: number, b: any) => void;
+export const __wbg_set_wasmfile_height: (a: number, b: number) => void;
+export const __wbg_set_wasmfile_width: (a: number, b: number) => void;
+export const __wbg_wasmfile_free: (a: number, b: number) => void;
+export const __wbg_wasmpicture_free: (a: number, b: number) => void;
+export const __wbg_wasmsession_free: (a: number, b: number) => void;
+export const wasmpicture_height: (a: number) => number;
+export const wasmpicture_rgba: (a: number) => any;
+export const wasmpicture_width: (a: number) => number;
+export const wasmsession_add_resource: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];
+export const wasmsession_apply: (a: number, b: number, c: number, d: number, e: number) => [number, number];
+export const wasmsession_composite: (a: number) => [number, number, number];
+export const wasmsession_encode: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];
+export const wasmsession_encode_within: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];
+export const wasmsession_faces: (a: number) => [number, number, number, number];
+export const wasmsession_from_rgba: (a: number, b: number, c: number, d: number) => [number, number, number];
+export const wasmsession_go_to: (a: number, b: number) => [number, number];
+export const wasmsession_info: (a: number) => [number, number];
+export const wasmsession_open: (a: number, b: number) => [number, number, number];
+export const wasmsession_preview: (a: number, b: number, c: number, d: number) => [number, number, number];
+export const wasmsession_redo: (a: number) => [number, number, number];
+export const wasmsession_set_cache_bytes: (a: number, b: number) => void;
+export const wasmsession_source: (a: number) => [number, number];
+export const wasmsession_undo: (a: number) => [number, number, number];
+export const __wbindgen_externrefs: WebAssembly.Table;
+export const __wbindgen_malloc: (a: number, b: number) => number;
+export const __wbindgen_free: (a: number, b: number, c: number) => void;
+export const __externref_table_dealloc: (a: number) => void;
+export const __wbindgen_realloc: (a: number, b: number, c: number, d: number) => number;
+export const __wbindgen_start: () => void;

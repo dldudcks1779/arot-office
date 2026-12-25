@@ -1,0 +1,83 @@
+{
+ "name": "casual",
+ "설명": "캐주얼형: 초록 주색에 주황·노랑 포인트, 둥근 제목 글꼴(한컴 말랑말랑)과 돋움 본문, 삽화가 있는 제호, 둥근 제목 띠, 상자 대신 선과 여백. 가정통신문·소식지·안내 자료·행사 홍보.",
+ "width": 180.0,
+ "color": {
+  "ink": "#1F2D2A",
+  "text": "#262B2A",
+  "muted": "#5F6B66",
+  "accent": "#1E7A5A",
+  "accent2": "#C4541A",
+  "line": "#BFCBC5",
+  "head_fill": "#E3F1EA",
+  "label_fill": "#E3F1EA",
+  "tint": "#F1F7F3",
+  "plate": "#E3F1EA"
+ },
+ "size": {
+  "body": 10.0,
+  "table": 9.2,
+  "chapter": 15.0,
+  "section": 11.8,
+  "sub": 10.2
+ },
+ "line": {
+  "body": 160,
+  "bullet": 154,
+  "table": 140
+ },
+ "rule": {
+  "thin": 0.15
+ },
+ "gap": {
+  "section": 3.6
+ },
+ "indent": 0.0,
+ "cover": "art",
+ "chapter": "pill",
+ "section": "dot",
+ "sub_mark": "",
+ "bullet": "●",
+ "table": "band",
+ "callout": "tint",
+ "flow_head": "round",
+ "flow_shades": [
+  "#1E7A5A",
+  "#1E7A5A",
+  "#1E7A5A",
+  "#1E7A5A",
+  "#1E7A5A"
+ ],
+ "bullet_scale": 0.5,
+ "look": "casual",
+ "hue_cycle": false,
+ "font": {
+  "body": "한컴산뜻돋움",
+  "head": "한컴 말랑말랑 Bold",
+  "display": "한컴 말랑말랑 Bold",
+  "num": "한컴 말랑말랑 Bold",
+  "table": "한컴산뜻돋움"
+ },
+ "palette": [
+  "#1E7A5A",
+  "#C4541A",
+  "#2F5D8A"
+ ],
+ "pop": "#F2C037",
+ "radius": 3.0,
+ "shadow": 0.0,
+ "cover_art": "field",
+ "image_style": "색연필과 수채 물감으로 그린 듯한 따뜻한 손그림 삽화, 초록과 주황 위주의 차분한 색, 흰 바탕, 글자 없음",
+ "page_num_side": "",
+ "outline_marks": [
+  "●",
+  "○",
+  "-",
+  "·"
+ ],
+ "outline_bold_top": true,
+ "outline_color": "#1E7A5A",
+ "wrap": "word",
+ "theme": "forest",
+ "tabs": false
+}

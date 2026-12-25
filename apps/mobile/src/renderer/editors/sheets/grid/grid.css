@@ -1,0 +1,332 @@
+/* Track T1 sheets, grid area (XLS-T8): sheet switcher, header menu, view menu,
+   and touch sizes for Univer's formula bar. Colors are tokens only. */
+
+/* Sheet switcher under the grid: 48 px tabs that slide sideways. */
+.m-sheets-tabs {
+  display: flex;
+  align-items: stretch;
+  flex-shrink: 0;
+  min-height: var(--m-hit);
+  background: var(--chrome-bg);
+  border-top: 1px solid var(--border-subtle);
+  padding: 0 var(--m-safe-right) 0 var(--m-safe-left);
+}
+
+.m-sheets-tabs-scroll {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: stretch;
+  gap: var(--m-space-half);
+  overflow-x: auto;
+  scrollbar-width: none;
+  /* keep tabs out of the screen-edge band of the back gesture */
+  padding-inline-end: var(--m-space-6);
+}
+
+.m-sheets-formula-toggle {
+  align-self: center;
+  flex-shrink: 0;
+  margin-inline-start: var(--m-space-3);
+  font-size: var(--m-text-body);
+  font-weight: 600;
+}
+
+.m-sheets-tabs-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.m-sheets-tab {
+  flex-shrink: 0;
+  min-width: var(--m-hit);
+  min-height: var(--m-hit);
+  max-width: 50vw;
+  padding: 0 var(--m-space-3);
+  border: 0;
+  border-radius: 0 0 var(--m-radius-control) var(--m-radius-control);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--m-text-body-s);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.m-sheets-tab[aria-selected='true'] {
+  background: var(--m-selected-bg);
+  color: var(--m-selected-fg);
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1px var(--m-selected-border);
+}
+
+.m-sheets-tab-add {
+  flex-shrink: 0;
+  align-self: center;
+  margin-inline-end: var(--m-space-4);
+}
+
+/* The floating AI button stands above the tabs (one hit height and their top line), so the
+   last tab stays pressable. Without tabs it keeps its usual place. */
+.ds-floating-row:has(.m-sheets-tabs) {
+  --m-floating-bottom: calc(max(var(--m-safe-bottom), var(--m-hit) + 1px) + var(--m-space-4));
+}
+
+/* Header menu: the size field under the entries. */
+.m-sheets-size-row,
+.m-sheets-rename {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-2);
+  margin-top: var(--m-space-3);
+  padding: var(--m-space-3) var(--m-space-3) 0;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.m-sheets-rename {
+  border-top: 0;
+  margin-top: 0;
+}
+
+.m-sheets-size-label {
+  color: var(--text-secondary);
+  font-size: var(--m-text-body-s);
+}
+
+.m-sheets-size-field {
+  display: flex;
+  align-items: center;
+  gap: var(--m-space-2);
+}
+
+.m-sheets-size-field .mobile-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.m-sheets-size-unit {
+  color: var(--text-secondary);
+  font-size: var(--m-text-body-s);
+}
+
+.m-sheets-rename-problem {
+  margin: 0;
+  color: var(--danger);
+  font-size: var(--m-text-body-s);
+}
+
+/* Keep the mounted Univer editor and move its workbench row below the canvas. */
+.m-sheets-grid-host section:has(> header > [data-u-comp='formula-bar']) {
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+.m-sheets-grid-host header:has(> [data-u-comp='formula-bar']) {
+  grid-row: 2;
+  width: 100%;
+  z-index: var(--m-z-page-1);
+  padding: 0 var(--m-safe-right) 0 var(--m-safe-left);
+  background: var(--chrome-bg);
+}
+
+.m-sheets-stage:not([data-formula-visible])
+  .m-sheets-grid-host
+  header:has(> [data-u-comp='formula-bar']) {
+  /* The editor still measures its canvas while the row is out of view. */
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+/* The keyboard bar owns confirm and cancel. Keep fx and the expansion control. */
+.m-sheets-stage
+  .m-sheets-grid-host
+  [data-u-comp='formula-bar']
+  > div:nth-child(2)
+  > div:first-child
+  > div
+  > span:not(:last-child),
+.m-sheets-stage[data-cell-editing]
+  .m-sheets-grid-host
+  [data-u-comp='formula-bar']
+  > div:first-child,
+.m-sheets-stage[data-cell-editing] .m-sheets-tabs {
+  display: none;
+}
+
+.m-sheets-grid-host [data-u-comp='formula-bar'] {
+  --m-formula-bar-height: var(--m-hit);
+  /* Center the desktop editor's 28 px first line in the taller touch row. */
+  --m-formula-editor-inset: calc((var(--m-formula-bar-height) - 28px) / 2);
+  min-height: var(--m-formula-bar-height);
+  background: var(--chrome-bg) !important;
+}
+
+.m-sheets-stage .m-sheets-grid-host [data-u-comp='formula-bar'] {
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* While a cell is edited (formulaBarEmphasis.ts marks the host): a taller bar
+   with an accent outline. The text grows through the editor document's own
+   size, since Univer draws it on a canvas (spec B4). The outline is inset so
+   the layout under the bar does not move. */
+.m-sheets-grid-host[data-formula-bar-emphasis] [data-u-comp='formula-bar'] {
+  --m-formula-bar-height: calc(var(--m-hit) + var(--m-space-3));
+  outline: 2px solid var(--m-accent);
+  outline-offset: -2px;
+}
+
+.m-sheets-grid-host [data-u-comp='formula-bar'] > div:nth-child(2),
+.m-sheets-grid-host [data-u-comp='formula-bar'] > div:nth-child(2) > div:last-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.m-sheets-grid-host
+  [data-u-comp='formula-bar']
+  > div:nth-child(2)
+  > div:last-child
+  > div:first-child {
+  min-width: 0;
+  margin-block-start: var(--m-formula-editor-inset);
+  background: transparent !important;
+}
+
+/* Keep the space above the measured canvas inside the editor's touch target. */
+.m-sheets-grid-host
+  [data-u-comp='formula-bar']
+  > div:nth-child(2)
+  > div:last-child
+  > div:first-child::before {
+  position: absolute;
+  inset: calc(-1 * var(--m-formula-editor-inset)) 0 100%;
+  content: '';
+}
+
+/* Univer inverts the white document background to black in dark mode.
+   Screen the canvas over the chrome so that black shows the chrome color. */
+.m-sheets-grid-host .univer-dark [data-u-comp='formula-bar'] canvas {
+  mix-blend-mode: screen;
+}
+
+.m-sheets-grid-host [data-u-comp='sheets-filter-panel'] {
+  max-width: calc(100vw - 2 * var(--m-space-2));
+}
+
+/* Match the virtual list's 48px stride and let the native checkbox label take the row hit. */
+.m-sheets-grid-host .m-sheets-filter-value {
+  display: flex;
+  min-height: 48px;
+}
+
+.m-sheets-grid-host .m-sheets-filter-value > div {
+  margin-block: 0;
+}
+
+.m-sheets-grid-host .m-sheets-filter-value [data-u-comp='checkbox']::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  cursor: pointer;
+}
+
+.m-sheets-grid-host .m-sheets-filter-value > div > span,
+.m-sheets-grid-host .m-sheets-filter-value a {
+  z-index: var(--m-z-page-1);
+}
+
+.m-sheets-grid-host .m-sheets-filter-value a {
+  position: relative;
+}
+
+.m-sheets-grid-host [data-u-comp='formula-bar'] > div:nth-child(2) > div:first-child {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.m-sheets-grid-host [data-u-comp='formula-bar'] > div:nth-child(2) > div:first-child > div {
+  width: auto;
+}
+
+.m-sheets-grid-host [data-u-comp='formula-bar'] > div:nth-child(2) > div:first-child > div > span,
+.m-sheets-grid-host
+  [data-u-comp='formula-bar']
+  > div:nth-child(2)
+  > div:last-child
+  > div:last-child {
+  min-width: var(--m-hit);
+  min-height: var(--m-hit);
+}
+
+/* Cell long-press / right-click menu sheet (V5). */
+.m-sheets-cell-menu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-2);
+}
+
+.m-sheets-cell-tiles {
+  padding: 0 var(--m-space-3) var(--m-space-2);
+}
+
+.m-sheets-cell-tiles .ds-action-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--m-space-2);
+}
+
+.m-sheets-cell-tiles .ds-action-tile {
+  min-height: calc(var(--m-hit) + var(--m-space-2));
+}
+
+.m-sheets-cell-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.m-sheets-cell-divider {
+  margin: var(--m-space-1) var(--m-space-3);
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.m-sheets-cell-subhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--m-space-2);
+  padding: 0 var(--m-space-3) var(--m-space-1);
+}
+
+.m-sheets-cell-subtitle {
+  min-width: 0;
+  color: var(--text-secondary);
+  font-size: var(--m-text-body-s);
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+
+[dir='rtl'] .m-sheets-cell-chevron {
+  transform: scaleX(-1);
+}
+
+.m-sheets-cell-full-load {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-4);
+  padding: 0 var(--m-space-4) var(--m-space-4);
+}
+
+.m-sheets-cell-full-load-body {
+  margin: 0;
+  font-size: var(--m-text-body-s);
+  line-height: var(--m-line-body);
+  color: var(--text-secondary);
+}
+
+.m-sheets-cell-full-load-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--m-space-2);
+}

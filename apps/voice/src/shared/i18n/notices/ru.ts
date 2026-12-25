@@ -1,0 +1,32 @@
+import type { zh } from './zh'
+
+export const ru = {
+  noticeAskBreak: 'Запись продолжилась после перерыва ({minutes} мин)',
+  noticeAskBreakBody: 'Оставить записанное с тех пор или удалить и завершить?',
+  noticeAskSleep: 'Запись остановилась, пока компьютер был в спящем режиме',
+  noticeAskSleepBody: 'Продолжить запись или завершить здесь?',
+  noticeSwitched: 'Запись идёт с другого микрофона',
+  noticeNoMicrophone: 'Нет работающего микрофона',
+  noticeNoMicrophoneBody: 'Запись продолжится, когда вы подключите микрофон.',
+  noticeNotAllowed: 'GenOffice не может использовать микрофон',
+  noticeNotAllowedBody: 'Разрешите это в параметрах системы, и запись продолжится.',
+  noticeNotRecording: 'Сейчас ничего не записывается',
+  noticeNotRecordingBody: 'Микрофон занят другой программой или системой.',
+  noticeNoSound: 'С микрофона не поступает звук',
+  noticeNoSoundBody: 'Проверьте, не отключён ли он. Запись продолжается.',
+  noticeNoSpeech: 'Уже 30 минут никто не говорит',
+  noticeNoSpeechBody: 'Вы ещё записываете?',
+  noticePausedLong: 'Запись приостановлена уже 30 минут',
+  noticePausedLongBody: 'Продолжить запись или завершить?',
+  noticeDiskLow: 'Диск почти заполнен',
+  noticeDiskLowBody: 'Когда место закончится, запись сохранится и завершится.',
+  noticeCannotWrite: 'Запись не удаётся сохранить на диск',
+  noticeCannotWriteBody: 'Она остаётся в памяти, попытки повторяются.',
+  noticeMaySleep: 'Не удалось запретить компьютеру засыпать',
+  noticeMaySleepBody:
+    'Если он уснёт, запись остановится. Время от времени пользуйтесь компьютером во время записи.',
+  noticeLost: 'Запись остановилась, и возобновить её не удалось',
+  noticeLostBody: 'Всё записанное до сих пор сохранено. Откройте запись.',
+  noticeEndedDisk: 'Запись завершилась, потому что диск заполнен',
+  noticeEndedBody: 'Всё записанное до этого момента сохранено.',
+} satisfies Record<keyof typeof zh, string>

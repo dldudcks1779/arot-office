@@ -1,0 +1,1022 @@
+{
+  "groups": {
+    "sound": [
+      {
+        "id": "transition",
+        "name": {
+          "en": "Transitions",
+          "ko": "전환",
+          "ja": "トランジション",
+          "zh-CN": "转场",
+          "es": "Transiciones"
+        }
+      },
+      {
+        "id": "accent",
+        "name": {
+          "en": "Accents",
+          "ko": "강조",
+          "ja": "強調",
+          "zh-CN": "强调",
+          "es": "Acentos"
+        }
+      },
+      {
+        "id": "quiz",
+        "name": {
+          "en": "Quiz and alerts",
+          "ko": "정답·알림",
+          "ja": "クイズ・通知",
+          "zh-CN": "答题与提示",
+          "es": "Concurso y avisos"
+        }
+      },
+      {
+        "id": "reaction",
+        "name": {
+          "en": "Reactions",
+          "ko": "반응",
+          "ja": "リアクション",
+          "zh-CN": "反应",
+          "es": "Reacciones"
+        }
+      },
+      {
+        "id": "life",
+        "name": {
+          "en": "Everyday",
+          "ko": "생활",
+          "ja": "生活音",
+          "zh-CN": "生活",
+          "es": "Cotidianos"
+        }
+      }
+    ],
+    "music": [
+      {
+        "id": "bright",
+        "name": {
+          "en": "Bright",
+          "ko": "밝은",
+          "ja": "明るい",
+          "zh-CN": "明快",
+          "es": "Alegre"
+        }
+      },
+      {
+        "id": "calm",
+        "name": {
+          "en": "Calm",
+          "ko": "잔잔한",
+          "ja": "穏やか",
+          "zh-CN": "舒缓",
+          "es": "Tranquila"
+        }
+      },
+      {
+        "id": "moving",
+        "name": {
+          "en": "Moving",
+          "ko": "감동",
+          "ja": "感動",
+          "zh-CN": "感人",
+          "es": "Emotiva"
+        }
+      },
+      {
+        "id": "info",
+        "name": {
+          "en": "Talks and news",
+          "ko": "발표·정보",
+          "ja": "発表・情報",
+          "zh-CN": "演讲与资讯",
+          "es": "Charlas y noticias"
+        }
+      },
+      {
+        "id": "groove",
+        "name": {
+          "en": "Upbeat",
+          "ko": "신나는",
+          "ja": "ノリのいい",
+          "zh-CN": "动感",
+          "es": "Movida"
+        }
+      },
+      {
+        "id": "playful",
+        "name": {
+          "en": "Playful",
+          "ko": "장난스러운",
+          "ja": "コミカル",
+          "zh-CN": "俏皮",
+          "es": "Juguetona"
+        }
+      },
+      {
+        "id": "epic",
+        "name": {
+          "en": "Epic",
+          "ko": "웅장한",
+          "ja": "壮大",
+          "zh-CN": "宏大",
+          "es": "Épica"
+        }
+      }
+    ]
+  },
+  "effects": [
+    {
+      "slug": "whoosh",
+      "group": "transition",
+      "name": {
+        "en": "Whoosh",
+        "ko": "휙",
+        "ja": "シュッ",
+        "zh-CN": "嗖",
+        "es": "Zas"
+      },
+      "tags": ["fast cut", "transition", "swipe"],
+      "source": {
+        "kind": "cc0",
+        "page": "https://bigsoundbank.com/whoosh-4-s1796.html",
+        "author": "Joseph SARDIN",
+        "download": "https://bigsoundbank.com/UPLOAD/flac/1796.flac",
+        "sha256": "b205f4843bd06ebd7f6ae2ffba259e2bb669f009f350b5ecdf196a36dda18153",
+        "cut": {
+          "start": 0,
+          "end": 0.85,
+          "fadeOut": 0.1
+        },
+        "license": "CC0-1.0"
+      },
+      "durationMs": 723
+    },
+    {
+      "slug": "whoosh-long",
+      "group": "transition",
+      "name": {
+        "en": "Long whoosh",
+        "ko": "휘이익",
+        "ja": "ヒューン",
+        "zh-CN": "长嗖声",
+        "es": "Zas largo"
+      },
+      "tags": ["slow transition", "fly in"],
+      "source": {
+        "kind": "made",
+        "recipe": "whoosh-long",
+        "sha256": "3c107477ec66c0431b5f9b6fcec8be17862a24946f75210e14fa54dfced711a4"
+      },
+      "durationMs": 1318
+    },
+    {
+      "slug": "swish",
+      "group": "transition",
+      "name": {
+        "en": "Swish",
+        "ko": "쓱",
+        "ja": "サッ",
+        "zh-CN": "唰",
+        "es": "Roce"
+      },
+      "tags": ["light", "slide", "text in"],
+      "source": {
+        "kind": "cc0",
+        "page": "https://bigsoundbank.com/whoosh-5-s1797.html",
+        "author": "Joseph SARDIN",
+        "download": "https://bigsoundbank.com/UPLOAD/flac/1797.flac",
+        "sha256": "effefd7a40ff61b245e49f036f370caad113f37803ffa9bb57122d0d3090ae94",
+        "cut": {
+          "start": 0
+        },
+        "license": "CC0-1.0"
+      },
+      "durationMs": 435
+    },
+    {
+      "slug": "suck-in",
+      "group": "transition",
+      "name": {
+        "en": "Reverse swoosh",
+        "ko": "빨려 들기",
+        "ja": "吸い込み",
+        "zh-CN": "吸入",
+        "es": "Absorción"
+      },
+      "tags": ["build up", "before a cut"],
+      "source": {
+        "kind": "made",
+        "recipe": "suck-in",
+        "sha256": "7db34b05ce053df437aa0093b5674f21422f8c260e6513e5589422ab19eb56d7"
+      },
+      "durationMs": 1027
+    },
+    {
+      "slug": "pop",
+      "group": "accent",
+      "name": {
+        "en": "Pop",
+        "ko": "뿅",
+        "ja": "ポン",
+        "zh-CN": "啵",
+        "es": "Pop"
+      },
+      "tags": ["appear", "text", "sticker"],
+      "source": {
+        "kind": "made",
+        "recipe": "pop",
+        "sha256": "2509dce4012b5e3cf0d042188333e3c802c68940b2a29419836c05ee27a46ac0"
+      },
+      "durationMs": 227
+    },
+    {
+      "slug": "dun-dun",
+      "group": "accent",
+      "name": {
+        "en": "Dun dun",
+        "ko": "두둥",
+        "ja": "ドドン",
+        "zh-CN": "咚咚",
+        "es": "Tan tan"
+      },
+      "tags": ["reveal", "tension", "entrance"],
+      "source": {
+        "kind": "made",
+        "recipe": "dun-dun",
+        "sha256": "adc609a07171705f66d03d929a707e4cb373b27c994c33666dc7970e925b9e7b"
+      },
+      "durationMs": 3407
+    },
+    {
+      "slug": "impact",
+      "group": "accent",
+      "name": {
+        "en": "Hit",
+        "ko": "쿵",
+        "ja": "ドン",
+        "zh-CN": "咚",
+        "es": "Golpe"
+      },
+      "tags": ["impact", "emphasis", "boom"],
+      "source": {
+        "kind": "cc0",
+        "page": "https://bigsoundbank.com/bass-tom-1-s2338.html",
+        "author": "Joseph SARDIN",
+        "download": "https://bigsoundbank.com/UPLOAD/flac/2338.flac",
+        "sha256": "62becd0497e5ecf8303fd53aefac988f83ffa3cfc99dd7eb461082ce6f5515e6",
+        "cut": {
+          "start": 0,
+          "end": 1.15,
+          "fadeOut": 0.3
+        },
+        "license": "CC0-1.0"
+      },
+      "durationMs": 1148
+    },
+    {
+      "slug": "sparkle",
+      "group": "accent",
+      "name": {
+        "en": "Sparkle",
+        "ko": "뾰로롱",
+        "ja": "キラキラ",
+        "zh-CN": "闪亮",
+        "es": "Destello"
+      },
+      "tags": ["magic", "shine", "change"],
+      "source": {
+        "kind": "made",
+        "recipe": "sparkle",
+        "sha256": "6103aaed5264bf1a8f8112eeccdeedd7e180766f904cb129e3c26a44c42a6c73"
+      },
+      "durationMs": 2207
+    },
+    {
+      "slug": "ding",
+      "group": "accent",
+      "name": {
+        "en": "Ding",
+        "ko": "띠링",
+        "ja": "チーン",
+        "zh-CN": "叮",
+        "es": "Ding"
+      },
+      "tags": ["idea", "notification", "bell"],
+      "source": {
+        "kind": "cc0",
+        "page": "https://bigsoundbank.com/counter-bell-3-s2531.html",
+        "author": "Joseph SARDIN",
+        "download": "https://bigsoundbank.com/UPLOAD/flac/2531.flac",
+        "sha256": "9c322257ae36b12e2c50c29291650e291c3415effa5b10c3acf55f8e9c547002",
+        "cut": {
+          "start": 0,
+          "end": 2.5,
+          "fadeOut": 1
+        },
+        "license": "CC0-1.0"
+      },
+      "durationMs": 2396
+    },
+    {
+      "slug": "correct",
+      "group": "quiz",
+      "name": {
+        "en": "Correct",
+        "ko": "딩동댕",
+        "ja": "ピンポン",
+        "zh-CN": "答对了",
+        "es": "Correcto"
+      },
+      "tags": ["right answer", "success"],
+      "source": {
+        "kind": "made",
+        "recipe": "correct",
+        "sha256": "c89638751c48ca00d3d29f2938d8d4f209a3c65344f9c7f7504cae8dcad8e1b7"
+      },
+      "durationMs": 2907
+    },
+    {
+      "slug": "wrong",
+      "group": "quiz",
+      "name": {
+        "en": "Wrong",
+        "ko": "땡",
+        "ja": "ブッブー",
+        "zh-CN": "答错了",
+        "es": "Incorrecto"
+      },
+      "tags": ["wrong answer", "fail", "buzzer"],
+      "source": {
+        "kind": "made",
+        "recipe": "wrong",
+        "sha256": "fd425f7832ef47164816ead372619c4b621682ef3991cd35ac4a3055f92e4480"
+      },
+      "durationMs": 957
+    },
+    {
+      "slug": "bleep",
+      "group": "quiz",
+      "name": {
+        "en": "Bleep",
+        "ko": "삐",
+        "ja": "ピー",
+        "zh-CN": "哔",
+        "es": "Pitido"
+      },
+      "tags": ["censor", "beep"],
+      "source": {
+        "kind": "made",
+        "recipe": "bleep",
+        "sha256": "bf178f1c76c58ebe39c52ba5c76066721f0eea292b19b0c538886e8e3666452d"
+      },
+      "durationMs": 1007
+    },
+    {
+      "slug": "tick",
+      "group": "quiz",
+      "name": {
+        "en": "Ticking",
+        "ko": "째깍째깍",
+        "ja": "チクタク",
+        "zh-CN": "嘀嗒",
+        "es": "Tictac"
+      },
+      "tags": ["clock", "waiting", "time"],
+      "source": {
+        "kind": "cc0",
+        "page": "https://bigsoundbank.com/clock-s0007.html",
+        "author": "Joseph SARDIN",
+        "download": "https://bigsoundbank.com/UPLOAD/bwf-en/0007.wav",
+        "sha256": "e80957071d2f6d12099666b7564e2029d45ee593733585318a35faf85144ec3c",
+        "cut": {
+          "start": 0.17,
+          "end": 4.17,
+          "fadeOut": 0.005
+        },
+        "license": "CC0-1.0"
+      },
+      "durationMs": 4007
+    },
+    {
+      "slug": "countdown",
+      "group": "quiz",
+      "name": {
+        "en": "Countdown",
+        "ko": "카운트다운",
+        "ja": "カウントダウン",
+        "zh-CN": "倒计时",
+        "es": "Cuenta atrás"
+      },
+      "tags": ["three two one", "start"],
+      "source": {
+        "kind": "made",
+        "recipe": "countdown",
+        "sha256": "8382323e1b7aa1f682fc0d464baa271c1b14189fcf55260f7e3b798b718688dd"
+      },
+      "durationMs": 3657
+    },
+    {
+      "slug": "boing",
+      "group": "reaction",
+      "name": {
+        "en": "Boing",
+        "ko": "띠용",
+        "ja": "ビヨーン",
+        "zh-CN": "嘣",
+        "es": "Boing"
+      },
+      "tags": ["surprise", "silly", "spring"],
+      "source": {
+        "kind": "made",
+        "recipe": "boing",
+        "sha256": "d8d6cf7af6926fdf1b0b4ac6af98fd1dd9c1deb5e6ad5ee50a8c2c22f0df5faa"
+      },
+      "durationMs": 1107
+    },
+    {
+      "slug": "rimshot",
+      "group": "reaction",
+      "name": {
+        "en": "Ba dum tss",
+        "ko": "두둥탁",
+        "ja": "バダム・ツッ",
+        "zh-CN": "咚咚嚓",
+        "es": "Ba dum tss"
+      },
+      "tags": ["joke", "punchline", "drum"],
+      "source": {
+        "kind": "cc0",
+        "page": "https://bigsoundbank.com/battery-joke-s0433.html",
+        "author": "SimonLacelle",
+        "download": "https://bigsoundbank.com/UPLOAD/bwf-en/0433.wav",
+        "sha256": "fcaccb2b26429964d1e134ed50870e9e15fe31cd5b20fb45e0e6e1ccf58890e5",
+        "cut": {
+          "start": 0,
+          "end": 2.6,
+          "fadeOut": 0.8
+        },
+        "license": "CC0-1.0"
+      },
+      "durationMs": 2607
+    },
+    {
+      "slug": "slide-down",
+      "group": "reaction",
+      "name": {
+        "en": "Slide whistle down",
+        "ko": "또르르",
+        "ja": "ヒュルル",
+        "zh-CN": "滑哨下降",
+        "es": "Silbato descendente"
+      },
+      "tags": ["fall", "awkward", "fail"],
+      "source": {
+        "kind": "cc0",
+        "page": "https://freesound.org/people/SamuelGremaud/sounds/517633/",
+        "author": "SamuelGremaud",
+        "download": "https://cdn.freesound.org/previews/517/517633_8031303-hq.mp3",
+        "sha256": "48a54d876805ad23c8b754cdd03ed9595d5ffaa506c27e833cecd991fcbdc39c",
+        "cut": {
+          "start": 3.3,
+          "end": 5.9,
+          "fadeOut": 0.1
+        },
+        "license": "CC0-1.0"
+      },
+      "durationMs": 2354
+    },
+    {
+      "slug": "sad-trombone",
+      "group": "reaction",
+      "name": {
+        "en": "Sad trombone",
+        "ko": "뿌우",
+        "ja": "残念トロンボーン",
+        "zh-CN": "悲伤长号",
+        "es": "Trombón triste"
+      },
+      "tags": ["fail", "disappointed"],
+      "source": {
+        "kind": "cc0",
+        "page": "https://freesound.org/people/kirbydx/sounds/175409/",
+        "author": "kirbydx",
+        "download": "https://cdn.freesound.org/previews/175/175409_1326576-hq.mp3",
+        "sha256": "6f2ca31e4280fa98eaa5050b7c572694ca3e4f3c0906f4304da1adca70fd003d",
+        "cut": {
+          "start": 0,
+          "end": 5,
+          "fadeOut": 0.1
+        },
+        "license": "CC0-1.0"
+      },
+      "durationMs": 4792
+    },
+    {
+      "slug": "applause",
+      "group": "life",
+      "name": {
+        "en": "Applause",
+        "ko": "박수",
+        "ja": "拍手",
+        "zh-CN": "掌声",
+        "es": "Aplausos"
+      },
+      "tags": ["clap", "audience", "praise"],
+      "source": {
+        "kind": "cc0",
+        "page": "https://bigsoundbank.com/applause-from-40-people-7-s3523.html",
+        "author": "Joseph SARDIN",
+        "download": "https://bigsoundbank.com/UPLOAD/flac/3523.flac",
+        "sha256": "74779de9d268ea9c239b4f7cde7dceb73b0224d4c54032fedc6d60f630bb54b4",
+        "cut": {
+          "start": 0,
+          "end": 7.5,
+          "fadeOut": 1.5
+        },
+        "license": "CC0-1.0"
+      },
+      "durationMs": 7498
+    },
+    {
+      "slug": "cheer",
+      "group": "life",
+      "name": {
+        "en": "Cheering",
+        "ko": "환호",
+        "ja": "歓声",
+        "zh-CN": "欢呼",
+        "es": "Vítores"
+      },
+      "tags": ["crowd", "celebrate"],
+      "source": {
+        "kind": "cc0",
+        "page": "https://bigsoundbank.com/shouts-and-applauses-of-teens-1-s0236.html",
+        "author": "DenisChardonnet",
+        "download": "https://bigsoundbank.com/UPLOAD/bwf-en/0236.wav",
+        "sha256": "5728c2dd46beca2cced469034193a4469b1f2357d20d9db638dfd11288dd3a87",
+        "cut": {
+          "start": 0,
+          "end": 3.7,
+          "fadeOut": 0.4
+        },
+        "license": "CC0-1.0"
+      },
+      "durationMs": 3707
+    },
+    {
+      "slug": "laugh",
+      "group": "life",
+      "name": {
+        "en": "Laughter",
+        "ko": "웃음",
+        "ja": "笑い声",
+        "zh-CN": "笑声",
+        "es": "Risas"
+      },
+      "tags": ["audience", "funny"],
+      "source": {
+        "kind": "cc0",
+        "page": "https://freesound.org/people/Kinoton/sounds/383207/",
+        "author": "Kinoton",
+        "download": "https://cdn.freesound.org/previews/383/383207_2247456-hq.mp3",
+        "sha256": "3861fcc77a3eb876ea28dc0752557116f19d56275aa17cafe9c3df1a40b38aaa",
+        "cut": {
+          "start": 10.4,
+          "end": 14.5,
+          "fadeOut": 0.3
+        },
+        "license": "CC0-1.0"
+      },
+      "durationMs": 3644
+    },
+    {
+      "slug": "camera",
+      "group": "life",
+      "name": {
+        "en": "Camera shutter",
+        "ko": "카메라 찰칵",
+        "ja": "シャッター",
+        "zh-CN": "快门",
+        "es": "Obturador"
+      },
+      "tags": ["photo", "snap", "freeze frame"],
+      "source": {
+        "kind": "cc0",
+        "page": "https://bigsoundbank.com/trigger-of-camera-1-s2394.html",
+        "author": "Joseph SARDIN",
+        "download": "https://bigsoundbank.com/UPLOAD/flac/2394.flac",
+        "sha256": "455ecd33df86b055b6b3370988799c861f8c1b96ed3b900b933876172de05328",
+        "license": "CC0-1.0"
+      },
+      "durationMs": 433
+    },
+    {
+      "slug": "typing",
+      "group": "life",
+      "name": {
+        "en": "Typing",
+        "ko": "타자",
+        "ja": "タイピング",
+        "zh-CN": "打字",
+        "es": "Teclear"
+      },
+      "tags": ["keyboard", "computer", "text appearing"],
+      "source": {
+        "kind": "cc0",
+        "page": "https://bigsoundbank.com/quick-imac-keyboard-s1731.html",
+        "author": "Joseph SARDIN",
+        "download": "https://bigsoundbank.com/UPLOAD/flac/1731.flac",
+        "sha256": "ee0eddf24d2fa84b30b0b49ddff95aff30485204456062ed37fdecda13941e8b",
+        "cut": {
+          "start": 0,
+          "end": 3.5,
+          "fadeOut": 0.08
+        },
+        "license": "CC0-1.0"
+      },
+      "durationMs": 3361
+    },
+    {
+      "slug": "page-turn",
+      "group": "life",
+      "name": {
+        "en": "Page turn",
+        "ko": "종이 넘기기",
+        "ja": "ページめくり",
+        "zh-CN": "翻页",
+        "es": "Pasar página"
+      },
+      "tags": ["paper", "book", "next"],
+      "source": {
+        "kind": "cc0",
+        "page": "https://bigsoundbank.com/pages-that-turn-9-s2216.html",
+        "author": "Joseph SARDIN",
+        "download": "https://bigsoundbank.com/UPLOAD/flac/2216.flac",
+        "sha256": "45d0776ae6de3b1517234766d6af9936a84e0afea667a4226ba385305cfa23d0",
+        "license": "CC0-1.0"
+      },
+      "durationMs": 1287
+    },
+    {
+      "slug": "knock",
+      "group": "life",
+      "name": {
+        "en": "Knock",
+        "ko": "문 두드리기",
+        "ja": "ノック",
+        "zh-CN": "敲门",
+        "es": "Llamar a la puerta"
+      },
+      "tags": ["door", "arrival"],
+      "source": {
+        "kind": "cc0",
+        "page": "https://bigsoundbank.com/door-s0015.html",
+        "author": "Joseph SARDIN",
+        "download": "https://bigsoundbank.com/UPLOAD/bwf-en/0015.wav",
+        "sha256": "7e00dc599d45f99c33bfbaa28dc93dde193ed06330f402030bdca5f87c41ddbb",
+        "cut": {
+          "start": 3.3,
+          "fadeOut": 0.05
+        },
+        "license": "CC0-1.0"
+      },
+      "durationMs": 766
+    },
+    {
+      "slug": "coins",
+      "group": "life",
+      "name": {
+        "en": "Coins",
+        "ko": "동전",
+        "ja": "コイン",
+        "zh-CN": "硬币",
+        "es": "Monedas"
+      },
+      "tags": ["money", "price", "cash"],
+      "source": {
+        "kind": "cc0",
+        "page": "https://bigsoundbank.com/coins-2-s0194.html",
+        "author": "Joseph SARDIN",
+        "download": "https://bigsoundbank.com/UPLOAD/bwf-en/0194.wav",
+        "sha256": "1efc145533bb9f58b91b534a50781bb190aa40949d758118b009ecaa0e69d9bd",
+        "cut": {
+          "start": 1,
+          "end": 2.6,
+          "fadeOut": 0.1
+        },
+        "license": "CC0-1.0"
+      },
+      "durationMs": 1475
+    },
+    {
+      "slug": "rain",
+      "group": "life",
+      "name": {
+        "en": "Rain",
+        "ko": "빗소리",
+        "ja": "雨音",
+        "zh-CN": "雨声",
+        "es": "Lluvia"
+      },
+      "tags": ["weather", "ambience", "calm"],
+      "source": {
+        "kind": "cc0",
+        "page": "https://bigsoundbank.com/summer-rain-on-terrace-s1019.html",
+        "author": "Joseph SARDIN",
+        "download": "https://bigsoundbank.com/UPLOAD/flac/1019.flac",
+        "sha256": "dcdf6917041694404ba26072a4fe7e6e60f5009ea7afe0d199339bc22ded861d",
+        "cut": {
+          "start": 0,
+          "end": 15,
+          "fadeIn": 0.3,
+          "fadeOut": 1.5
+        },
+        "license": "CC0-1.0"
+      },
+      "durationMs": 15007
+    }
+  ],
+  "music": [
+    {
+      "slug": "city-sunshine",
+      "group": "bright",
+      "name": {
+        "en": "City Sunshine",
+        "ko": "도시의 햇살",
+        "ja": "シティ・サンシャイン",
+        "zh-CN": "城市阳光",
+        "es": "Sol de ciudad"
+      },
+      "tags": ["upbeat", "happy", "vlog", "travel"],
+      "title": "City Sunshine",
+      "author": "Kevin MacLeod",
+      "page": "https://freepd.com/upbeat.php",
+      "archive": "https://web.archive.org/web/20231215103416/https://freepd.com/upbeat.php",
+      "durationMs": 185006,
+      "source": {
+        "kind": "cc0",
+        "license": "CC0-1.0",
+        "download": "https://raw.githubusercontent.com/0lhi/FreePD/HEAD/Upbeat/City%20Sunshine.mp3",
+        "sha256": "e05c1bd683174cff77d492b7ac77262ff4617f99f69d82564b66831cf48352d6"
+      },
+      "file": {
+        "url": "https://github.com/pblsketch/ieumoffice/releases/download/video-music-1/city-sunshine.ogg",
+        "bytes": 3712448,
+        "sha256": "44ea1bebd30745f9233088a5c7c2895323b3fca5596762bbb2c71006a995677a"
+      }
+    },
+    {
+      "slug": "happy-whistling-ukulele",
+      "group": "bright",
+      "name": {
+        "en": "Happy Whistling Ukulele",
+        "ko": "휘파람 우쿨렐레",
+        "ja": "口笛とウクレレ",
+        "zh-CN": "口哨尤克里里",
+        "es": "Ukelele silbado"
+      },
+      "tags": ["cheerful", "ukulele", "whistle", "daily life"],
+      "title": "Happy Whistling Ukulele",
+      "author": "Rafael Krux",
+      "page": "https://freepd.com/upbeat.php",
+      "archive": "https://web.archive.org/web/20231215103416/https://freepd.com/upbeat.php",
+      "durationMs": 123331,
+      "source": {
+        "kind": "cc0",
+        "license": "CC0-1.0",
+        "download": "https://raw.githubusercontent.com/0lhi/FreePD/HEAD/Upbeat/Happy%20Whistling%20Ukulele.mp3",
+        "sha256": "ed4059c8fba8673d657e85175ff54eaa32cef9e43f688f164bef585e6e65cf15"
+      },
+      "file": {
+        "url": "https://github.com/pblsketch/ieumoffice/releases/download/video-music-1/happy-whistling-ukulele.ogg",
+        "bytes": 2445490,
+        "sha256": "5c85ee698f75a33782c0698aa4c5edfc01cd9417707c34b92c09c40cb1de8690"
+      }
+    },
+    {
+      "slug": "be-chillin",
+      "group": "calm",
+      "name": {
+        "en": "Be Chillin",
+        "ko": "느긋하게",
+        "ja": "のんびり",
+        "zh-CN": "悠闲",
+        "es": "Con calma"
+      },
+      "tags": ["chill", "relaxed", "background"],
+      "title": "Be Chillin",
+      "author": "Alexander Nakarada",
+      "page": "https://freepd.com/upbeat.php",
+      "archive": "https://web.archive.org/web/20231215103416/https://freepd.com/upbeat.php",
+      "durationMs": 202560,
+      "source": {
+        "kind": "cc0",
+        "license": "CC0-1.0",
+        "download": "https://raw.githubusercontent.com/0lhi/FreePD/HEAD/Upbeat/Be%20Chillin.mp3",
+        "sha256": "1abaa9455ced505f10306b34d1fe569a43be28809ae39e62f422c69f312a74cb"
+      },
+      "file": {
+        "url": "https://github.com/pblsketch/ieumoffice/releases/download/video-music-1/be-chillin.ogg",
+        "bytes": 3507117,
+        "sha256": "2ce928e07e374af983f59e407a296628e2e84d5abb2dda3de7e122f6ca314d4c"
+      }
+    },
+    {
+      "slug": "cup-of-tea",
+      "group": "calm",
+      "name": {
+        "en": "A Cup of Tea",
+        "ko": "차 한 잔",
+        "ja": "一杯のお茶",
+        "zh-CN": "一杯茶",
+        "es": "Una taza de té"
+      },
+      "tags": ["lofi", "cozy", "study", "cafe"],
+      "title": "A cup of tea",
+      "author": "Snabisch",
+      "page": "https://opengameart.org/content/lofi-compilation",
+      "archive": "https://web.archive.org/web/2026/https://opengameart.org/content/lofi-compilation",
+      "durationMs": 168758,
+      "source": {
+        "kind": "cc0",
+        "license": "CC0-1.0",
+        "download": "https://opengameart.org/sites/default/files/A%20cup%20of%20tea_0.mp3",
+        "sha256": "03f8128bfa193e9fee5f0647f189baeb7adbf2a1f7b0fecf849ad57e6355091c"
+      },
+      "file": {
+        "url": "https://github.com/pblsketch/ieumoffice/releases/download/video-music-1/cup-of-tea.ogg",
+        "bytes": 2797000,
+        "sha256": "737d987ca182140a1f20703dd60df19136e3f75a78ac9cf7b6d3535a86e80ee3"
+      }
+    },
+    {
+      "slug": "lovely-piano",
+      "group": "moving",
+      "name": {
+        "en": "Lovely Piano Song",
+        "ko": "사랑스러운 피아노",
+        "ja": "やさしいピアノ",
+        "zh-CN": "可爱钢琴曲",
+        "es": "Piano encantador"
+      },
+      "tags": ["piano", "tender", "memories", "family"],
+      "title": "Lovely Piano Song",
+      "author": "Rafael Krux",
+      "page": "https://freepd.com/romantic.php",
+      "archive": "https://web.archive.org/web/20220103203404/https://www.freepd.com/romantic.php",
+      "durationMs": 95876,
+      "source": {
+        "kind": "cc0",
+        "license": "CC0-1.0",
+        "download": "https://raw.githubusercontent.com/0lhi/FreePD/HEAD/Romance/Lovely%20Piano%20Song.mp3",
+        "sha256": "4c8e8fbda8f2e6cbfa22db6689faa4eb0fd1bb7f3163ade72aff37fdd0fb9388"
+      },
+      "file": {
+        "url": "https://github.com/pblsketch/ieumoffice/releases/download/video-music-1/lovely-piano.ogg",
+        "bytes": 1827221,
+        "sha256": "27852d94cc4b1129ea3bd5a690815bf9418f469da84644e4b70f1b9fe6b7e6c5"
+      }
+    },
+    {
+      "slug": "inspiration",
+      "group": "info",
+      "name": {
+        "en": "Inspiration",
+        "ko": "영감",
+        "ja": "インスピレーション",
+        "zh-CN": "灵感",
+        "es": "Inspiración"
+      },
+      "tags": ["corporate", "presentation", "hopeful"],
+      "title": "Inspiration",
+      "author": "Rafael Krux",
+      "page": "https://freepd.com/upbeat.php",
+      "archive": "https://web.archive.org/web/20231215103416/https://freepd.com/upbeat.php",
+      "durationMs": 138377,
+      "source": {
+        "kind": "cc0",
+        "license": "CC0-1.0",
+        "download": "https://raw.githubusercontent.com/0lhi/FreePD/HEAD/Upbeat/Inspiration.mp3",
+        "sha256": "a254227da398809c79a0c753073a3a92c7341672abc92bb0166b6326e126f0b4"
+      },
+      "file": {
+        "url": "https://github.com/pblsketch/ieumoffice/releases/download/video-music-1/inspiration.ogg",
+        "bytes": 2860696,
+        "sha256": "f14c6e4a643627872c98146b631da9e4c0c368cf9fb22a6d81e2782e47ee7114"
+      }
+    },
+    {
+      "slug": "stereotype-news",
+      "group": "info",
+      "name": {
+        "en": "Stereotype News",
+        "ko": "뉴스",
+        "ja": "ニュース",
+        "zh-CN": "新闻",
+        "es": "Noticias"
+      },
+      "tags": ["news", "report", "intro"],
+      "title": "Stereotype News",
+      "author": "Rafael Krux",
+      "page": "https://freepd.com/upbeat.php",
+      "archive": "https://web.archive.org/web/20231215103416/https://freepd.com/upbeat.php",
+      "durationMs": 65678,
+      "source": {
+        "kind": "cc0",
+        "license": "CC0-1.0",
+        "download": "https://raw.githubusercontent.com/0lhi/FreePD/HEAD/Upbeat/Stereotype%20News.mp3",
+        "sha256": "be0c93c2c4d59ec054e8f214eae3ce9bca83005491943ce1f8bf0086f2764d9f"
+      },
+      "file": {
+        "url": "https://github.com/pblsketch/ieumoffice/releases/download/video-music-1/stereotype-news.ogg",
+        "bytes": 1089758,
+        "sha256": "0f4019249110f8fa9c7558bf20276f43126a23c01d333a882a0e5a049bcd7a95"
+      }
+    },
+    {
+      "slug": "funky-energy",
+      "group": "groove",
+      "name": {
+        "en": "Funky Energy Loop",
+        "ko": "펑키 에너지",
+        "ja": "ファンキー・エナジー",
+        "zh-CN": "放克能量",
+        "es": "Energía funky"
+      },
+      "tags": ["funk", "energetic", "dance", "loop"],
+      "title": "Funky Energy Loop",
+      "author": "Kevin MacLeod",
+      "page": "https://freepd.com/scoring.php",
+      "archive": "https://web.archive.org/web/20231215103623/https://freepd.com/scoring.php",
+      "durationMs": 202508,
+      "source": {
+        "kind": "cc0",
+        "license": "CC0-1.0",
+        "download": "https://raw.githubusercontent.com/0lhi/FreePD/HEAD/Scoring/Funky%20Energy%20Loop.mp3",
+        "sha256": "b7990b4287cc345b2f42af743c96e26e126b2b03adfad661961a28640fb94c55"
+      },
+      "file": {
+        "url": "https://github.com/pblsketch/ieumoffice/releases/download/video-music-1/funky-energy.ogg",
+        "bytes": 3250752,
+        "sha256": "f8bc7007140e4502099ec6a7ff084564cc31e459d5b16bb13863df6fc9a0112d"
+      }
+    },
+    {
+      "slug": "busybody",
+      "group": "playful",
+      "name": {
+        "en": "Busybody",
+        "ko": "바쁘다 바빠",
+        "ja": "せわしない",
+        "zh-CN": "忙忙碌碌",
+        "es": "Entrometido"
+      },
+      "tags": ["comedy", "quirky", "sneaky"],
+      "title": "Busybody",
+      "author": "Bryan Teoh",
+      "page": "https://freepd.com/comedy.php",
+      "archive": "https://web.archive.org/web/20231215103726/https://freepd.com/comedy.php",
+      "durationMs": 86407,
+      "source": {
+        "kind": "cc0",
+        "license": "CC0-1.0",
+        "download": "https://raw.githubusercontent.com/0lhi/FreePD/HEAD/Comedy/Busybody.mp3",
+        "sha256": "5170e23bc9a24f870b896965832c268e87db18418bd1ca9aa361ef5f52d67f98"
+      },
+      "file": {
+        "url": "https://github.com/pblsketch/ieumoffice/releases/download/video-music-1/busybody.ogg",
+        "bytes": 1470833,
+        "sha256": "fe81de23db31f496b054a8750dc31cc1ac94fd71abba5362cc161f38d0598438"
+      }
+    },
+    {
+      "slug": "emotional-blockbuster",
+      "group": "epic",
+      "name": {
+        "en": "Emotional Blockbuster",
+        "ko": "감동 블록버스터",
+        "ja": "感動の大作",
+        "zh-CN": "感人大片",
+        "es": "Superproducción emotiva"
+      },
+      "tags": ["cinematic", "orchestra", "trailer", "dramatic"],
+      "title": "Emotional Blockbuster 2",
+      "author": "Rafael Krux",
+      "page": "https://freepd.com/epic.php",
+      "archive": "https://web.archive.org/web/20220103210534/https://www.freepd.com/epic.php",
+      "durationMs": 131873,
+      "source": {
+        "kind": "cc0",
+        "license": "CC0-1.0",
+        "download": "https://raw.githubusercontent.com/0lhi/FreePD/HEAD/Epic/Emotional%20Blockbuster%202.mp3",
+        "sha256": "c852ba17efb6ea4967b60b533fac93770362c369ca9811c50f146cf855350f0d"
+      },
+      "file": {
+        "url": "https://github.com/pblsketch/ieumoffice/releases/download/video-music-1/emotional-blockbuster.ogg",
+        "bytes": 2107867,
+        "sha256": "80aeb1342158acce7d7a28e4669feb84f92dab791e99336b80330ef289968350"
+      }
+    }
+  ]
+}

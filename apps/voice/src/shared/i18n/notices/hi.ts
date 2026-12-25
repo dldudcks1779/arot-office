@@ -1,0 +1,32 @@
+import type { zh } from './zh'
+
+export const hi = {
+  noticeAskBreak: '{minutes} मिनट की रुकावट के बाद रिकॉर्डिंग जारी रही',
+  noticeAskBreakBody: 'तब से जो रिकॉर्ड हुआ उसे रखें, या हटाकर समाप्त करें?',
+  noticeAskSleep: 'कंप्यूटर के स्लीप में जाने पर रिकॉर्डिंग रुक गई',
+  noticeAskSleepBody: 'रिकॉर्डिंग आगे बढ़ाएँ, या यहीं समाप्त करें?',
+  noticeSwitched: 'अब दूसरे माइक्रोफ़ोन से रिकॉर्डिंग हो रही है',
+  noticeNoMicrophone: 'कोई माइक्रोफ़ोन काम नहीं कर रहा',
+  noticeNoMicrophoneBody: 'माइक्रोफ़ोन जोड़ने पर रिकॉर्डिंग आगे बढ़ेगी।',
+  noticeNotAllowed: 'GenOffice को माइक्रोफ़ोन इस्तेमाल करने की अनुमति नहीं है',
+  noticeNotAllowedBody: 'सिस्टम सेटिंग्स में अनुमति दें, रिकॉर्डिंग आगे बढ़ेगी।',
+  noticeNotRecording: 'अभी कुछ भी रिकॉर्ड नहीं हो रहा है',
+  noticeNotRecordingBody: 'कोई दूसरा प्रोग्राम या सिस्टम माइक्रोफ़ोन इस्तेमाल कर रहा है।',
+  noticeNoSound: 'माइक्रोफ़ोन से आवाज़ नहीं आ रही है',
+  noticeNoSoundBody: 'जांचें कि वह म्यूट तो नहीं है। रिकॉर्डिंग चल रही है।',
+  noticeNoSpeech: '30 मिनट से कोई नहीं बोला है',
+  noticeNoSpeechBody: 'क्या आप अब भी रिकॉर्ड कर रहे हैं?',
+  noticePausedLong: 'रिकॉर्डिंग 30 मिनट से रुकी हुई है',
+  noticePausedLongBody: 'रिकॉर्डिंग आगे बढ़ाएँ, या समाप्त करें?',
+  noticeDiskLow: 'डिस्क लगभग भर गई है',
+  noticeDiskLowBody: 'जगह ख़त्म होने पर रिकॉर्डिंग सहेजी जाएगी और समाप्त हो जाएगी।',
+  noticeCannotWrite: 'रिकॉर्डिंग डिस्क पर नहीं लिखी जा सकती',
+  noticeCannotWriteBody: 'इसे मेमोरी में रखा गया है और फिर से प्रयास हो रहा है।',
+  noticeMaySleep: 'कंप्यूटर को जगाए नहीं रखा जा सका',
+  noticeMaySleepBody:
+    'कंप्यूटर स्लीप में गया तो रिकॉर्डिंग रुक जाएगी। रिकॉर्डिंग के दौरान बीच-बीच में कंप्यूटर इस्तेमाल करें।',
+  noticeLost: 'रिकॉर्डिंग रुक गई और फिर से शुरू नहीं हो सकी',
+  noticeLostBody: 'अब तक जो रिकॉर्ड हुआ वह मौजूद है। रिकॉर्डिंग खोलें।',
+  noticeEndedDisk: 'डिस्क भर जाने से रिकॉर्डिंग समाप्त हो गई',
+  noticeEndedBody: 'तब तक जो रिकॉर्ड हुआ वह मौजूद है।',
+} satisfies Record<keyof typeof zh, string>

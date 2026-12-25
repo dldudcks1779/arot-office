@@ -1,0 +1,208 @@
+/* Editor shell.
+ * Moved verbatim from mobile-tokens.css (design system split); the import order there
+ * keeps the original cascade. Colors only reference @genoffice/ui/tokens.css variables. */
+
+/* The open document's editor; kept as it is, out of sight, under the settings. */
+.mobile-editor-layer {
+  height: 100%;
+  width: 100%;
+}
+
+.mobile-editor-layer[data-covered='true'] {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* ── Editor Shell ──────────────────────────────────────────────────────── */
+
+.mobile-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  background: var(--surface);
+  overflow: hidden;
+  overflow: clip;
+}
+
+.mobile-editor-header {
+  display: flex;
+  align-items: center;
+  gap: var(--m-space-1);
+  min-height: calc(var(--m-editor-bar-h) + var(--m-safe-top));
+  padding: var(--m-safe-top) calc(var(--m-space-1) + var(--m-safe-right)) 0
+    calc(var(--m-space-1) + var(--m-safe-left));
+  background: var(--chrome-bg);
+  border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+  z-index: var(--m-z-header);
+}
+
+.mobile-editor-header .mobile-icon-btn {
+  width: var(--m-hit);
+  height: var(--m-hit);
+}
+
+.mobile-editor-header .mobile-text-btn {
+  min-height: var(--m-hit);
+  padding: 0 var(--m-space-2);
+}
+
+.mobile-header-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: var(--m-space-2);
+  min-width: 0;
+  flex: 1;
+  padding-inline-end: var(--m-space-1);
+}
+
+.mobile-header-title {
+  position: relative;
+  display: block;
+  margin: 0;
+  font-size: var(--m-text-body);
+  font-weight: 600;
+  line-height: var(--m-line-tight);
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* the name keeps its own direction (dir=auto) but starts at the screen's start side */
+html[dir='rtl'] .mobile-header-title {
+  text-align: right;
+}
+
+/* no gap: the 48px buttons touch, so nothing between them is dead */
+.mobile-header-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+}
+
+/* A phone on its side with its keyboard up leaves two or three lines: they are for the text.
+ * The bars, the notice and the tip are back as soon as the keyboard closes. */
+html[data-short] .mobile-shell :is(.ds-edit-bar-top, .ds-edit-bar-above-keyboard),
+html[data-short] .mobile-shell > .ds-inline-notice,
+html[data-short] .home-run-tip {
+  display: none;
+}
+
+html[data-short] .mobile-editor-stage {
+  padding-top: 0;
+}
+
+.mobile-workspace-row {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  overflow: clip;
+}
+
+.mobile-editor-stage {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding-top: var(--m-tip-inset-top, 0px);
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  position: relative;
+}
+
+.mobile-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--m-kb) + var(--m-safe-bottom) + var(--m-toolbar-h) + var(--m-space-6));
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--m-space-2);
+  max-width: min(calc(100vw - 2 * var(--m-space-4)), 560px);
+  min-height: var(--m-btn-h);
+  padding: var(--m-space-2) var(--m-space-2) var(--m-space-2) var(--m-space-4);
+  border-radius: var(--m-radius-card);
+  background: var(--m-primary);
+  color: var(--m-on-primary);
+  font-size: var(--m-text-body-s);
+  font-weight: 600;
+  box-shadow: var(--m-elev-2);
+  z-index: var(--m-z-modal);
+}
+
+/* The start side of the document (page previews): left, or right in right-to-left languages. */
+.mobile-start-panel {
+  --start-panel-safe: var(--m-safe-left);
+
+  order: -1;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  width: calc(var(--m-start-panel-w) + var(--start-panel-safe));
+  min-height: 0;
+  padding-inline-start: var(--start-panel-safe);
+  border-inline-end: 1px solid var(--border);
+  background: var(--surface);
+}
+
+html[dir='rtl'] .mobile-start-panel {
+  --start-panel-safe: var(--m-safe-right);
+}
+
+/* beside the panel the document no longer reaches the screen's edge */
+html:not([dir='rtl']) .mobile-editor-stage[data-start-panel] {
+  --m-safe-left: 0px;
+}
+
+html[dir='rtl'] .mobile-editor-stage[data-start-panel] {
+  --m-safe-right: 0px;
+}
+
+.mobile-tablet-ai-dock {
+  width: var(--m-panel-w);
+  border-left: 1px solid var(--border);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  padding: var(--m-space-3);
+  /* Lift the dock's bottom above the on-screen keyboard so the composer stays visible. */
+  padding-bottom: calc(var(--m-space-3) + var(--m-kb));
+  min-height: 0;
+}
+
+/* The dock's title row keeps its height; the AI panel takes only what is left below it. */
+.mobile-tablet-ai-dock > .mobile-sheet-header {
+  flex-shrink: 0;
+}
+
+.mobile-tablet-ai-dock > .mobile-ai-panel {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.mobile-header-view-pill:active {
+  background: var(--pressed);
+}
+
+.mobile-header-view-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--m-space-1);
+  min-height: var(--m-hit);
+  margin-inline: var(--m-space-half);
+  padding: 0 var(--m-space-3);
+  border-radius: var(--m-radius-full);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-primary);
+  font-size: var(--m-text-body-s);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}

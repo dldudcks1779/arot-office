@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ieum_voice_channel_recording">Ghi âm</string>
+    <string name="ieum_voice_channel_alerts">Cảnh báo ghi âm</string>
+    <string name="ieum_voice_recording">Đang ghi âm</string>
+    <string name="ieum_voice_paused">Đã tạm dừng</string>
+    <string name="ieum_voice_waiting">Đang chờ micrô</string>
+    <string name="ieum_voice_waiting_call">Tiếp tục sau cuộc gọi hoặc âm thanh khác</string>
+    <string name="ieum_voice_saving">Đang lưu bản ghi</string>
+    <string name="ieum_voice_so_far">Đã ghi đến giờ: %1$s</string>
+    <string name="ieum_voice_finish">Kết thúc</string>
+    <string name="ieum_voice_mic_phone">Micrô điện thoại</string>
+    <string name="ieum_voice_mic_headset">Micrô tai nghe</string>
+    <string name="ieum_voice_mic_usb">Micrô USB</string>
+
+    <string name="ieum_voice_ask_break">Giữ phần sau chỗ gián đoạn?</string>
+    <string name="ieum_voice_ask_break_text">Ghi âm đã gián đoạn %1$s và đang chạy lại. Chạm để chọn. Ghi âm vẫn tiếp tục cho đến khi bạn chọn.</string>
+    <string name="ieum_voice_not_recording">Hiện không có gì đang được ghi âm</string>
+    <string name="ieum_voice_not_recording_text">Ghi âm đã gián đoạn %1$s trước. Ghi âm sẽ tiếp tục khi micrô rảnh.</string>
+    <string name="ieum_voice_no_microphone">Không có micrô nào hoạt động</string>
+    <string name="ieum_voice_no_microphone_text">Ghi âm sẽ tiếp tục ngay khi có micrô hoạt động.</string>
+    <string name="ieum_voice_not_allowed">Micrô chưa được cho phép</string>
+    <string name="ieum_voice_not_allowed_text">Hãy cho phép trong cài đặt để tiếp tục ghi âm.</string>
+    <string name="ieum_voice_open_app">Ghi âm đã dừng</string>
+    <string name="ieum_voice_open_app_text">Chạm để tiếp tục. Phần đã ghi vẫn an toàn.</string>
+    <string name="ieum_voice_no_sound">Micrô không có âm thanh</string>
+    <string name="ieum_voice_no_sound_text">Ghi âm vẫn đang chạy.</string>
+    <string name="ieum_voice_no_speech">Vẫn đang ghi âm</string>
+    <string name="ieum_voice_no_speech_text">Đã 30 phút không có ai nói.</string>
+    <string name="ieum_voice_paused_long">Ghi âm vẫn đang tạm dừng</string>
+    <string name="ieum_voice_paused_long_text">Đã tạm dừng 30 phút.</string>
+    <string name="ieum_voice_disk_low">Còn ít chỗ trống</string>
+    <string name="ieum_voice_disk_low_text">Khi hết chỗ, bản ghi sẽ được lưu và kết thúc.</string>
+    <string name="ieum_voice_cannot_write">Không thể lưu bản ghi</string>
+    <string name="ieum_voice_cannot_write_text">Hãy giải phóng dung lượng. Đến lúc đó âm thanh được giữ trong RAM.</string>
+    <string name="ieum_voice_switched">Đã đổi micrô</string>
+    <string name="ieum_voice_switched_text">Đang ghi âm bằng: %1$s</string>
+    <string name="ieum_voice_ended">Đã kết thúc ghi âm</string>
+    <string name="ieum_voice_ended_text">Chạm để lưu.</string>
+    <string name="ieum_voice_ended_disk">Đã kết thúc ghi âm: hết chỗ trống</string>
+    <string name="ieum_voice_ended_disk_text">Mọi thứ đến đây vẫn an toàn. Chạm để lưu.</string>
+
+    <string name="ieum_voice_channel_hearing">Chép lời</string>
+    <string name="ieum_voice_hearing">Đang chép lời</string>
+    <string name="ieum_voice_hearing_voices">Phân biệt người nói</string>
+    <string name="ieum_voice_hearing_resting">Tiếp tục sau khi ghi âm xong</string>
+    <string name="ieum_voice_hearing_stop">Dừng</string>
+    <string name="ieum_voice_fetching">Đang tải các mô hình giọng nói</string>
+    <string name="ieum_voice_fetching_wifi">Việc tải sẽ tiếp tục khi điện thoại có Wi‑Fi</string>
+    <string name="ieum_voice_fetching_network">Việc tải sẽ tiếp tục khi điện thoại có mạng</string>
+    <string name="ieum_voice_fetching_ended">Việc tải chưa xong. Bạn có thể tiếp tục trong ứng dụng.</string>
+    <string name="ieum_voice_fetching_stopped">Đã dừng tải</string>
+    <string name="ieum_voice_fetched">Sẵn sàng chép lời</string>
+    <string name="ieum_voice_fetched_text">Giờ đây điện thoại này có thể chép lời ghi chú giọng nói.</string>
+    <string name="ieum_voice_heard">Đã chép lời xong</string>
+    <string name="ieum_voice_heard_text">Chạm để xem.</string>
+    <string name="ieum_voice_hearing_ended">Đã dừng chép lời</string>
+    <string name="ieum_voice_hearing_ended_text">Phần đã xong vẫn còn. Bạn có thể tiếp tục trong ứng dụng.</string>
+    <string name="ieum_voice_hearing_hot">Điện thoại quá nóng nên việc chép lời đã dừng. Hãy thử lại khi máy nguội.</string>
+    <string name="ieum_voice_hearing_memory">Không đủ bộ nhớ để chép lời. Hãy đóng các ứng dụng khác rồi thử lại.</string>
+    <string name="ieum_voice_hearing_disk">Điện thoại không đủ chỗ trống.</string>
+</resources>

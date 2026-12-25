@@ -1,0 +1,27 @@
+import type { zh } from './zh'
+
+export const pl = {
+  speaker: 'Osoba {n}',
+  minutes: '{minutes} min',
+  seconds: '{seconds} s',
+  items: 'Znaczniki i zapiski',
+  mark: 'Znacznik',
+  missing: 'brak {length}',
+  missingWhy: 'brak {length} ({why})',
+  append: 'nagrano później',
+  pause: 'wstrzymano',
+  call: 'połączenie',
+  microphone: 'brak mikrofonu',
+  sleep: 'komputer uśpiony',
+  recorder: 'błąd nagrywania',
+  system: 'system',
+  memo: 'Zapisek',
+  transcript: 'Transkrypcja',
+  columnStart: 'Początek',
+  columnEnd: 'Koniec',
+  columnSpeaker: 'Osoba',
+  columnText: 'Tekst',
+  columnTime: 'Czas',
+  columnKind: 'Rodzaj',
+  columnContent: 'Treść',
+} satisfies Record<keyof typeof zh, string>

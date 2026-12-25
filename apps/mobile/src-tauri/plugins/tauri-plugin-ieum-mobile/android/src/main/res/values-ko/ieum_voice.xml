@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ieum_voice_channel_recording">녹음</string>
+    <string name="ieum_voice_channel_alerts">녹음 알림</string>
+    <string name="ieum_voice_recording">녹음 중</string>
+    <string name="ieum_voice_paused">잠시 멈춤</string>
+    <string name="ieum_voice_waiting">마이크를 기다리는 중</string>
+    <string name="ieum_voice_waiting_call">전화 등이 끝나면 이어서 녹음합니다</string>
+    <string name="ieum_voice_saving">녹음을 저장하는 중</string>
+    <string name="ieum_voice_so_far">지금까지 녹음한 길이: %1$s</string>
+    <string name="ieum_voice_finish">마치기</string>
+    <string name="ieum_voice_mic_phone">휴대폰 마이크</string>
+    <string name="ieum_voice_mic_headset">이어폰 마이크</string>
+    <string name="ieum_voice_mic_usb">USB 마이크</string>
+
+    <string name="ieum_voice_ask_break">이어진 부분도 남길까요?</string>
+    <string name="ieum_voice_ask_break_text">%1$s 동안 끊겼다가 다시 녹음하고 있습니다. 눌러서 고르세요. 고르기 전까지 계속 녹음합니다.</string>
+    <string name="ieum_voice_not_recording">지금 녹음되지 않고 있습니다</string>
+    <string name="ieum_voice_not_recording_text">%1$s 전에 끊겼습니다. 마이크를 쓸 수 있게 되면 이어집니다.</string>
+    <string name="ieum_voice_no_microphone">쓸 수 있는 마이크가 없습니다</string>
+    <string name="ieum_voice_no_microphone_text">마이크가 생기면 바로 이어서 녹음합니다.</string>
+    <string name="ieum_voice_not_allowed">마이크 사용이 허용되지 않았습니다</string>
+    <string name="ieum_voice_not_allowed_text">설정에서 허용하면 이어서 녹음합니다.</string>
+    <string name="ieum_voice_open_app">녹음이 멈췄습니다</string>
+    <string name="ieum_voice_open_app_text">눌러서 이어 가세요. 지금까지 녹음한 것은 남아 있습니다.</string>
+    <string name="ieum_voice_no_sound">마이크에서 소리가 들어오지 않습니다</string>
+    <string name="ieum_voice_no_sound_text">녹음은 계속하고 있습니다.</string>
+    <string name="ieum_voice_no_speech">아직 녹음하고 있습니다</string>
+    <string name="ieum_voice_no_speech_text">30분 동안 말소리가 없었습니다.</string>
+    <string name="ieum_voice_paused_long">녹음이 멈춘 채로 있습니다</string>
+    <string name="ieum_voice_paused_long_text">잠시 멈춘 지 30분이 지났습니다.</string>
+    <string name="ieum_voice_disk_low">저장 공간이 얼마 남지 않았습니다</string>
+    <string name="ieum_voice_disk_low_text">공간이 다 차면 거기까지 저장하고 마칩니다.</string>
+    <string name="ieum_voice_cannot_write">녹음을 저장하지 못하고 있습니다</string>
+    <string name="ieum_voice_cannot_write_text">저장 공간을 비워 주세요. 그때까지 소리를 메모리에 두고 있습니다.</string>
+    <string name="ieum_voice_switched">마이크가 바뀌었습니다</string>
+    <string name="ieum_voice_switched_text">지금 녹음하는 마이크: %1$s</string>
+    <string name="ieum_voice_ended">녹음을 마쳤습니다</string>
+    <string name="ieum_voice_ended_text">눌러서 저장하세요.</string>
+    <string name="ieum_voice_ended_disk">저장 공간이 다 차서 녹음을 마쳤습니다</string>
+    <string name="ieum_voice_ended_disk_text">여기까지 녹음한 것은 남아 있습니다. 눌러서 저장하세요.</string>
+
+    <string name="ieum_voice_channel_hearing">글로 옮기기</string>
+    <string name="ieum_voice_hearing">글로 옮기는 중</string>
+    <string name="ieum_voice_hearing_voices">말하는 사람을 나누고 있습니다</string>
+    <string name="ieum_voice_hearing_resting">녹음이 끝나면 이어서 옮깁니다</string>
+    <string name="ieum_voice_hearing_stop">멈추기</string>
+    <string name="ieum_voice_fetching">받아쓰기에 필요한 파일을 받는 중</string>
+    <string name="ieum_voice_fetching_wifi">Wi‑Fi에 연결되면 이어서 받습니다</string>
+    <string name="ieum_voice_fetching_network">인터넷에 연결되면 이어서 받습니다</string>
+    <string name="ieum_voice_fetching_ended">파일을 다 받지 못했습니다. 앱에서 이어서 받을 수 있습니다.</string>
+    <string name="ieum_voice_fetching_stopped">파일 받기가 멈췄습니다</string>
+    <string name="ieum_voice_fetched">받아쓰기에 필요한 파일을 다 받았습니다</string>
+    <string name="ieum_voice_fetched_text">이제 이 휴대폰에서 글로 옮길 수 있습니다.</string>
+    <string name="ieum_voice_heard">글로 다 옮겼습니다</string>
+    <string name="ieum_voice_heard_text">눌러서 확인하세요.</string>
+    <string name="ieum_voice_hearing_ended">글로 옮기기가 멈췄습니다</string>
+    <string name="ieum_voice_hearing_ended_text">된 데까지 남아 있습니다. 앱에서 이어서 옮길 수 있습니다.</string>
+    <string name="ieum_voice_hearing_hot">휴대폰이 뜨거워서 멈췄습니다. 식은 뒤에 앱에서 이어서 옮길 수 있습니다.</string>
+    <string name="ieum_voice_hearing_memory">메모리가 모자라 멈췄습니다. 다른 앱을 닫고 이어서 옮길 수 있습니다.</string>
+    <string name="ieum_voice_hearing_disk">저장 공간이 모자라 멈췄습니다. 공간을 비우고 이어서 옮길 수 있습니다.</string>
+</resources>

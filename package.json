@@ -1,0 +1,73 @@
+{
+  "name": "genoffice",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AI-native office suite (docs, sheets, slides, pdf, markdown, html)",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=22.12.0",
+    "npm": ">=10"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pblsketch/ieumoffice.git"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "postinstall": "install-electron",
+    "format": "node tools/format-changed.mjs --write",
+    "format:check": "node tools/format-changed.mjs --check",
+    "check:theme-colors": "node tools/check-theme-colors.mjs",
+    "check:english-comments": "node tools/check-english-comments.mjs",
+    "check:skill-version": "node tools/check-skill-version.mjs",
+    "check:help-langs": "node tools/check-help-langs.mjs",
+    "check:lang-count": "node tools/check-lang-count.mjs",
+    "check:no-genspark": "node tools/check-no-genspark.mjs",
+    "growth": "node tools/track-growth.mjs",
+    "growth:report": "node tools/growth-report.mjs",
+    "lint": "eslint .",
+    "fixtures": "npm run fixtures -w @genoffice/docx-engine",
+    "test": "npm run test -w @genoffice/i18n && npm run test -w @genoffice/electron-utils && npm run test -w @genoffice/font-metrics && npm run test -w @genoffice/zip-gate && npm run test -w @genoffice/hwp5-wasm && npm run test -w @genoffice/whiteboard-engine && npm run test -w @genoffice/image-engine && npm run test -w @genoffice/ink-engine && npm run test -w @genoffice/voice-note && npm run test -w @genoffice/voice-recorder && npm run test -w @genoffice/speech && npm run test -w @genoffice/print-layout && npm run test -w @genoffice/doc-rules && npm run test -w @genoffice/google-drive && npm run test -w @genoffice/xmind-engine && npm run test -w @genoffice/epub-engine && npm run test -w @genoffice/drawio-model && npm run test -w @genoffice/docx-engine && npm run test -w @genoffice/compound-file && npm run test -w @genoffice/doc2docx && npm run test -w @genoffice/ppt2pptx && npm run test -w @genoffice/odt-engine && npm run test -w @genoffice/docx2hwp && npm run test -w @genoffice/pdf2docx && npm run test -w @genoffice/pdf-structure && npm run test -w @genoffice/html2docx && npm run test -w @genoffice/file-parse && npm run test -w @genoffice/pptx-engine && npm run test -w @genoffice/xlsx-gateway && npm run test -w @genoffice/pptx-ops && npm run test -w @genoffice/pptx-render && npm run test -w @genoffice/pipelines && npm run test -w @genoffice/ai-search && npm run test -w @genoffice/agent-core && npm run test -w @genoffice/ai-provider && npm run test -w @genoffice/project-store && npm run test -w @genoffice/cli && npm run test -w @genoffice/ui && npm run test -w @genoffice/mobile-bridge && npm run test -w @genoffice/docs && npm run test -w @genoffice/sheets && npm run test -w @genoffice/shell && npm run test -w @genoffice/slides && npm run test -w @genoffice/pdf && npm run test -w @genoffice/markdown && npm run test -w @genoffice/html && npm run test -w @genoffice/mindmap && npm run test -w @genoffice/hwp && npm run test -w @genoffice/epub && npm run test -w @genoffice/diagram && npm run test -w @genoffice/whiteboard && npm run test -w @genoffice/image && npm run test -w @genoffice/video && npm run test -w @genoffice/voice && npm run test -w @genoffice/mobile",
+    "test:parallel": "node tools/run-workspace-tests.mjs",
+    "typecheck": "npm run typecheck -w @genoffice/i18n && npm run typecheck -w @genoffice/electron-utils && npm run typecheck -w @genoffice/font-metrics && npm run typecheck -w @genoffice/zip-gate && npm run typecheck -w @genoffice/hwp5-wasm && npm run typecheck -w @genoffice/whiteboard-engine && npm run typecheck -w @genoffice/image-engine && npm run typecheck -w @genoffice/ink-engine && npm run typecheck -w @genoffice/voice-note && npm run typecheck -w @genoffice/voice-recorder && npm run typecheck -w @genoffice/speech && npm run typecheck -w @genoffice/print-layout && npm run typecheck -w @genoffice/doc-rules && npm run typecheck -w @genoffice/google-drive && npm run typecheck -w @genoffice/xmind-engine && npm run typecheck -w @genoffice/epub-engine && npm run typecheck -w @genoffice/drawio-model && npm run typecheck -w @genoffice/docx-engine && npm run typecheck -w @genoffice/compound-file && npm run typecheck -w @genoffice/doc2docx && npm run typecheck -w @genoffice/ppt2pptx && npm run typecheck -w @genoffice/odt-engine && npm run typecheck -w @genoffice/docx2hwp && npm run typecheck -w @genoffice/pdf2docx && npm run typecheck -w @genoffice/pdf-structure && npm run typecheck -w @genoffice/html2docx && npm run typecheck -w @genoffice/file-parse && npm run typecheck -w @genoffice/pptx-engine && npm run typecheck -w @genoffice/xlsx-gateway && npm run typecheck -w @genoffice/pptx-ops && npm run typecheck -w @genoffice/pptx-render && npm run typecheck -w @genoffice/pipelines && npm run typecheck -w @genoffice/ai-search && npm run typecheck -w @genoffice/agent-core && npm run typecheck -w @genoffice/ai-provider && npm run typecheck -w @genoffice/project-store && npm run typecheck -w @genoffice/cli && npm run typecheck -w @genoffice/ui && npm run typecheck -w @genoffice/mobile-bridge && npm run typecheck -w @genoffice/docs && npm run typecheck -w @genoffice/sheets && npm run typecheck -w @genoffice/shell && npm run typecheck -w @genoffice/slides && npm run typecheck -w @genoffice/pdf && npm run typecheck -w @genoffice/markdown && npm run typecheck -w @genoffice/html && npm run typecheck -w @genoffice/mindmap && npm run typecheck -w @genoffice/hwp && npm run typecheck -w @genoffice/epub && npm run typecheck -w @genoffice/diagram && npm run typecheck -w @genoffice/whiteboard && npm run typecheck -w @genoffice/image && npm run typecheck -w @genoffice/video && npm run typecheck -w @genoffice/voice && npm run typecheck -w @genoffice/mobile",
+    "predev": "node tools/build-stale-preloads.mjs",
+    "dev": "concurrently -k -n docs,sheets,slides,pdf,markdown,html,mindmap,hwp,epub,diagram,whiteboard,image,shell -c blue,green,yellow,red,cyan,white,gray,blueBright,greenBright,yellowBright,cyanBright,redBright,magenta \"npm run dev:renderer -w @genoffice/docs\" \"npm run dev:renderer -w @genoffice/sheets\" \"npm run dev:renderer -w @genoffice/slides\" \"npm run dev:renderer -w @genoffice/pdf\" \"npm run dev:renderer -w @genoffice/markdown\" \"npm run dev:renderer -w @genoffice/html\" \"npm run dev:renderer -w @genoffice/mindmap\" \"npm run dev:renderer -w @genoffice/hwp\" \"npm run dev:renderer -w @genoffice/epub\" \"npm run dev:renderer -w @genoffice/diagram\" \"npm run dev:renderer -w @genoffice/whiteboard\" \"npm run dev:renderer -w @genoffice/image\" \"cross-env DOCS_RENDERER_URL=http://localhost:5173 SHEETS_RENDERER_URL=http://localhost:5174 SLIDES_RENDERER_URL=http://localhost:5175 PDF_RENDERER_URL=http://localhost:5176 MARKDOWN_RENDERER_URL=http://localhost:5177 HTML_RENDERER_URL=http://localhost:5178 MINDMAP_RENDERER_URL=http://localhost:5180 HWP_RENDERER_URL=http://localhost:5179 EPUB_RENDERER_URL=http://localhost:5181 DIAGRAM_RENDERER_URL=http://localhost:5182 WHITEBOARD_RENDERER_URL=http://localhost:5183 IMAGE_RENDERER_URL=http://localhost:5185 npm run dev -w @genoffice/shell\"",
+    "dev:docs": "npm run dev -w @genoffice/docs",
+    "build": "npm run build -w @genoffice/docs",
+    "build:all": "npm run native:build -w @genoffice/file-parse && npm run build -w @genoffice/docs && npm run build -w @genoffice/sheets && npm run build -w @genoffice/slides && npm run build -w @genoffice/pdf && npm run build -w @genoffice/markdown && npm run build -w @genoffice/html && npm run build -w @genoffice/mindmap && npm run build -w @genoffice/hwp && npm run build -w @genoffice/epub && npm run build -w @genoffice/diagram && npm run build -w @genoffice/whiteboard && npm run build -w @genoffice/image && npm run build -w @genoffice/voice && npm run build -w @genoffice/cli && npm run build -w @genoffice/shell",
+    "shell": "npm run build:all && electron apps/shell",
+    "test:e2e": "playwright test --config e2e/playwright.config.ts",
+    "notices": "node tools/gen-third-party-notices.mjs",
+    "licenses": "node tools/check-licenses.mjs && node tools/check-drawio-bundle.mjs",
+    "free-models:check": "node tools/check-free-models.mjs",
+    "free-models:trial": "node tools/trial-free-models.mjs",
+    "dist:mac": "node tools/prepare-voice.mjs && npm run notices && npm run build:all && npm run native:build:universal -w @genoffice/sheets && npm run native:build:universal -w @genoffice/file-parse && npm run dist:mac -w @genoffice/shell",
+    "dist:win": "node tools/prepare-voice.mjs && npm run notices && npm run build:all && npm run dist:win -w @genoffice/shell",
+    "dist:linux": "node tools/prepare-voice.mjs && npm run notices && npm run build:all && npm run dist:linux -w @genoffice/shell"
+  },
+  "dependencies": {
+    "ws": "^8.21.1"
+  },
+  "overrides": {
+    "nanoid@3": "^3.3.17",
+    "nanoid@5": "^5.1.16",
+    "katex": "^0.18.2"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.61.1",
+    "concurrently": "^9.2.5",
+    "cross-env": "^10.1.0",
+    "eslint": "^10.8.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.8.0",
+    "pixelmatch": "^7.2.0",
+    "playwright-core": "^1.61.1",
+    "pngjs": "^7.0.0",
+    "prettier": "^3.9.6",
+    "typescript-eslint": "^8.65.0"
+  }
+}

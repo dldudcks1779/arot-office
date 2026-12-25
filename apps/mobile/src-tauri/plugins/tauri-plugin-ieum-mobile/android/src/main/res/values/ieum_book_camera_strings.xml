@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ieum_book_camera_title">Book scan</string>
+    <string name="ieum_book_camera_close">Close</string>
+    <string name="ieum_book_camera_done">Done</string>
+    <string name="ieum_book_camera_captured_count">%1$d captured</string>
+    <string name="ieum_book_camera_shutter">Capture</string>
+    <string name="ieum_book_camera_guide_place_book">Place the book inside the frame</string>
+    <string name="ieum_book_camera_guide_move_farther">Move a little farther</string>
+    <string name="ieum_book_camera_guide_move_closer">Move a little closer</string>
+    <string name="ieum_book_camera_guide_hold_steady">Hold steady</string>
+    <string name="ieum_book_camera_guide_ready">Ready to capture</string>
+    <string name="ieum_book_camera_guide_turn_page">Turn to the next page</string>
+    <string name="ieum_book_camera_layout_label">Page layout</string>
+    <string name="ieum_book_camera_layout_single">Single page</string>
+    <string name="ieum_book_camera_layout_spread">Two pages</string>
+    <string name="ieum_book_camera_layout_auto">Auto</string>
+    <string name="ieum_book_camera_mode_label">Capture mode</string>
+    <string name="ieum_book_camera_mode_page_turn">On page turn</string>
+    <string name="ieum_book_camera_mode_interval">Interval</string>
+    <string name="ieum_book_camera_mode_manual">Manual</string>
+    <string name="ieum_book_camera_interval_label">Interval</string>
+    <string name="ieum_book_camera_interval_seconds">%1$ds</string>
+    <string name="ieum_book_camera_interval_start">Start</string>
+    <string name="ieum_book_camera_interval_pause">Pause</string>
+    <string name="ieum_book_camera_interval_resume">Resume</string>
+    <string name="ieum_book_camera_interval_countdown">Capturing in %1$ds</string>
+    <string name="ieum_book_camera_finger_label">Remove fingers</string>
+    <string name="ieum_book_camera_on">On</string>
+    <string name="ieum_book_camera_off">Off</string>
+    <string name="ieum_book_camera_order_label">Page order</string>
+    <string name="ieum_book_camera_order_left_first">Left first</string>
+    <string name="ieum_book_camera_order_right_first">Right first</string>
+    <string name="ieum_book_camera_flash_label">Flash</string>
+    <string name="ieum_book_camera_settings">Capture settings</string>
+    <string name="ieum_book_camera_permission_title">Camera permission needed</string>
+    <string name="ieum_book_camera_permission_body">Allow camera access to scan books. Captured photos stay on your device.</string>
+    <string name="ieum_book_camera_open_settings">Open Settings</string>
+    <string name="ieum_book_camera_import_photos">Import from photos</string>
+    <string name="ieum_book_camera_low_storage_title">Not enough storage</string>
+    <string name="ieum_book_camera_low_storage_body">Stopped capturing because storage is low. Pages captured so far are kept.</string>
+    <string name="ieum_book_camera_init_error">Could not open the camera</string>
+</resources>

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ieum_book_camera_title">สแกนหนังสือ</string>
+    <string name="ieum_book_camera_close">ปิด</string>
+    <string name="ieum_book_camera_done">เสร็จสิ้น</string>
+    <string name="ieum_book_camera_captured_count">ถ่ายแล้ว %1$d ภาพ</string>
+    <string name="ieum_book_camera_shutter">ถ่ายภาพ</string>
+    <string name="ieum_book_camera_guide_place_book">วางหนังสือให้อยู่ในกรอบ</string>
+    <string name="ieum_book_camera_guide_move_farther">ถอยห่างอีกเล็กน้อย</string>
+    <string name="ieum_book_camera_guide_move_closer">ขยับเข้าใกล้อีกเล็กน้อย</string>
+    <string name="ieum_book_camera_guide_hold_steady">กรุณาถือกล้องให้นิ่ง</string>
+    <string name="ieum_book_camera_guide_ready">พร้อมถ่ายภาพ</string>
+    <string name="ieum_book_camera_guide_turn_page">พลิกไปหน้าถัดไป</string>
+    <string name="ieum_book_camera_layout_label">การจัดวางหน้า</string>
+    <string name="ieum_book_camera_layout_single">หน้าเดียว</string>
+    <string name="ieum_book_camera_layout_spread">สองหน้าคู่</string>
+    <string name="ieum_book_camera_layout_auto">อัตโนมัติ</string>
+    <string name="ieum_book_camera_mode_label">โหมดการถ่าย</string>
+    <string name="ieum_book_camera_mode_page_turn">ถ่ายเมื่อพลิกหน้า</string>
+    <string name="ieum_book_camera_mode_interval">ถ่ายตามช่วงเวลา</string>
+    <string name="ieum_book_camera_mode_manual">กดถ่ายเอง</string>
+    <string name="ieum_book_camera_interval_label">ช่วงเวลา</string>
+    <string name="ieum_book_camera_interval_seconds">%1$d วินาที</string>
+    <string name="ieum_book_camera_interval_start">เริ่ม</string>
+    <string name="ieum_book_camera_interval_pause">หยุดชั่วคราว</string>
+    <string name="ieum_book_camera_interval_resume">ถ่ายต่อ</string>
+    <string name="ieum_book_camera_interval_countdown">จะถ่ายใน %1$d วินาที</string>
+    <string name="ieum_book_camera_finger_label">ลบนิ้วมือ</string>
+    <string name="ieum_book_camera_on">เปิด</string>
+    <string name="ieum_book_camera_off">ปิด</string>
+    <string name="ieum_book_camera_order_label">ลำดับสองหน้า</string>
+    <string name="ieum_book_camera_order_left_first">ซ้ายก่อน</string>
+    <string name="ieum_book_camera_order_right_first">ขวาก่อน</string>
+    <string name="ieum_book_camera_flash_label">แฟลช</string>
+    <string name="ieum_book_camera_settings">ตั้งค่าการถ่าย</string>
+    <string name="ieum_book_camera_permission_title">ต้องได้รับสิทธิ์ใช้กล้อง</string>
+    <string name="ieum_book_camera_permission_body">กรุณาอนุญาตการเข้าถึงกล้องเพื่อสแกนหนังสือ ภาพที่ถ่ายจะอยู่บนอุปกรณ์ของคุณเท่านั้น</string>
+    <string name="ieum_book_camera_open_settings">เปิดการตั้งค่า</string>
+    <string name="ieum_book_camera_import_photos">นำเข้าจากรูปภาพ</string>
+    <string name="ieum_book_camera_low_storage_title">พื้นที่จัดเก็บไม่เพียงพอ</string>
+    <string name="ieum_book_camera_low_storage_body">หยุดถ่ายภาพเนื่องจากพื้นที่เหลือน้อย หน้าที่ถ่ายไว้ก่อนหน้ายังคงอยู่ครบถ้วน</string>
+    <string name="ieum_book_camera_init_error">ไม่สามารถเปิดกล้องได้</string>
+</resources>

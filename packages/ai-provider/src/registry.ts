@@ -1,0 +1,515 @@
+import { ANTHROPIC_BASE_URL } from './protocols/anthropic'
+import { GEMINI_BASE_URL } from './protocols/gemini'
+import { AI_PROVIDERS, DEEPSEEK_V41_FLASH } from './providers'
+import type { AiProviderConfig, AiProviderId, AiProviderMeta, AiProviderSelection } from './types'
+
+/** Wire protocols every provider maps onto, including the subscription bridges. */
+export type AiProtocol =
+  | 'anthropic'
+  | 'gemini'
+  | 'openai-compatible'
+  | 'openai-responses'
+  | 'codex-app-server'
+  | 'claude-code-cli'
+  | 'chatgpt-responses'
+  | 'antigravity-acp'
+  | 'copilot-acp'
+  | 'upstage-free'
+
+export interface ProviderCapabilities {
+  /** How the provider authenticates: user key, a local subscription CLI, or the app's own ChatGPT sign-in. */
+  auth:
+    | 'api-key'
+    | 'codex-chatgpt'
+    | 'claude-subscription'
+    | 'chatgpt-plan'
+    | 'antigravity-subscription'
+    | 'copilot-subscription'
+    | 'free-partner-token'
+  /** chat models accept image input (declarative; for custom endpoints it is assumed, not known) */
+  vision: boolean
+}
+
+export interface ResolvedEndpoint {
+  protocol: AiProtocol
+  baseUrl: string
+  /** the endpoint fixes its sampling and rejects a temperature field (Kimi K3: "only 1 is allowed") */
+  omitTemperature?: boolean
+  /** the endpoint wants the output cap as OpenAI's renamed `max_completion_tokens` (GPT-5.x/o-series 400 on `max_tokens`) */
+  useMaxCompletionTokens?: boolean
+  /** vendor-specific request fields merged into the chat-completions body */
+  bodyExtras?: Record<string, unknown>
+  /** id to put on the wire when the vendor spells the configured model differently */
+  model?: string
+}
+
+export interface ProviderAdapter {
+  meta: AiProviderMeta
+  capabilities: ProviderCapabilities
+  /** pick the wire protocol and base URL for one request (may depend on the configured model) */
+  resolveEndpoint(config: AiProviderConfig): ResolvedEndpoint
+}
+
+const OPENAI_BASE_URL = 'https://api.openai.com/v1'
+
+function metaOf(id: AiProviderId): AiProviderMeta {
+  return AI_PROVIDERS.find((m) => m.id === id)!
+}
+
+/**
+ * Model families that fix sampling and reject a temperature field, on any
+ * route — vendor API, OpenRouter's vendor-prefixed ids,
+ * or a mirror behind a custom base URL. Kimi K3 answers "only 1 is allowed";
+ * OpenAI's GPT-5 and GPT-6 reasoning families reject any temperature other
+ * than the default outright, and the o-series reasoning models (o1/o3/o4) likewise
+ * only accept the default. Google's Gemini 3 docs strongly recommend keeping
+ * the default temperature of 1.0 for the whole Gemini 3 family, since lower
+ * values may cause looping or degraded reasoning, so our hard-coded 0.3
+ * must not be sent there either. Gemini 4 is a reasoning model of the same
+ * line and gets the same treatment: leaving the field out never fails.
+ */
+export function modelHasFixedSampling(model: string): boolean {
+  return /(^|\/)(kimi-k3([^\w]|$)|gpt-[5-9]([^\w]|$)|gemini-[3-9]([^\w]|$)|o1(-mini|-preview)?([^\w]|$)|o3(-mini)?([^\w]|$)|o4-mini([^\w]|$))/i.test(
+    model,
+  )
+}
+
+/**
+ * Model ids that reject image input even under a vision-capable provider.
+ * DeepSeek V4 Pro and V4 Flash are text-only; V4.1 Flash and the -vision*
+ * branches take images, so they fall through and receive screenshots.
+ * Ling and LongCat are the same shape: only `Ling-3.0-flash-VL` and
+ * `LongCat-2.5-Preview` take images; a text-only id added to either provider
+ * must be added here too.
+ */
+export function modelLacksVision(model: string): boolean {
+  // MiniMax-M2.7 remains text-only when MiniMax-M3 enables provider vision.
+  if (/(^|\/)minimax-m2\.7($|-)/i.test(model)) return true
+  // Atlas Cloud serves these text-only (GET api.atlascloud.ai/v1/models gives
+  // them input_modalities ["text"]), including MiniMax M3, which takes images
+  // on MiniMax's own API. Matched on the full namespaced id so the direct
+  // GLM and MiniMax providers keep their own behaviour. Its Kimi, Qwen and
+  // GLM-5.3-Flash ids do take images and fall through.
+  if (/^(?:zai-org\/glm-5\.3|minimaxai\/minimax-m(?:3|2\.5))$/i.test(model)) return true
+  // Runcrate serves these text-only (GET api.runcrate.ai/v1/models gives them
+  // input_modalities ["text"]; zai-org/GLM-5.3 is covered above). Its DeepSeek
+  // V4.1 Flash, GLM-5.3-Flash and Kimi K2.6 ids take images and fall through.
+  if (/^(?:qwen\/qwen3\.8-flash|openai\/gpt-oss-120b)$/i.test(model)) return true
+  // Vercel serves these two text-only (GET ai-gateway.vercel.sh/v1/models)
+  if (/^(?:zai\/glm-5\.3|amazon\/ergo-1\.0)$/i.test(model)) return true
+  return (
+    /(^|\/)deep-?seek-v4-(?:pro(?:$|-)|flash(?!-vision))/i.test(model) ||
+    /(^|\/)(?:ling-(?:3\.0-flash(?!-vl)|3\.0-tiny|2\.6-1t|2\.6-flash)|ring-2\.6-1t|longcat-2\.0(?:$|-))/i.test(
+      model,
+    )
+  )
+}
+
+/**
+ * Interleaved-thinking families whose vendors want the reasoning echoed back
+ * on assistant messages: MiniMax documents that stripping it degrades
+ * multi-turn tool use, and DeepSeek V4 rejects tool turns without it. Gated
+ * per model because other vendors may reject the unknown field. Hunyuan joins
+ * them because hy4-preview ships deep thinking on by default, so its first
+ * turn already carries `reasoning_content`.
+ */
+export function modelEchoesReasoning(model: string): boolean {
+  return /(^|\/)(minimax-m|deep-?seek-(v4|flash)|hy-?[34]([^\w]|$))/i.test(model)
+}
+
+/**
+ * The direct API 400s on the versioned pool spelling we list (verified
+ * 2026-09-21: GET /v1/models serves only `deepseek-flash` and `deepseek-v4-pro`).
+ */
+const DEEPSEEK_WIRE_IDS: Record<string, string> = { [DEEPSEEK_V41_FLASH]: 'deepseek-flash' }
+
+/**
+ * OpenCode Zen / Go (opencode.ai) are protocol passthrough gateways: each
+ * model is served on exactly one vendor protocol and the other paths answer
+ * 500 (verified 2026-09-03 against the public free tier), so the route is
+ * picked per model id the way OpenCode's own client does (models.dev
+ * `provider.npm`). The two tiers route the same vendor differently — MiniMax
+ * is chat-completions on Zen but Anthropic Messages on Go — hence one table
+ * each. Every Kimi id omits temperature, mirroring the direct Kimi adapter.
+ */
+const OPENCODE_GATEWAY_ROOTS = {
+  zen: 'https://opencode.ai/zen',
+  go: 'https://opencode.ai/zen/go',
+} as const
+
+/**
+ * Stored provider settings are user data: a custom base URL must be a
+ * bounded http(s) URL. Anything else (file:/javascript: schemes, megabyte
+ * strings) would misroute gateway traffic or overflow request builders.
+ *
+ * A query string is kept — Azure-style bases pin `?api-version=…` and
+ * gateways pin a version there — while the fragment is dropped (it is never
+ * sent to the server, and leaving it on would truncate every composed
+ * endpoint path). Embedded credentials are refused outright: they would end
+ * up in request logs and error messages, and the api key field is the
+ * supported place for them.
+ */
+export function normalizeBaseUrl(raw: string | undefined, fallback: string): string {
+  const candidate = (raw ?? fallback).trim()
+  if (candidate === '' || candidate.length > 2048) {
+    throw new Error('Base URL must be a non-empty http(s) URL under 2048 characters')
+  }
+  let parsed: URL
+  try {
+    parsed = new URL(candidate)
+  } catch {
+    throw new Error('Base URL must be a valid http(s) URL')
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    throw new Error('Base URL must use http or https')
+  }
+  if (parsed.username || parsed.password) {
+    throw new Error('Base URL must not embed credentials; put the key in the API key field')
+  }
+  parsed.hash = ''
+  return parsed.toString()
+}
+
+/** Strip trailing slashes and a trailing /v1 from the path (before any query) */
+function stripTrailingV1(base: string): string {
+  const q = base.indexOf('?')
+  const path = (q === -1 ? base : base.slice(0, q)).replace(/\/+$/, '').replace(/\/v1$/, '')
+  return q === -1 ? path : `${path}${base.slice(q)}`
+}
+
+/** Append a path segment before any query string so `?api-version=…` stays last */
+function appendPath(base: string, path: string): string {
+  const q = base.indexOf('?')
+  return q === -1 ? `${base}${path}` : `${base.slice(0, q)}${path}${base.slice(q)}`
+}
+
+function opencodeEndpoint(
+  root: string,
+  routes: { anthropic?: RegExp; gemini?: RegExp },
+): (config: AiProviderConfig) => ResolvedEndpoint {
+  return (config) => {
+    // a stored base URL replaces the gateway root; the documented `/v1` API base is tolerated
+    const base = stripTrailingV1(normalizeBaseUrl(config.baseUrl, root))
+    const model = config.model ?? ''
+    // Kimi fixes sampling whether the gateway spells the id bare (kimi-k3) or
+    // lab-prefixed (moonshotai/Kimi-K3), as Command Code does
+    const omit = model !== '' && (modelHasFixedSampling(model) || /(^|\/)kimi-/i.test(model))
+    const sampling = omit ? { omitTemperature: true as const } : {}
+    if (routes.anthropic?.test(model)) return { protocol: 'anthropic', baseUrl: base, ...sampling }
+    if (routes.gemini?.test(model)) {
+      return { protocol: 'gemini', baseUrl: appendPath(base, '/v1'), ...sampling }
+    }
+    return { protocol: 'openai-compatible', baseUrl: appendPath(base, '/v1'), ...sampling }
+  }
+}
+
+/** a stored baseUrl overrides the default endpoint (regional mirrors, e.g. api.moonshot.cn vs .ai) */
+/**
+ * GPT-5.4+ and GPT-6 call tools only through the Responses API: Chat
+ * Completions answers "Function tools with reasoning_effort are not supported
+ * ... use /v1/responses or set reasoning_effort to 'none'" (live-verified
+ * 2026-10-27), and Astra / 6.1 Sol refuse `none` outright. Older ids and the
+ * o-series stay on Chat Completions, which is also what every other vendor
+ * speaks.
+ */
+export function modelUsesResponsesApi(model: string): boolean {
+  return /^gpt-(5\.[4-9]|6(\.\d+)?)(-|$)/i.test(model)
+}
+
+function fixedEndpoint(
+  protocol: AiProtocol,
+  baseUrl: string,
+  extras?: {
+    omitTemperature?: boolean
+    useMaxCompletionTokens?: boolean
+    bodyExtras?: Record<string, unknown>
+  },
+) {
+  return (config: AiProviderConfig): ResolvedEndpoint => {
+    const omit = extras?.omitTemperature || modelHasFixedSampling(config.model)
+    return {
+      protocol,
+      baseUrl: config.baseUrl ? normalizeBaseUrl(config.baseUrl, baseUrl) : baseUrl,
+      ...(omit ? { omitTemperature: true } : {}),
+      ...(extras?.useMaxCompletionTokens ? { useMaxCompletionTokens: true } : {}),
+      ...(extras?.bodyExtras ? { bodyExtras: extras.bodyExtras } : {}),
+    }
+  }
+}
+
+export const AI_PROVIDER_ADAPTERS: Record<AiProviderId, ProviderAdapter> = {
+  'claude-code': {
+    meta: metaOf('claude-code'),
+    capabilities: { auth: 'claude-subscription', vision: true },
+    resolveEndpoint() {
+      return { protocol: 'claude-code-cli', baseUrl: '' }
+    },
+  },
+  chatgpt: {
+    meta: metaOf('chatgpt'),
+    capabilities: { auth: 'chatgpt-plan', vision: true },
+    resolveEndpoint() {
+      return { protocol: 'chatgpt-responses', baseUrl: '' }
+    },
+  },
+  codex: {
+    meta: metaOf('codex'),
+    capabilities: { auth: 'codex-chatgpt', vision: true },
+    resolveEndpoint() {
+      return { protocol: 'codex-app-server', baseUrl: '' }
+    },
+  },
+  antigravity: {
+    meta: metaOf('antigravity'),
+    capabilities: { auth: 'antigravity-subscription', vision: true },
+    resolveEndpoint() {
+      return { protocol: 'antigravity-acp', baseUrl: '' }
+    },
+  },
+  copilot: {
+    meta: metaOf('copilot'),
+    capabilities: { auth: 'copilot-subscription', vision: true },
+    resolveEndpoint() {
+      return { protocol: 'copilot-acp', baseUrl: '' }
+    },
+  },
+  anthropic: {
+    meta: metaOf('anthropic'),
+    capabilities: { auth: 'api-key', vision: true },
+    resolveEndpoint: fixedEndpoint('anthropic', ANTHROPIC_BASE_URL),
+  },
+  gemini: {
+    meta: metaOf('gemini'),
+    capabilities: { auth: 'api-key', vision: true },
+    resolveEndpoint: fixedEndpoint('gemini', GEMINI_BASE_URL),
+  },
+  deepseek: {
+    meta: metaOf('deepseek'),
+    capabilities: { auth: 'api-key', vision: true },
+    resolveEndpoint(config) {
+      const wire = DEEPSEEK_WIRE_IDS[config.model]
+      // thinking stays on (vendor default); the transcript echoes reasoning_content for tool turns
+      return {
+        ...fixedEndpoint('openai-compatible', 'https://api.deepseek.com/v1')(config),
+        ...(wire ? { model: wire } : {}),
+      }
+    },
+  },
+  openai: {
+    meta: metaOf('openai'),
+    capabilities: { auth: 'api-key', vision: true },
+    resolveEndpoint(config) {
+      const baseUrl = config.baseUrl
+        ? normalizeBaseUrl(config.baseUrl, OPENAI_BASE_URL)
+        : OPENAI_BASE_URL
+      if (modelUsesResponsesApi(config.model)) return { protocol: 'openai-responses', baseUrl }
+      // every current OpenAI model accepts the renamed field, so it is safe endpoint-wide;
+      // other openai-compatible vendors still expect `max_tokens`
+      return fixedEndpoint('openai-compatible', OPENAI_BASE_URL, { useMaxCompletionTokens: true })(
+        config,
+      )
+    },
+  },
+  kimi: {
+    meta: metaOf('kimi'),
+    capabilities: { auth: 'api-key', vision: true },
+    resolveEndpoint: fixedEndpoint('openai-compatible', 'https://api.moonshot.ai/v1', {
+      omitTemperature: true,
+    }),
+  },
+  glm: {
+    meta: metaOf('glm'),
+    capabilities: { auth: 'api-key', vision: false },
+    resolveEndpoint: fixedEndpoint('openai-compatible', 'https://open.bigmodel.cn/api/paas/v4'),
+  },
+  qwen: {
+    meta: metaOf('qwen'),
+    capabilities: { auth: 'api-key', vision: false },
+    resolveEndpoint: fixedEndpoint(
+      'openai-compatible',
+      'https://dashscope.aliyuncs.com/compatible-mode/v1',
+    ),
+  },
+  doubao: {
+    meta: metaOf('doubao'),
+    capabilities: { auth: 'api-key', vision: true },
+    resolveEndpoint: fixedEndpoint('openai-compatible', 'https://ark.cn-beijing.volces.com/api/v3'),
+  },
+  mimo: {
+    meta: metaOf('mimo'),
+    // the V2.6 series is omni-modal: text, image, video and audio in, text out
+    capabilities: { auth: 'api-key', vision: true },
+    resolveEndpoint: fixedEndpoint('openai-compatible', 'https://api.xiaomimimo.com/v1'),
+  },
+  hunyuan: {
+    meta: metaOf('hunyuan'),
+    // conservative: the chat models are documented for text first, so we do not
+    // hand them screenshots until a model card says otherwise
+    capabilities: { auth: 'api-key', vision: false },
+    // mainland TokenHub host; the intl one (tokenhub-intl.tencentcloudmaas.com)
+    // is reachable by storing a base URL on this provider
+    resolveEndpoint: fixedEndpoint('openai-compatible', 'https://tokenhub.tencentcloudmaas.com/v1'),
+  },
+  ling: {
+    meta: metaOf('ling'),
+    capabilities: { auth: 'api-key', vision: true },
+    resolveEndpoint: fixedEndpoint('openai-compatible', 'https://api.ant-ling.com/v1'),
+  },
+  spark: {
+    meta: metaOf('spark'),
+    capabilities: { auth: 'api-key', vision: false },
+    // endpointUrl() appends chat/completions to this documented /v2 base
+    resolveEndpoint: fixedEndpoint(
+      'openai-compatible',
+      'https://maas-api.cn-huabei-1.xf-yun.com/v2',
+    ),
+  },
+  longcat: {
+    meta: metaOf('longcat'),
+    capabilities: { auth: 'api-key', vision: true },
+    resolveEndpoint: fixedEndpoint('openai-compatible', 'https://api.longcat.chat/openai/v1'),
+  },
+  minimax: {
+    meta: metaOf('minimax'),
+    capabilities: { auth: 'api-key', vision: true },
+    resolveEndpoint: fixedEndpoint('openai-compatible', 'https://api.minimax.io/v1'),
+  },
+  xai: {
+    meta: metaOf('xai'),
+    capabilities: { auth: 'api-key', vision: true },
+    resolveEndpoint: fixedEndpoint('openai-compatible', 'https://api.x.ai/v1'),
+  },
+  mistral: {
+    meta: metaOf('mistral'),
+    capabilities: { auth: 'api-key', vision: false },
+    resolveEndpoint: fixedEndpoint('openai-compatible', 'https://api.mistral.ai/v1'),
+  },
+  upstage: {
+    meta: metaOf('upstage'),
+    capabilities: { auth: 'api-key', vision: false },
+    resolveEndpoint: fixedEndpoint('openai-compatible', 'https://api.upstage.ai/v1'),
+  },
+  exaone: {
+    meta: metaOf('exaone'),
+    // K-EXAONE 2.5 is text-only: an image part answers invalid_request_error
+    capabilities: { auth: 'api-key', vision: false },
+    resolveEndpoint: fixedEndpoint('openai-compatible', 'https://api.exaone.ai/v1'),
+  },
+  openrouter: {
+    meta: metaOf('openrouter'),
+    capabilities: { auth: 'api-key', vision: true },
+    resolveEndpoint: fixedEndpoint('openai-compatible', 'https://openrouter.ai/api/v1'),
+  },
+  requesty: {
+    meta: metaOf('requesty'),
+    capabilities: { auth: 'api-key', vision: true },
+    // a stored base URL selects a regional router (https://router.eu.requesty.ai/v1 for the EU)
+    resolveEndpoint: fixedEndpoint('openai-compatible', 'https://router.requesty.ai/v1'),
+  },
+  opper: {
+    meta: metaOf('opper'),
+    capabilities: { auth: 'api-key', vision: true },
+    // one chat-completions endpoint for every pool and vendor route; the model id picks it
+    resolveEndpoint: fixedEndpoint('openai-compatible', 'https://api.opper.ai/v3/compat'),
+  },
+  cheaperinference: {
+    meta: metaOf('cheaperinference'),
+    capabilities: { auth: 'api-key', vision: true },
+    // one chat-completions endpoint for every model; the model id picks the lab
+    resolveEndpoint: fixedEndpoint('openai-compatible', 'https://api.cheaperinference.com/v1'),
+  },
+  atlascloud: {
+    meta: metaOf('atlascloud'),
+    capabilities: { auth: 'api-key', vision: true },
+    // one chat-completions endpoint for every lab; the namespaced model id picks it
+    resolveEndpoint: fixedEndpoint('openai-compatible', 'https://api.atlascloud.ai/v1'),
+  },
+  runcrate: {
+    meta: metaOf('runcrate'),
+    capabilities: { auth: 'api-key', vision: true },
+    // one chat-completions endpoint for every lab; the namespaced model id picks it
+    resolveEndpoint: fixedEndpoint('openai-compatible', 'https://api.runcrate.ai/v1'),
+  },
+  cloudgpu: {
+    meta: metaOf('cloudgpu'),
+    capabilities: { auth: 'api-key', vision: true },
+    // one chat-completions endpoint for every model; the bare model id picks it
+    resolveEndpoint: fixedEndpoint('openai-compatible', 'https://cloudgpu.app/v1'),
+  },
+  siliconflow: {
+    meta: metaOf('siliconflow'),
+    capabilities: { auth: 'api-key', vision: true },
+    // one chat-completions endpoint for every model; the namespaced id picks it
+    resolveEndpoint: fixedEndpoint('openai-compatible', 'https://api.siliconflow.cn/v1'),
+  },
+  ppio: {
+    meta: metaOf('ppio'),
+    capabilities: { auth: 'api-key', vision: true },
+    // the official SDK base_url is https://api.ppio.com/openai; chat rides /v1
+    resolveEndpoint: fixedEndpoint('openai-compatible', 'https://api.ppio.com/openai/v1'),
+  },
+  'opencode-zen': {
+    meta: metaOf('opencode-zen'),
+    capabilities: { auth: 'api-key', vision: true },
+    // Claude and Qwen ride /v1/messages, Gemini its native generateContent path
+    resolveEndpoint: opencodeEndpoint(OPENCODE_GATEWAY_ROOTS.zen, {
+      anthropic: /^(claude-|qwen)/,
+      gemini: /^gemini-/,
+    }),
+  },
+  'opencode-go': {
+    meta: metaOf('opencode-go'),
+    capabilities: { auth: 'api-key', vision: true },
+    // MiniMax and Qwen 3.8 Flash ride /v1/messages; the rest is chat-completions
+    // (the Go docs table lists every Qwen on Messages, but the client config
+    // OpenCode ships routes only 3.8 Flash there — follow the running client)
+    resolveEndpoint: opencodeEndpoint(OPENCODE_GATEWAY_ROOTS.go, {
+      anthropic: /^(minimax-|qwen3\.8-flash$)/,
+    }),
+  },
+  commandcode: {
+    meta: metaOf('commandcode'),
+    capabilities: { auth: 'api-key', vision: true },
+    // Claude ids answer only on /v1/messages (docs: they 400 on
+    // chat-completions); everything else is chat-completions at /provider/v1
+    resolveEndpoint: opencodeEndpoint('https://api.commandcode.ai/provider', {
+      anthropic: /^claude-/,
+    }),
+  },
+  vercel: {
+    meta: metaOf('vercel'),
+    capabilities: { auth: 'api-key', vision: true },
+    // chat-completions for every lab; the gateway translates to each vendor
+    resolveEndpoint: opencodeEndpoint('https://ai-gateway.vercel.sh', {}),
+  },
+  'upstage-free': {
+    meta: metaOf('upstage-free'),
+    // no images on this path: the model refuses them (the service's chat rules)
+    capabilities: { auth: 'free-partner-token', vision: false },
+    resolveEndpoint() {
+      return { protocol: 'upstage-free', baseUrl: '' }
+    },
+  },
+  custom: {
+    meta: metaOf('custom'),
+    capabilities: { auth: 'api-key', vision: true },
+    resolveEndpoint(config) {
+      if (!config.baseUrl) throw new Error('A custom provider requires a Base URL')
+      return {
+        protocol: 'openai-compatible',
+        baseUrl: normalizeBaseUrl(config.baseUrl, ''),
+        ...(modelHasFixedSampling(config.model) ? { omitTemperature: true } : {}),
+      }
+    },
+  },
+}
+
+/**
+ * Throws on ids not in the registry — settings files are user data and can carry anything.
+ * That includes `auto`: it is a selection, resolved by selectAiProvider before routing.
+ */
+export function getProviderAdapter(provider: AiProviderSelection): ProviderAdapter {
+  const adapter = AI_PROVIDER_ADAPTERS[provider as AiProviderId]
+  if (!adapter) throw new Error(`Unknown provider: ${provider}`)
+  return adapter
+}

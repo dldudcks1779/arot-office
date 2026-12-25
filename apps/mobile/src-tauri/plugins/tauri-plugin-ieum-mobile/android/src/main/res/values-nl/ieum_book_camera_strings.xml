@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ieum_book_camera_title">Boek scannen</string>
+    <string name="ieum_book_camera_close">Sluiten</string>
+    <string name="ieum_book_camera_done">Klaar</string>
+    <string name="ieum_book_camera_captured_count">%1$d vastgelegd</string>
+    <string name="ieum_book_camera_shutter">Vastleggen</string>
+    <string name="ieum_book_camera_guide_place_book">Plaats het boek in het kader</string>
+    <string name="ieum_book_camera_guide_move_farther">Iets verder weg</string>
+    <string name="ieum_book_camera_guide_move_closer">Iets dichterbij</string>
+    <string name="ieum_book_camera_guide_hold_steady">Houd stil</string>
+    <string name="ieum_book_camera_guide_ready">Klaar om vast te leggen</string>
+    <string name="ieum_book_camera_guide_turn_page">Sla om naar de volgende pagina</string>
+    <string name="ieum_book_camera_layout_label">Pagina-indeling</string>
+    <string name="ieum_book_camera_layout_single">Eén pagina</string>
+    <string name="ieum_book_camera_layout_spread">Twee pagina’s</string>
+    <string name="ieum_book_camera_layout_auto">Automatisch</string>
+    <string name="ieum_book_camera_mode_label">Opnamemodus</string>
+    <string name="ieum_book_camera_mode_page_turn">Bij omslaan</string>
+    <string name="ieum_book_camera_mode_interval">Met interval</string>
+    <string name="ieum_book_camera_mode_manual">Handmatig</string>
+    <string name="ieum_book_camera_interval_label">Interval</string>
+    <string name="ieum_book_camera_interval_seconds">%1$d s</string>
+    <string name="ieum_book_camera_interval_start">Starten</string>
+    <string name="ieum_book_camera_interval_pause">Pauzeren</string>
+    <string name="ieum_book_camera_interval_resume">Hervatten</string>
+    <string name="ieum_book_camera_interval_countdown">Opname over %1$d s</string>
+    <string name="ieum_book_camera_finger_label">Vingers verwijderen</string>
+    <string name="ieum_book_camera_on">Aan</string>
+    <string name="ieum_book_camera_off">Uit</string>
+    <string name="ieum_book_camera_order_label">Paginavolgorde</string>
+    <string name="ieum_book_camera_order_left_first">Links eerst</string>
+    <string name="ieum_book_camera_order_right_first">Rechts eerst</string>
+    <string name="ieum_book_camera_flash_label">Flitser</string>
+    <string name="ieum_book_camera_settings">Opname-instellingen</string>
+    <string name="ieum_book_camera_permission_title">Cameratoestemming vereist</string>
+    <string name="ieum_book_camera_permission_body">Geef toegang tot de camera om boeken te scannen. Gemaakte foto’s blijven op uw apparaat.</string>
+    <string name="ieum_book_camera_open_settings">Instellingen openen</string>
+    <string name="ieum_book_camera_import_photos">Importeren uit foto’s</string>
+    <string name="ieum_book_camera_low_storage_title">Onvoldoende opslagruimte</string>
+    <string name="ieum_book_camera_low_storage_body">Het vastleggen is gestopt wegens te weinig ruimte. Tot nu toe gemaakte pagina’s blijven bewaard.</string>
+    <string name="ieum_book_camera_init_error">Kan de camera niet openen</string>
+</resources>

@@ -1,0 +1,86 @@
+[package]
+name = "ieumoffice-mobile"
+version = "0.1.0"
+description = "IeumOffice Mobile (Tauri 2 Android and iOS runtime)"
+authors = ["IeumOffice"]
+license = "Apache-2.0"
+edition = "2024"
+publish = false
+
+[lib]
+name = "ieumoffice_mobile_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+aes = "0.8"
+aes-gcm = "0.10"
+base64 = "0.22"
+cbc = "0.1"
+cfb = "0.15"
+des = "0.8"
+encoding_rs = "0.8"
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+futures-util = "0.3"
+hwp5-wasm = { path = "../../../packages/hwp5-wasm" }
+pbkdf2 = { version = "0.12", default-features = false, features = ["hmac"] }
+quick-xml = "0.37"
+rand = "0.8"
+reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls"] }
+rsa = { version = "0.9", features = ["sha2"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha1 = "0.10"
+sha2 = "0.10"
+tauri = { version = "2", features = [] }
+tauri-plugin-ieum-mobile = { path = "plugins/tauri-plugin-ieum-mobile" }
+thiserror = "2"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "net", "io-util"] }
+unicode-normalization = "0.1"
+url = "2"
+uuid = { version = "1", features = ["v4"] }
+zeroize = "1"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+
+# T1 sheets
+
+# T2 pdf
+
+# T3 pdf tools
+
+# T4 html
+
+# T5 readers
+
+# T6 home
+
+# T7 ai
+
+# V1 mindmap
+
+# V2 scan
+scan-engine = { path = "../../../packages/scan-engine" }
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.21"
+libc = "0.2"
+
+[dev-dependencies]
+cfb = "0.15"
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+tempfile = "3"
+
+[features]
+default = []
+# Debug/development-only loopback listener for Android dynamic_agent_client testing.
+# Never enabled in release or store builds.
+dev-chatgpt-loopback = []
+
+[profile.release]
+panic = "abort"
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true

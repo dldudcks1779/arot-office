@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ieum_voice_channel_recording">Запись</string>
+    <string name="ieum_voice_channel_alerts">Оповещения о записи</string>
+    <string name="ieum_voice_recording">Идёт запись</string>
+    <string name="ieum_voice_paused">Приостановлено</string>
+    <string name="ieum_voice_waiting">Ожидание микрофона</string>
+    <string name="ieum_voice_waiting_call">Продолжится после звонка или другого звука</string>
+    <string name="ieum_voice_saving">Запись сохраняется</string>
+    <string name="ieum_voice_so_far">Уже записано: %1$s</string>
+    <string name="ieum_voice_finish">Завершить</string>
+    <string name="ieum_voice_mic_phone">Микрофон телефона</string>
+    <string name="ieum_voice_mic_headset">Микрофон гарнитуры</string>
+    <string name="ieum_voice_mic_usb">USB-микрофон</string>
+
+    <string name="ieum_voice_ask_break">Оставить часть после перерыва?</string>
+    <string name="ieum_voice_ask_break_text">Запись прерывалась (перерыв: %1$s) и снова идёт. Нажмите, чтобы выбрать. До этого запись продолжается.</string>
+    <string name="ieum_voice_not_recording">Сейчас ничего не записывается</string>
+    <string name="ieum_voice_not_recording_text">Прошло с момента прерывания: %1$s. Запись продолжится, когда микрофон освободится.</string>
+    <string name="ieum_voice_no_microphone">Ни один микрофон не работает</string>
+    <string name="ieum_voice_no_microphone_text">Запись продолжится, как только один из них заработает.</string>
+    <string name="ieum_voice_not_allowed">Микрофон не разрешён</string>
+    <string name="ieum_voice_not_allowed_text">Разрешите его в настройках, чтобы продолжить запись.</string>
+    <string name="ieum_voice_open_app">Запись остановилась</string>
+    <string name="ieum_voice_open_app_text">Нажмите, чтобы продолжить. Всё записанное сохранено.</string>
+    <string name="ieum_voice_no_sound">Микрофон не даёт звука</string>
+    <string name="ieum_voice_no_sound_text">Запись продолжается.</string>
+    <string name="ieum_voice_no_speech">Запись всё ещё идёт</string>
+    <string name="ieum_voice_no_speech_text">Никто не говорил уже 30 минут.</string>
+    <string name="ieum_voice_paused_long">Запись всё ещё приостановлена</string>
+    <string name="ieum_voice_paused_long_text">Пауза длится уже 30 минут.</string>
+    <string name="ieum_voice_disk_low">Осталось мало места</string>
+    <string name="ieum_voice_disk_low_text">Когда оно закончится, запись сохранится и завершится.</string>
+    <string name="ieum_voice_cannot_write">Запись не удаётся сохранить</string>
+    <string name="ieum_voice_cannot_write_text">Освободите место. До этого звук хранится в оперативной памяти.</string>
+    <string name="ieum_voice_switched">Микрофон сменился</string>
+    <string name="ieum_voice_switched_text">Теперь записывает: %1$s</string>
+    <string name="ieum_voice_ended">Запись завершена</string>
+    <string name="ieum_voice_ended_text">Нажмите, чтобы сохранить её.</string>
+    <string name="ieum_voice_ended_disk">Запись завершена: нет места</string>
+    <string name="ieum_voice_ended_disk_text">Всё до этого момента сохранено. Нажмите, чтобы сохранить запись.</string>
+
+    <string name="ieum_voice_channel_hearing">Расшифровка</string>
+    <string name="ieum_voice_hearing">Идёт расшифровка</string>
+    <string name="ieum_voice_hearing_voices">Различение говорящих</string>
+    <string name="ieum_voice_hearing_resting">Продолжится после записи</string>
+    <string name="ieum_voice_hearing_stop">Остановить</string>
+    <string name="ieum_voice_fetching">Скачиваются речевые модели</string>
+    <string name="ieum_voice_fetching_wifi">Загрузка продолжится, когда телефон подключится к Wi‑Fi</string>
+    <string name="ieum_voice_fetching_network">Загрузка продолжится, когда телефон будет в сети</string>
+    <string name="ieum_voice_fetching_ended">Загрузка не завершена. Продолжить её можно в приложении.</string>
+    <string name="ieum_voice_fetching_stopped">Загрузка остановлена</string>
+    <string name="ieum_voice_fetched">Всё готово к расшифровке</string>
+    <string name="ieum_voice_fetched_text">Теперь этот телефон может расшифровывать голосовые заметки.</string>
+    <string name="ieum_voice_heard">Расшифровка готова</string>
+    <string name="ieum_voice_heard_text">Нажмите, чтобы посмотреть.</string>
+    <string name="ieum_voice_hearing_ended">Расшифровка остановлена</string>
+    <string name="ieum_voice_hearing_ended_text">Готовая часть сохранена. Продолжить можно в приложении.</string>
+    <string name="ieum_voice_hearing_hot">Телефон перегрелся, расшифровка остановлена. Попробуйте снова, когда он остынет.</string>
+    <string name="ieum_voice_hearing_memory">Для расшифровки не хватило памяти. Закройте другие приложения и попробуйте снова.</string>
+    <string name="ieum_voice_hearing_disk">На телефоне не хватает места.</string>
+</resources>

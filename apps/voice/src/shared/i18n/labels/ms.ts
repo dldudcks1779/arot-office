@@ -1,0 +1,27 @@
+import type { zh } from './zh'
+
+export const ms = {
+  speaker: 'Penutur {n}',
+  minutes: '{minutes} min',
+  seconds: '{seconds} s',
+  items: 'Tanda dan memo',
+  mark: 'Tanda',
+  missing: 'hilang {length}',
+  missingWhy: 'hilang {length} ({why})',
+  append: 'dirakam kemudian',
+  pause: 'dijeda',
+  call: 'panggilan',
+  microphone: 'tiada mikrofon',
+  sleep: 'komputer tidur',
+  recorder: 'ralat rakaman',
+  system: 'sistem',
+  memo: 'Memo',
+  transcript: 'Transkrip',
+  columnStart: 'Mula',
+  columnEnd: 'Tamat',
+  columnSpeaker: 'Penutur',
+  columnText: 'Teks',
+  columnTime: 'Masa',
+  columnKind: 'Jenis',
+  columnContent: 'Kandungan',
+} satisfies Record<keyof typeof zh, string>

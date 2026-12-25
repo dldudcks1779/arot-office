@@ -1,0 +1,153 @@
+/*
+ * The EPUB reading screen (track T5). Chrome colours are tokens of
+ * @genoffice/ui (tokens.css). The papers below are the reading view's own
+ * values, the same names and values as the PC EPUB editor
+ * (apps/epub/src/renderer/styles.css), read by the PC frameColors() for the
+ * chapter frame; they do not follow the app theme.
+ */
+
+:root {
+  --epub-paper: #ffffff;
+  --epub-ink: #1b1b1b;
+  --epub-night-paper: #1c1c1e;
+  --epub-night-ink: #d9d7d2;
+  --epub-night-link: #8ab4f8;
+  --epub-sepia-paper: #f5ecd7;
+  --epub-sepia-ink: #4a3b2a;
+}
+
+.epub-reader {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--epub-paper);
+  color: var(--epub-ink);
+}
+
+.epub-reader[data-paper='sepia'] {
+  background: var(--epub-sepia-paper);
+  color: var(--epub-sepia-ink);
+}
+
+.epub-reader[data-paper='dark'] {
+  background: var(--epub-night-paper);
+  color: var(--epub-night-ink);
+}
+
+.epub-reader-stage {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+}
+
+.epub-reader-frame {
+  display: block;
+  border: 0;
+  background: transparent;
+}
+
+.epub-reader-frame[data-fixed='true'] {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform-origin: center;
+  background: var(--epub-paper);
+}
+
+.epub-reader-failed {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--m-space-6);
+}
+
+/* on the book's paper, which does not follow the app theme */
+.epub-reader-failed .ds-empty-title {
+  color: inherit;
+}
+
+/* Turned pages end above the floating row, hidden or not, so hiding it does not re-paginate.
+ * A scrolled chapter runs under it and has its own room at the end. */
+.epub-reader[data-mode='paged'],
+.epub-reader[data-mode='fixed'],
+.epub-reader:has(.epub-reader-failed) {
+  padding-bottom: var(--ds-floating-reserved, 0px);
+}
+
+/* wide windows: the middle tap hides the pill alone */
+.epub-reader-line[data-hidden='true']:not(:has(:focus-visible)) .ds-page-indicator {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* sheets */
+.epub-toc-list,
+.epub-search-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.epub-search {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-3);
+}
+
+.epub-search-snippet {
+  overflow-wrap: anywhere;
+}
+
+.epub-search-snippet mark {
+  background: var(--search-hit-active-bg);
+  color: var(--search-hit-active-ink);
+}
+
+.epub-settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-4);
+}
+
+.epub-settings-group {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--m-space-2);
+}
+
+.epub-settings-title {
+  margin: 0;
+  font-size: var(--m-text-body-s);
+  font-weight: 600;
+}
+
+.epub-link {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-3);
+}
+
+.epub-link-url {
+  margin: 0;
+  padding: var(--m-space-2) var(--m-space-3);
+  border-radius: var(--radius-8);
+  background: var(--surface-subtle);
+  font-size: var(--m-text-body-s);
+  overflow-wrap: anywhere;
+}
+
+.epub-link-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--m-space-2);
+}

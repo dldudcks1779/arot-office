@@ -1,0 +1,38 @@
+import type { zh } from './zh'
+
+export const ko = {
+  appName: '영상',
+  untitled: '새 영상',
+  loading: '영상 편집기를 여는 중…',
+  failEditor: '영상 편집기를 시작하지 못했습니다.',
+  btnRetry: '다시 시도',
+  menuOpenProject: '영상 프로젝트 열기…',
+  menuUpdate: '영상 편집기 업데이트…',
+  menuExport: 'MP4로 내보내기…',
+  exportFailed: '내보내지 못했습니다: {error}',
+  exporting: '내보내는 중… {percent}%',
+  exportDone: '{name}(으)로 저장했습니다.',
+  exportShow: '폴더에서 보기',
+  btnCancel: '취소',
+  btnClose: '닫기',
+  speechAskTitle: '말소리를 자막으로 만들까요?',
+  speechAsk:
+    '받아쓰기 모델({size}MB)을 한 번만 내려받으면 됩니다. 소리는 이 PC 안에서만 처리하고 밖으로 보내지 않습니다.',
+  speechGet: '내려받기',
+  speechGetting: '받아쓰기 모델 내려받는 중… {percent}%',
+  speechHearing: '말소리 받아쓰는 중… {percent}%',
+  speechNoModel: '받아쓰기 모델을 내려받아야 말소리로 자막을 만들 수 있습니다.',
+  speechGetFailed: '받아쓰기 모델을 내려받지 못했습니다. 인터넷 연결을 확인하고 다시 해 보세요.',
+  speechFailed: '말소리를 받아쓰지 못했습니다. 다시 해 보세요.',
+  speechStopped: '받아쓰기를 멈췄습니다.',
+  speechRemove: '받아쓰기 모델 지우기…',
+  speechRemoveAsk:
+    '받아쓰기 모델({size}MB)을 지울까요? 이미 만든 자막은 그대로 있습니다. 말소리로 자막을 다시 만들 때는 새로 내려받습니다.',
+  speechRemoveYes: '지우기',
+  speechNone: '내려받은 받아쓰기 모델이 없습니다.',
+  musicDip: '말할 때 음악 줄이기',
+  musicNone: '이 영상에는 앱이 맞추는 음악이 없습니다.',
+  musicNoSpeech: '말소리가 있는 클립이 없어 음악을 줄일 곳이 없습니다.',
+  musicDipFailed: '말할 때 음악을 줄이지 못했습니다. {reason}',
+  musicStepChanged: '그 뒤로 영상이 바뀌어 되돌리거나 다시 할 수 없습니다.',
+} satisfies Record<keyof typeof zh, string>

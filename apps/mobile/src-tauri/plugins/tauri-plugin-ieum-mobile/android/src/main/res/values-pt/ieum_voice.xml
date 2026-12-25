@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ieum_voice_channel_recording">Gravação</string>
+    <string name="ieum_voice_channel_alerts">Avisos de gravação</string>
+    <string name="ieum_voice_recording">Gravando</string>
+    <string name="ieum_voice_paused">Em pausa</string>
+    <string name="ieum_voice_waiting">Aguardando um microfone</string>
+    <string name="ieum_voice_waiting_call">Continua depois da ligação ou de outro som</string>
+    <string name="ieum_voice_saving">Salvando a gravação</string>
+    <string name="ieum_voice_so_far">Gravado até agora: %1$s</string>
+    <string name="ieum_voice_finish">Encerrar</string>
+    <string name="ieum_voice_mic_phone">Microfone do celular</string>
+    <string name="ieum_voice_mic_headset">Microfone do fone</string>
+    <string name="ieum_voice_mic_usb">Microfone USB</string>
+
+    <string name="ieum_voice_ask_break">Manter a parte depois da interrupção?</string>
+    <string name="ieum_voice_ask_break_text">A gravação foi interrompida por %1$s e já continua. Toque para escolher. Ela segue gravando até você escolher.</string>
+    <string name="ieum_voice_not_recording">Nada está sendo gravado agora</string>
+    <string name="ieum_voice_not_recording_text">A gravação foi interrompida há %1$s. Ela continua quando o microfone estiver livre.</string>
+    <string name="ieum_voice_no_microphone">Nenhum microfone funciona</string>
+    <string name="ieum_voice_no_microphone_text">A gravação continua assim que um funcionar.</string>
+    <string name="ieum_voice_not_allowed">O microfone não está permitido</string>
+    <string name="ieum_voice_not_allowed_text">Permita nas configurações para continuar gravando.</string>
+    <string name="ieum_voice_open_app">A gravação parou</string>
+    <string name="ieum_voice_open_app_text">Toque para continuar. O que foi gravado está guardado.</string>
+    <string name="ieum_voice_no_sound">O microfone não dá som</string>
+    <string name="ieum_voice_no_sound_text">A gravação continua.</string>
+    <string name="ieum_voice_no_speech">Ainda gravando</string>
+    <string name="ieum_voice_no_speech_text">Ninguém falou nos últimos 30 minutos.</string>
+    <string name="ieum_voice_paused_long">A gravação ainda está em pausa</string>
+    <string name="ieum_voice_paused_long_text">Está em pausa há 30 minutos.</string>
+    <string name="ieum_voice_disk_low">Resta pouco espaço</string>
+    <string name="ieum_voice_disk_low_text">Quando acabar, a gravação será salva e encerrada.</string>
+    <string name="ieum_voice_cannot_write">Não é possível salvar a gravação</string>
+    <string name="ieum_voice_cannot_write_text">Libere espaço. Até lá, o som fica na memória.</string>
+    <string name="ieum_voice_switched">O microfone mudou</string>
+    <string name="ieum_voice_switched_text">A gravação continua com: %1$s</string>
+    <string name="ieum_voice_ended">Gravação encerrada</string>
+    <string name="ieum_voice_ended_text">Toque para salvá-la.</string>
+    <string name="ieum_voice_ended_disk">Gravação encerrada: sem espaço</string>
+    <string name="ieum_voice_ended_disk_text">Tudo até aqui está guardado. Toque para salvar.</string>
+
+    <string name="ieum_voice_channel_hearing">Transcrição</string>
+    <string name="ieum_voice_hearing">Transcrevendo</string>
+    <string name="ieum_voice_hearing_voices">Distinção de quem fala</string>
+    <string name="ieum_voice_hearing_resting">Continua depois da gravação</string>
+    <string name="ieum_voice_hearing_stop">Parar</string>
+    <string name="ieum_voice_fetching">Baixando os modelos de fala</string>
+    <string name="ieum_voice_fetching_wifi">O download continua quando o celular estiver no Wi‑Fi</string>
+    <string name="ieum_voice_fetching_network">O download continua quando o celular estiver online</string>
+    <string name="ieum_voice_fetching_ended">O download não terminou. Você pode continuá-lo no app.</string>
+    <string name="ieum_voice_fetching_stopped">Download interrompido</string>
+    <string name="ieum_voice_fetched">Pronto para transcrever</string>
+    <string name="ieum_voice_fetched_text">Agora as notas de voz podem ser transcritas neste celular.</string>
+    <string name="ieum_voice_heard">Transcrição pronta</string>
+    <string name="ieum_voice_heard_text">Toque para ver.</string>
+    <string name="ieum_voice_hearing_ended">Transcrição interrompida</string>
+    <string name="ieum_voice_hearing_ended_text">O que foi feito é mantido. Você pode continuar no app.</string>
+    <string name="ieum_voice_hearing_hot">O celular está muito quente e a transcrição parou. Tente de novo quando ele esfriar.</string>
+    <string name="ieum_voice_hearing_memory">Não há memória suficiente para transcrever. Feche outros apps e tente de novo.</string>
+    <string name="ieum_voice_hearing_disk">Não há espaço suficiente no celular.</string>
+</resources>

@@ -1,0 +1,366 @@
+/* Mobile PDF permanent redaction feature (V7): page overlays, corner resize
+ * handles, bottom/top work bar, find sheet, confirm sheet, and progress sheet.
+ * Every color, z-index, and shadow comes exclusively from design tokens. */
+
+.m-pdf-redact-layer {
+  position: absolute;
+  inset: 0;
+  z-index: var(--m-z-page-5);
+  pointer-events: none;
+}
+
+.m-pdf-redact-layer[data-drawing='true'] {
+  pointer-events: auto;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.m-pdf-redact-mark {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1.5px dashed var(--danger);
+  border-radius: 2px;
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--danger) 20%, transparent),
+    color-mix(in srgb, var(--danger) 20%, transparent) 4px,
+    color-mix(in srgb, var(--danger) 8%, transparent) 4px,
+    color-mix(in srgb, var(--danger) 8%, transparent) 8px
+  );
+  pointer-events: none;
+}
+
+.m-pdf-redact-mark[data-interactive='true'] {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.m-pdf-redact-mark[data-picked='true'] {
+  border-style: solid;
+  border-color: var(--danger);
+  box-shadow: 0 0 0 var(--m-selected-ring-w) var(--m-selected-ring);
+}
+
+.m-pdf-redact-mark-hit {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+/* Guarantee a 48px minimum hit target even around narrow single-line text marks. */
+.m-pdf-redact-mark[data-interactive='true'] .m-pdf-redact-mark-hit::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, var(--m-hit));
+  height: max(100%, var(--m-hit));
+  transform: translate(-50%, -50%);
+}
+
+.m-pdf-redact-handle {
+  position: absolute;
+  width: var(--m-hit);
+  height: var(--m-hit);
+  min-width: var(--m-hit);
+  min-height: var(--m-hit);
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  z-index: calc(var(--m-z-page-5) + 1);
+  pointer-events: auto;
+}
+
+.m-pdf-redact-handle-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: var(--m-radius-full);
+  background: var(--surface);
+  border: 2px solid var(--danger);
+  box-shadow: var(--m-elev-1);
+}
+
+.m-pdf-redact-handle[data-corner='nw'] {
+  left: 0;
+  top: 0;
+  cursor: nwse-resize;
+}
+
+.m-pdf-redact-handle[data-corner='ne'] {
+  left: 100%;
+  top: 0;
+  cursor: nesw-resize;
+}
+
+.m-pdf-redact-handle[data-corner='sw'] {
+  left: 0;
+  top: 100%;
+  cursor: nesw-resize;
+}
+
+.m-pdf-redact-handle[data-corner='se'] {
+  left: 100%;
+  top: 100%;
+  cursor: nwse-resize;
+}
+
+button.ds-btn.m-pdf-redact-delete-pill {
+  position: absolute;
+  left: 50%;
+  top: calc(-1 * var(--m-hit) - var(--m-space-2));
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: none;
+  max-inline-size: none;
+  z-index: calc(var(--m-z-page-5) + 2);
+  pointer-events: auto;
+  white-space: nowrap;
+  box-shadow: var(--m-elev-2);
+}
+
+button.ds-btn.m-pdf-redact-delete-pill[data-below='true'] {
+  top: calc(100% + var(--m-space-2));
+}
+
+.m-pdf-redact-live {
+  position: absolute;
+  border: 1.5px dashed var(--danger);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--danger) 18%, transparent);
+  pointer-events: none;
+}
+
+/* ── Dedicated redaction work bar (replaces default edit bar while active) ── */
+
+.m-pdf-redact-bar {
+  position: absolute;
+  left: var(--m-space-3);
+  right: var(--m-space-3);
+  bottom: calc(var(--m-safe-bottom) + var(--m-space-3));
+  z-index: var(--m-z-toolbar);
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-2);
+  padding: var(--m-space-2) var(--m-space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--m-radius-card);
+  background: var(--surface);
+  box-shadow: var(--m-elev-2);
+}
+
+.m-pdf-redact-bar-modes {
+  width: 100%;
+}
+
+.m-pdf-redact-bar-modes .ds-choice {
+  white-space: nowrap;
+  padding-inline: var(--m-space-3);
+}
+
+.m-pdf-redact-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--m-space-2);
+  flex-wrap: wrap;
+}
+
+.m-pdf-redact-count {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: var(--m-text-body-s);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.m-pdf-redact-bar-btns {
+  display: flex;
+  align-items: center;
+  gap: var(--m-space-2);
+  flex-shrink: 0;
+}
+
+:root[data-window='medium'] .m-pdf-redact-bar,
+:root[data-window='expanded'] .m-pdf-redact-bar,
+:root[data-window='large'] .m-pdf-redact-bar {
+  flex-direction: row;
+  align-items: center;
+  max-width: var(--m-content-max);
+  margin: 0 auto;
+}
+
+:root[data-window='medium'] .m-pdf-redact-bar-modes,
+:root[data-window='expanded'] .m-pdf-redact-bar-modes,
+:root[data-window='large'] .m-pdf-redact-bar-modes {
+  width: auto;
+  flex: 0 0 auto;
+}
+
+:root[data-window='medium'] .m-pdf-redact-bar-actions,
+:root[data-window='expanded'] .m-pdf-redact-bar-actions,
+:root[data-window='large'] .m-pdf-redact-bar-actions {
+  flex: 1 1 auto;
+  justify-content: flex-end;
+}
+
+/* On expanded/large screens (>= 840px), dock the redaction bar under the app bar. */
+:root[data-window='expanded'] .m-pdf-redact-bar,
+:root[data-window='large'] .m-pdf-redact-bar {
+  top: var(--m-space-3);
+  bottom: auto;
+}
+
+/* ── Find-and-redact sheet ── */
+
+.m-pdf-redact-find {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-3);
+}
+
+.m-pdf-redact-find-form {
+  display: flex;
+  align-items: center;
+  gap: var(--m-space-2);
+}
+
+.m-pdf-redact-find-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: var(--m-hit);
+  padding: 0 var(--m-space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--m-radius-control);
+  background: var(--surface);
+  color: var(--text-primary);
+  font-size: var(--m-text-body);
+  font-family: inherit;
+}
+
+.m-pdf-redact-find-options {
+  display: flex;
+  align-items: center;
+  gap: var(--m-space-2);
+  flex-wrap: wrap;
+}
+
+.m-pdf-redact-find-progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-2);
+  padding: var(--m-space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--m-radius-card);
+  background: var(--surface-subtle);
+}
+
+.m-pdf-redact-find-progress-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--m-space-2);
+  font-size: var(--m-text-body-s);
+  color: var(--text-secondary);
+}
+
+.m-pdf-redact-find-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-3);
+}
+
+.m-pdf-redact-find-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-1);
+}
+
+.m-pdf-redact-find-page-heading {
+  margin: 0;
+  padding: 0 var(--m-space-1);
+  font-size: var(--m-text-caption);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.m-pdf-redact-check {
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  border: 2px solid var(--m-control-edge);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: var(--m-text-caption);
+  font-weight: 700;
+  color: var(--m-on-primary);
+}
+
+.m-pdf-redact-check[data-checked='true'] {
+  background: var(--m-primary);
+  border-color: var(--m-primary);
+}
+
+/* ── Confirm & Progress sheets ── */
+
+.m-pdf-redact-sheet-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-3);
+}
+
+.m-pdf-redact-summary {
+  margin: 0;
+  font-size: var(--m-text-body);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.m-pdf-redact-note {
+  margin: 0;
+  font-size: var(--m-text-body-s);
+  line-height: var(--m-line-body);
+  color: var(--text-secondary);
+}
+
+.m-pdf-redact-residual-box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-2);
+  padding: var(--m-space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--m-radius-card);
+  background: var(--surface-subtle);
+}
+
+.m-pdf-redact-residual-alert {
+  margin: 0;
+  padding: var(--m-space-2) var(--m-space-3);
+  border: 1px solid var(--danger-border);
+  border-radius: var(--m-radius-control);
+  background: var(--danger-bg);
+  color: var(--danger);
+  font-size: var(--m-text-body-s);
+  font-weight: 600;
+  line-height: var(--m-line-body);
+}
+
+.m-pdf-redact-progress-text {
+  margin: 0;
+  font-size: var(--m-text-body-s);
+  color: var(--text-secondary);
+}

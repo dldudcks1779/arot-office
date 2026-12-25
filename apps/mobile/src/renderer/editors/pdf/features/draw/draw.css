@@ -1,0 +1,19 @@
+/* Mobile PDF drawing layer (track T2, PDF-T6, spec 3.8). Stroke colors are document colors
+   set inline; the handwriting bar is styled in features/ink/ink.css. */
+
+.m-pdf-draw-layer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: var(--m-z-page-4);
+  overflow: visible;
+  pointer-events: none;
+}
+
+.m-pdf-draw-layer[data-active='true'] {
+  pointer-events: auto;
+  cursor: crosshair;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}

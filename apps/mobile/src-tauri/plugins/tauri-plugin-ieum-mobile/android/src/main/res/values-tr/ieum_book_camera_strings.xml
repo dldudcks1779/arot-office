@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ieum_book_camera_title">Kitap tarama</string>
+    <string name="ieum_book_camera_close">Kapat</string>
+    <string name="ieum_book_camera_done">Bitti</string>
+    <string name="ieum_book_camera_captured_count">%1$d çekildi</string>
+    <string name="ieum_book_camera_shutter">Çek</string>
+    <string name="ieum_book_camera_guide_place_book">Kitabı çerçevenin içine yerleştirin</string>
+    <string name="ieum_book_camera_guide_move_farther">Biraz daha uzaklaştırın</string>
+    <string name="ieum_book_camera_guide_move_closer">Biraz daha yaklaştırın</string>
+    <string name="ieum_book_camera_guide_hold_steady">Sabit tutun</string>
+    <string name="ieum_book_camera_guide_ready">Çekime hazır</string>
+    <string name="ieum_book_camera_guide_turn_page">Sonraki sayfayı çevirin</string>
+    <string name="ieum_book_camera_layout_label">Sayfa düzeni</string>
+    <string name="ieum_book_camera_layout_single">Tek sayfa</string>
+    <string name="ieum_book_camera_layout_spread">İki sayfa</string>
+    <string name="ieum_book_camera_layout_auto">Otomatik</string>
+    <string name="ieum_book_camera_mode_label">Çekim modu</string>
+    <string name="ieum_book_camera_mode_page_turn">Sayfa çevrilince</string>
+    <string name="ieum_book_camera_mode_interval">Aralıklı</string>
+    <string name="ieum_book_camera_mode_manual">Elle</string>
+    <string name="ieum_book_camera_interval_label">Aralık</string>
+    <string name="ieum_book_camera_interval_seconds">%1$d sn</string>
+    <string name="ieum_book_camera_interval_start">Başlat</string>
+    <string name="ieum_book_camera_interval_pause">Duraklat</string>
+    <string name="ieum_book_camera_interval_resume">Sürdür</string>
+    <string name="ieum_book_camera_interval_countdown">%1$d sn sonra çekilecek</string>
+    <string name="ieum_book_camera_finger_label">Parmakları kaldır</string>
+    <string name="ieum_book_camera_on">Açık</string>
+    <string name="ieum_book_camera_off">Kapalı</string>
+    <string name="ieum_book_camera_order_label">Sayfa sırası</string>
+    <string name="ieum_book_camera_order_left_first">Önce sol</string>
+    <string name="ieum_book_camera_order_right_first">Önce sağ</string>
+    <string name="ieum_book_camera_flash_label">Flaş</string>
+    <string name="ieum_book_camera_settings">Çekim ayarları</string>
+    <string name="ieum_book_camera_permission_title">Kamera izni gerekli</string>
+    <string name="ieum_book_camera_permission_body">Kitap taramak için kamera erişimine izin verin. Çekilen fotoğraflar cihazınızdan dışarı çıkmaz.</string>
+    <string name="ieum_book_camera_open_settings">Ayarları aç</string>
+    <string name="ieum_book_camera_import_photos">Fotoğraflardan içe aktar</string>
+    <string name="ieum_book_camera_low_storage_title">Yeterli depolama alanı yok</string>
+    <string name="ieum_book_camera_low_storage_body">Depolama alanı azaldığı için çekim durduruldu. Şimdiye kadar çekilen sayfalar korunur.</string>
+    <string name="ieum_book_camera_init_error">Kamera açılamadı</string>
+</resources>

@@ -1,0 +1,79 @@
+{
+ "name": "formal",
+ "설명": "격식형: 명조 본문(함초롬바탕)과 돋움 제목, 남색 한 가지, 둥근 장 제목판, 번호 칸 절 제목, 선 표, 겹선 표지. 연구학교 계획서·공모 계획서·공문서형 보고서.",
+ "width": 180.0,
+ "color": {
+  "ink": "#16233B",
+  "text": "#222222",
+  "muted": "#5A6577",
+  "accent": "#17396B",
+  "accent2": "#3F5F8C",
+  "line": "#98A8C0",
+  "head_fill": "#E3E7ED",
+  "label_fill": null,
+  "tint": "#F1F3F6",
+  "plate": "#E3E7ED"
+ },
+ "size": {
+  "body": 9.8,
+  "table": 9.0,
+  "chapter": 14.5,
+  "section": 11.5,
+  "sub": 10.0
+ },
+ "line": {
+  "body": 155,
+  "bullet": 150,
+  "table": 135
+ },
+ "rule": {
+  "thin": 0.15
+ },
+ "gap": {
+  "section": 2.2
+ },
+ "indent": 2.8,
+ "cover": "classic",
+ "chapter": "band",
+ "section": "boxnum",
+ "sub_mark": "가.",
+ "bullet": "▸",
+ "table": "grid",
+ "callout": "label",
+ "flow_head": "arrow",
+ "flow_shades": [
+  "#5274A6",
+  "#44679C",
+  "#2F5288",
+  "#17396B",
+  "#102A52"
+ ],
+ "bullet_scale": 0.7,
+ "look": "formal",
+ "font": {
+  "body": "함초롬바탕",
+  "head": "한컴 윤고딕 250",
+  "display": "HY헤드라인M",
+  "num": "HY헤드라인M",
+  "table": "한컴 윤고딕 230"
+ },
+ "palette": [
+  "#17396B",
+  "#3F5F8C",
+  "#5A6577"
+ ],
+ "pop": "#C9A227",
+ "radius": 0.0,
+ "shadow": 0.0,
+ "cover_art": "frame",
+ "image_style": "단정한 선 그림, 남색과 회색 두 가지 색, 흰 바탕, 글자 없음",
+ "outline_marks": [
+  "□",
+  "○",
+  "-",
+  "·"
+ ],
+ "outline_bold_top": true,
+ "theme": "navy-amber",
+ "tabs": true
+}

@@ -1,0 +1,32 @@
+import type { zh } from './zh'
+
+export const nl = {
+  noticeAskBreak: 'De opname ging verder na een onderbreking van {minutes} minuten',
+  noticeAskBreakBody: 'Bewaren wat sindsdien is opgenomen, of weggooien en beëindigen?',
+  noticeAskSleep: 'De opname stopte terwijl de computer in slaapstand was',
+  noticeAskSleepBody: 'Verder opnemen of hier beëindigen?',
+  noticeSwitched: 'Er wordt nu met een andere microfoon opgenomen',
+  noticeNoMicrophone: 'Er werkt geen microfoon',
+  noticeNoMicrophoneBody: 'De opname gaat verder zodra je er een aansluit.',
+  noticeNotAllowed: 'GenOffice mag de microfoon niet gebruiken',
+  noticeNotAllowedBody: 'Sta het toe in de systeeminstellingen en de opname gaat verder.',
+  noticeNotRecording: 'Er wordt nu niets opgenomen',
+  noticeNotRecordingBody: 'Een ander programma of het systeem houdt de microfoon bezet.',
+  noticeNoSound: 'Er komt geen geluid uit de microfoon',
+  noticeNoSoundBody: 'Controleer of die gedempt is. De opname loopt door.',
+  noticeNoSpeech: 'Er is al 30 minuten niet gesproken',
+  noticeNoSpeechBody: 'Ben je nog aan het opnemen?',
+  noticePausedLong: 'De opname is al 30 minuten gepauzeerd',
+  noticePausedLongBody: 'Verder opnemen of beëindigen?',
+  noticeDiskLow: 'De schijf is bijna vol',
+  noticeDiskLowBody: 'Als de ruimte op is, wordt de opname opgeslagen en beëindigd.',
+  noticeCannotWrite: 'De opname kan niet naar de schijf worden geschreven',
+  noticeCannotWriteBody: 'Ze blijft in het geheugen en het schrijven wordt herhaald.',
+  noticeMaySleep: 'De computer kon niet wakker worden gehouden',
+  noticeMaySleepBody:
+    'Als hij in slaapstand gaat, stopt de opname. Gebruik de computer af en toe tijdens het opnemen.',
+  noticeLost: 'De opname stopte en kon niet opnieuw worden gestart',
+  noticeLostBody: 'Wat tot nu toe is opgenomen, blijft bewaard. Open de opname.',
+  noticeEndedDisk: 'De opname is beëindigd omdat de schijf vol is',
+  noticeEndedBody: 'Wat tot dan toe is opgenomen, blijft bewaard.',
+} satisfies Record<keyof typeof zh, string>

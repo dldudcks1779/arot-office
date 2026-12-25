@@ -1,0 +1,1532 @@
+/* The editor itself is the rhwp studio inside the iframe and carries its own
+   chrome. These rules only cover the host around it: the layout beside the AI
+   panel (ai-panel.css), the loading cover and the save / error notice. */
+:root {
+  --accent: var(--brand-accent);
+  --accent-dark: var(--brand-accent-hover);
+  --accent-soft: var(--brand-accent-soft);
+  /* AI panel states the shared tokens have no value for */
+  --hwp-focus-ring: rgb(35 36 37 / 20%);
+  --hwp-focus-ring-blue: rgb(74 141 246 / 30%);
+  --hwp-error: #c62828;
+  --hwp-error-border: rgb(198 40 40 / 45%);
+  --hwp-error-bg: rgb(198 40 40 / 8%);
+  --hwp-shadow-soft: rgb(0 0 0 / 9%);
+  --hwp-shimmer-base: #666666;
+  --hwp-shimmer-hi: #d9d9d9;
+  --hwp-knob-dot: #ffffff;
+  /* the sheet is the document itself: white in either app theme */
+  --hwp-preview-paper: #ffffff;
+}
+
+[data-theme='dark'] {
+  --accent: var(--brand-accent);
+  --accent-dark: var(--brand-accent-hover);
+  --accent-soft: var(--brand-accent-soft);
+  --hwp-focus-ring: rgb(228 228 228 / 25%);
+  --hwp-focus-ring-blue: rgb(74 158 255 / 40%);
+  --hwp-error: #f28b82;
+  --hwp-error-border: rgb(242 139 130 / 45%);
+  --hwp-error-bg: rgb(242 139 130 / 12%);
+  --hwp-shadow-soft: rgb(0 0 0 / 45%);
+  --hwp-shimmer-base: #8a8a8a;
+  --hwp-shimmer-hi: #d0d0d0;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --accent: var(--brand-accent);
+    --accent-dark: var(--brand-accent-hover);
+    --accent-soft: var(--brand-accent-soft);
+    --hwp-focus-ring: rgb(228 228 228 / 25%);
+    --hwp-focus-ring-blue: rgb(74 158 255 / 40%);
+    --hwp-error: #f28b82;
+    --hwp-error-border: rgb(242 139 130 / 45%);
+    --hwp-error-bg: rgb(242 139 130 / 12%);
+    --hwp-shadow-soft: rgb(0 0 0 / 45%);
+    --hwp-shimmer-base: #8a8a8a;
+    --hwp-shimmer-hi: #d0d0d0;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--gs-font-sans);
+  font-size: var(--text-small);
+  overflow: hidden;
+}
+
+.hwp-app {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+/* Ctrl+F5 presentation: the editor's own chrome is hidden through its chrome API;
+   here the AI dock, the memo column and notices leave the stage to the document. */
+.hwp-app.hwp-presenting .ai-dock,
+.hwp-app.hwp-presenting .memo-side,
+.hwp-app.hwp-presenting .workpane-side,
+.hwp-app.hwp-presenting .hwp-topbar,
+.hwp-app.hwp-presenting .doc-check,
+.hwp-app.hwp-presenting .hwp-notice {
+  display: none !important;
+}
+
+/* The app's own buttons. They sit over the right end of the editor's menu-tab row, in a
+   slot the plugin keeps free there (studio-plugin/menu-reserve.mjs, src/renderer/menu-dock.ts),
+   so the editor's ribbon has no extra row. Where the tabs and the buttons do not both fit
+   (a narrow window), with the oldschool skin, or before the plugin answers otherwise, they
+   fall back to a thin row of their own above the editor. */
+.hwp-topbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.hwp-topbar-row {
+  min-height: 32px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--border-strong);
+  background: var(--chrome-bg);
+}
+
+/* measured, not yet placed: laid out off the row and out of sight */
+.hwp-topbar-pending {
+  position: absolute;
+  top: 0;
+  right: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* over the editor frame's menu row; transparent, so the row's own surface shows through */
+.hwp-topbar-docked {
+  position: absolute;
+  z-index: 25;
+}
+
+/* hugs its content in every mode: its width is the slot the editor keeps free */
+.hwp-topbar-tools {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px;
+  white-space: nowrap;
+}
+
+/* the document check panel opens below the menu row when the buttons sit on it */
+.hwp-app .doc-check {
+  top: calc(var(--hwp-menu-row-end, 0px) + 8px);
+  max-height: calc(100% - 16px - var(--hwp-menu-row-end, 0px));
+}
+
+/* the workpane button comes first among the app's buttons; the autosave toggle keeps the end */
+.workpane-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-6);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.workpane-toggle:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.workpane-toggle.on {
+  border-color: var(--border-strong);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.workpane-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.memo-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-6);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.memo-toggle:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.memo-toggle.on {
+  border-color: var(--border-strong);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.memo-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.autosave-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.autosave-toggle input {
+  display: none;
+}
+
+.autosave-knob {
+  width: 26px;
+  height: 14px;
+  border-radius: 7px;
+  background: var(--border-strong);
+  position: relative;
+  transition: background 0.15s;
+}
+
+.autosave-knob::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--hwp-knob-dot);
+  transition: left 0.15s;
+}
+
+.autosave-toggle.on .autosave-knob {
+  background: var(--accent);
+}
+
+.autosave-toggle.on .autosave-knob::after {
+  left: 14px;
+}
+
+.autosave-text {
+  font-size: 12px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+/* body row: the AI dock, the memo column and the editor */
+.app-main {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.hwp-stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.hwp-editor-host {
+  position: absolute;
+  inset: 0;
+}
+
+.hwp-cover {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+  color: var(--text-secondary);
+}
+
+.hwp-notice {
+  position: absolute;
+  /* above the memo editor's backdrop: a save or close held back says why there */
+  z-index: 1300;
+  /* clear of the editor's menus above and its status bar below */
+  bottom: 44px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: min(720px, calc(100% - 32px));
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 8px 12px 8px 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: var(--shadow-menu);
+}
+
+.hwp-notice-info {
+  border-color: var(--success-border);
+  background: var(--success-bg);
+  /* an information floats over the editor: a click on it reaches the editor below (a
+     dialog's buttons there), and only its close button takes one */
+  pointer-events: none;
+}
+
+.hwp-notice-info .hwp-notice-close {
+  pointer-events: auto;
+}
+
+.hwp-notice-error {
+  border-color: var(--danger-border);
+  background: var(--danger-bg);
+}
+
+.hwp-notice-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  line-height: 1.5;
+}
+
+.hwp-notice-detail {
+  color: var(--text-secondary);
+  font-size: var(--text-caption);
+  overflow-wrap: anywhere;
+}
+
+.hwp-notice-action {
+  flex: none;
+  align-self: center;
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-caption);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.hwp-notice-action:hover {
+  background: var(--hover);
+}
+
+.hwp-notice-action:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.hwp-notice-close {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.hwp-notice-close:hover {
+  background: var(--hover);
+}
+
+.hwp-notice-close:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* the document check lives beside the autosave toggle: it is the app's own chrome */
+.hwp-topbar-button {
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.hwp-topbar-button:hover {
+  background: var(--hover);
+}
+
+.hwp-topbar-button:focus-visible {
+  outline: 2px solid var(--hwp-focus-ring-blue);
+  outline-offset: 1px;
+}
+
+.hwp-topbar-button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* ---- document check: the format rules of @genoffice/doc-rules over the open document ---- */
+
+.doc-check {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  width: min(380px, calc(100% - 16px));
+  max-height: calc(100% - 16px);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: var(--shadow-menu);
+  color: var(--text);
+  font-size: var(--text-small);
+}
+
+.doc-check-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  padding: 8px 8px 8px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.doc-check-title {
+  flex: 1;
+  font-weight: 600;
+}
+
+.doc-check-close {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.doc-check-close:hover {
+  background: var(--hover);
+}
+
+.doc-check-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: auto;
+  padding: 8px 12px;
+}
+
+.doc-check-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.doc-check-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.doc-check-label {
+  color: var(--text-secondary);
+  font-size: var(--text-caption);
+  white-space: nowrap;
+}
+
+.doc-check-select {
+  flex: 1;
+  min-width: 110px;
+  height: 24px;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-caption);
+}
+
+.form-review {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+  scroll-margin-block: 8px;
+}
+
+.form-review-head,
+.form-review-actions,
+.form-review-location {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.form-review-head,
+.form-review-actions {
+  flex-wrap: wrap;
+}
+.form-review .doc-check-fix {
+  height: auto;
+  min-height: 28px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.form-review-head .doc-check-fix {
+  color: var(--accent);
+  font-weight: 600;
+}
+.form-review p {
+  margin: 0;
+}
+.form-review p + p,
+.form-review-actions,
+.form-review-editor p {
+  color: var(--text-secondary);
+  font-size: var(--text-caption);
+}
+.form-review details {
+  min-width: 0;
+}
+.form-review summary {
+  padding-block: 4px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.form-review ul {
+  padding: 0;
+  margin: 4px 0 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.form-review li {
+  padding: 8px;
+  font-size: 13px;
+}
+.form-review li + li {
+  border-block-start: 1px solid var(--border);
+}
+.form-review-location {
+  width: 100%;
+  min-height: 28px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--accent);
+  text-align: start;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.form-review-location svg,
+.form-review-summary svg {
+  flex: none;
+}
+.form-review-location:dir(rtl) svg,
+.form-review-summary:dir(rtl) svg {
+  transform: scaleX(-1);
+}
+.form-review-location:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.form-review-location:hover:not(:disabled) {
+  text-decoration: underline;
+}
+.form-review-editor {
+  padding: 8px;
+  background: var(--surface-subtle);
+  border-radius: 6px;
+}
+.form-review-editor textarea {
+  box-sizing: border-box;
+  display: block;
+  resize: vertical;
+  width: 100%;
+  padding: 6px;
+  margin-block: 6px;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+}
+.form-review-editor .doc-check-row {
+  margin-block-start: 8px;
+  justify-content: flex-end;
+}
+.form-review .form-review-apply {
+  color: var(--color-btn-primary-text);
+  background: var(--color-btn-primary);
+  border-color: var(--color-btn-primary);
+}
+.form-review .form-review-apply:hover:not(:disabled) {
+  background: var(--color-btn-primary-hover);
+}
+.form-review:focus-visible,
+.form-review :is(button, textarea, summary):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.doc-check-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.doc-check-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.doc-check-badge.violation {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.doc-check-badge.check {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.doc-check-badge.suggestion {
+  background: var(--surface-subtle);
+  color: var(--text-secondary);
+}
+
+.doc-check-finding {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.doc-check-finding-head {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.doc-check-finding-title {
+  flex: 1;
+  font-size: var(--text-small);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.doc-check-count {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.doc-check-why,
+.doc-check-detail,
+.doc-check-source {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-caption);
+  line-height: 1.5;
+}
+
+.doc-check-detail {
+  overflow-wrap: anywhere;
+}
+
+.doc-check-source {
+  padding-top: 6px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.doc-check-places {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+.doc-check-place {
+  max-width: 100%;
+  overflow: hidden;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-size: var(--text-caption);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.doc-check-place:hover {
+  text-decoration: underline;
+}
+
+.doc-check-place:focus-visible {
+  outline: 2px solid var(--hwp-focus-ring-blue);
+  outline-offset: 1px;
+}
+
+.doc-check-note {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-caption);
+  line-height: 1.5;
+}
+
+.doc-check-failed {
+  color: var(--danger);
+}
+
+.doc-check-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex: none;
+  padding: 8px 12px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.doc-check-extra {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 100%;
+  color: var(--text-secondary);
+  font-size: var(--text-caption);
+  line-height: 1.35;
+  cursor: pointer;
+  user-select: none;
+}
+
+.doc-check-again {
+  flex: none;
+  height: 24px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-caption);
+  cursor: pointer;
+}
+
+.doc-check-again:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.doc-check-again:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* the font finding: one row per font, with a plain edit that needs no model */
+.doc-check-fonts {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.doc-check-font {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.doc-check-fix {
+  flex: none;
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-caption);
+  cursor: pointer;
+}
+
+.doc-check-fix:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.doc-check-fix:focus-visible {
+  outline: 2px solid var(--hwp-focus-ring-blue);
+  outline-offset: 1px;
+}
+
+.doc-check-fix:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.doc-check-hint {
+  margin: 0;
+  padding: 6px 12px 8px;
+  border-top: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: var(--text-caption);
+  line-height: 1.4;
+}
+
+/* ---- print preview: a read-only screen over the editor, one paper sheet per page ---- */
+
+.hwp-preview {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  /* the bar and the status line across; the pages beside the page layout panel */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  background: var(--canvas);
+  color: var(--text);
+}
+
+.hwp-preview-bar,
+.hwp-preview-status {
+  grid-column: 1 / -1;
+}
+
+.hwp-preview:focus {
+  outline: none;
+}
+
+.hwp-preview-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  padding: 6px 12px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.hwp-preview-button {
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-small);
+  cursor: pointer;
+}
+
+.hwp-preview-button:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.hwp-preview-button:focus-visible {
+  outline: 2px solid var(--hwp-focus-ring-blue);
+  outline-offset: 1px;
+}
+
+.hwp-preview-button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.hwp-preview-button.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--hwp-knob-dot);
+}
+
+.hwp-preview-button.primary:hover:not(:disabled) {
+  border-color: var(--accent-dark);
+  background: var(--accent-dark);
+}
+
+.hwp-preview-button.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.hwp-preview-button.icon {
+  width: 28px;
+  padding: 0;
+  font-size: 16px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hwp-preview-separator {
+  width: 1px;
+  height: 18px;
+  margin: 0 4px;
+  background: var(--border);
+}
+
+.hwp-preview-spacer {
+  flex: 1;
+}
+
+.hwp-preview-field {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
+.hwp-preview-field select,
+.hwp-preview-page-input {
+  height: 28px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-small);
+}
+
+.hwp-preview-field select {
+  padding: 0 4px;
+}
+
+.hwp-preview-page-input {
+  width: 54px;
+  text-align: center;
+}
+
+.hwp-preview-page-count {
+  min-width: 62px;
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
+.hwp-preview-viewport {
+  display: flex;
+  align-items: flex-start;
+  justify-content: safe center;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 24px;
+}
+
+.hwp-preview-schematic {
+  margin: auto;
+}
+
+.hwp-preview-layout {
+  width: 300px;
+  overflow: auto;
+  padding: 8px 12px;
+  border-left: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.hwp-preview-grid {
+  display: grid;
+  gap: 24px;
+  margin: auto;
+}
+
+.hwp-preview-sheet {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  background: var(--hwp-preview-paper);
+  box-shadow: 0 2px 12px var(--hwp-shadow-soft);
+}
+
+.hwp-preview-sheet.blank {
+  background: transparent;
+  box-shadow: none;
+}
+
+.hwp-preview-sheet img {
+  display: block;
+  transform-origin: top left;
+  user-select: none;
+}
+
+.hwp-preview-sheet-wait {
+  position: absolute;
+  inset: 0;
+  background: var(--surface-subtle);
+}
+
+.hwp-preview-sheet-wait.loading {
+  animation: hwp-preview-pulse 1.2s ease-in-out infinite;
+}
+
+.hwp-preview-margins {
+  position: absolute;
+  border: 1px dotted var(--hwp-error);
+  pointer-events: none;
+}
+
+.hwp-preview-page-no {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  padding: 0 4px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 3px;
+  background: var(--surface);
+  color: var(--text-tertiary);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.hwp-preview-sheet-error {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  background: var(--hwp-error-bg);
+  color: var(--hwp-error);
+  font-size: var(--text-small);
+  text-align: center;
+}
+
+.hwp-preview-empty {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: auto;
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
+.hwp-preview-status {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex: none;
+  padding: 4px 12px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
+.hwp-preview-problem {
+  color: var(--hwp-error);
+}
+
+@keyframes hwp-preview-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+
+/* ---- left workpane shell: Outline / Find tabs beside the document ---- */
+
+.workpane-side {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  min-width: 0;
+  min-height: 0;
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--gs-font-sans);
+}
+
+.workpane-side.collapsed {
+  display: none;
+}
+
+.workpane-side-resizer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 6px;
+  cursor: col-resize;
+  z-index: 20;
+  background: transparent;
+}
+
+.workpane-side-resizer:hover {
+  background: var(--fill-muted);
+}
+
+.workpane-side-resizing {
+  cursor: col-resize;
+  user-select: none;
+}
+
+.workpane-panel {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--surface);
+  color: var(--text);
+  border-right: 1px solid var(--border-strong);
+}
+
+.workpane-panel[hidden] {
+  display: none;
+}
+
+.workpane-panel-flyout {
+  position: absolute;
+  top: 0;
+  left: 100%;
+  bottom: 0;
+  z-index: 30;
+  box-shadow: var(--shadow-menu);
+}
+
+.workpane-head {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 8px 8px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.workpane-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-small);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.workpane-close-btn {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-6);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.workpane-close-btn:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.workpane-close-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.workpane-tabs {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: stretch;
+  gap: 2px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--surface-subtle);
+}
+
+.workpane-tab {
+  display: inline-flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-6);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--text-caption);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.workpane-tab:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.workpane-tab.active {
+  border-color: var(--border);
+  background: var(--surface);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.workpane-tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.workpane-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.workpane-tabpanel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.workpane-tabpanel[hidden] {
+  display: none;
+}
+
+.workpane-placeholder {
+  margin: 0;
+  padding: 16px 16px;
+  color: var(--text-secondary);
+  font-size: var(--text-caption);
+  line-height: 1.5;
+}
+
+/* Auto-collapsed icon rail when the window is too narrow to keep MIN_DOC_WIDTH for the page */
+.workpane-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 8px 4px;
+  border-right: 1px solid var(--border-strong);
+  background: var(--surface-subtle);
+}
+
+.workpane-rail-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-6);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.workpane-rail-btn:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.workpane-rail-btn.active {
+  border-color: var(--border-strong);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.workpane-rail-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.workpane-rail-close {
+  margin-top: auto;
+}
+
+/* ---- staleness prompt modal (StalenessModal.tsx): uses --ieum-dialog-* tokens ---- */
+
+.stale-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1250;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.stale-modal-backdrop::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--ieum-dialog-overlay);
+}
+
+.stale-modal {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  width: min(460px, 100%);
+  max-height: min(560px, calc(100vh - 48px));
+  overflow: hidden;
+  border: 1px solid var(--ieum-dialog-line);
+  border-radius: var(--ieum-dialog-radius);
+  background: var(--ieum-dialog-surface);
+  color: var(--ieum-dialog-ink);
+  box-shadow: var(--ieum-dialog-shadow);
+  font-family: var(--ieum-dialog-font);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.stale-modal-head {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding-inline: 16px 12px;
+  background: var(--ieum-dialog-title-surface);
+  border-bottom: 1px solid var(--ieum-dialog-line);
+  color: var(--ieum-dialog-title-ink);
+}
+
+.stale-modal-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.stale-modal-title {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.stale-modal-badge {
+  flex: 0 0 auto;
+  padding: 2px 8px;
+  border: 1px solid var(--ieum-dialog-accent-line);
+  border-radius: 999px;
+  background: var(--ieum-dialog-accent-soft);
+  color: var(--ieum-dialog-accent);
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.stale-modal-close {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ieum-dialog-radius-control);
+  background: transparent;
+  color: var(--ieum-dialog-ink-muted);
+  cursor: pointer;
+}
+
+.stale-modal-close:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ieum-dialog-ink) 8%, transparent);
+  color: var(--ieum-dialog-ink);
+}
+
+.stale-modal-close:focus-visible {
+  outline: 2px solid var(--ieum-dialog-focus);
+  outline-offset: 2px;
+}
+
+.stale-modal-close:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.stale-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: 16px 16px;
+}
+
+.stale-modal-message {
+  margin: 0;
+  color: var(--ieum-dialog-ink);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.stale-modal-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 8px 12px;
+  list-style: none;
+  border: 1px solid var(--ieum-dialog-line);
+  border-radius: var(--ieum-dialog-radius-control);
+  background: var(--ieum-dialog-surface-sunken);
+}
+
+.stale-modal-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--ieum-dialog-line-soft);
+}
+
+.stale-modal-item:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.stale-modal-item-name {
+  font-weight: 600;
+  color: var(--ieum-dialog-ink);
+}
+
+.stale-modal-item-reason {
+  color: var(--ieum-dialog-ink-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.stale-modal-foot {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--ieum-dialog-line-soft);
+  background: var(--ieum-dialog-surface-sunken);
+}
+
+.stale-modal-btn {
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--ieum-dialog-field-line);
+  border-radius: var(--ieum-dialog-radius-control);
+  background: var(--ieum-dialog-field-surface);
+  color: var(--ieum-dialog-ink);
+  box-shadow: var(--ieum-dialog-control-shadow);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.stale-modal-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ieum-dialog-ink) 6%, var(--ieum-dialog-field-surface));
+}
+
+.stale-modal-btn:focus-visible {
+  outline: 2px solid var(--ieum-dialog-focus);
+  outline-offset: 2px;
+}
+
+.stale-modal-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.stale-modal-btn-primary {
+  border-color: var(--ieum-dialog-accent);
+  background: var(--ieum-dialog-accent);
+  color: var(--ieum-dialog-accent-ink);
+  box-shadow: var(--ieum-dialog-primary-shadow);
+}
+
+.stale-modal-btn-primary:hover:not(:disabled) {
+  border-color: var(--ieum-dialog-accent-strong);
+  background: var(--ieum-dialog-accent-strong);
+}

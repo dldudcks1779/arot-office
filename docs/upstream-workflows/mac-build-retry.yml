@@ -1,0 +1,63 @@
+name: macOS build retry
+
+# Since late November 2026 GitHub's hosted macOS arm64 runners are short:
+# a job waits 15 minutes, no runner takes it, and it ends with zero steps and
+# the annotation "The job was not acquired by Runner of type hosted". Every
+# arm64 label (macos-15, macos-26, macos-latest) draws from the same pool, so
+# changing the label does not help. This re-runs such a run's failed jobs
+# once, and only when the failure carries that annotation: a build or test
+# that really failed, or a run someone cancelled, is left alone. The build
+# now runs on the Intel pool by default; this matters for a run started by
+# hand with runner macos-15 and for the pull-request builds' history.
+#
+# workflow_run always runs this file from the default branch with the base
+# repository's token, and nothing here checks out or runs the triggering
+# run's code, so a fork's pull request cannot reach the token.
+
+on:
+  workflow_run:
+    workflows: ['macOS build']
+    types: [completed]
+
+permissions:
+  actions: write
+  checks: read
+
+jobs:
+  retry:
+    # once: the first attempt only, so a pool that stays empty does not loop
+    if: >-
+      github.event.workflow_run.run_attempt == 1 &&
+      (github.event.workflow_run.conclusion == 'failure' ||
+       github.event.workflow_run.conclusion == 'cancelled')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Re-run when no runner was acquired
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          set -euo pipefail
+          # the jobs that ended in failure or cancelled
+          jobs=$(gh api "repos/$REPO/actions/runs/$RUN_ID/jobs" \
+            --jq '.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled") | .id')
+          starved=0
+          for job in $jobs; do
+            messages=$(gh api "repos/$REPO/check-runs/$job/annotations" --jq '.[].message')
+            if grep -q 'was not acquired by Runner' <<<"$messages"; then
+              starved=1
+              echo "job $job never got a runner"
+            fi
+          done
+          if [ "$starved" = 0 ]; then
+            echo "run $RUN_ID failed for another reason; not re-running"
+            exit 0
+          fi
+          if [ "${DRY_RUN:-}" = 1 ]; then
+            echo "dry run: would re-run the failed jobs of run $RUN_ID"
+            exit 0
+          fi
+          gh run rerun "$RUN_ID" --failed --repo "$REPO"
+          echo "::notice::re-ran the failed jobs of run $RUN_ID (no macOS runner was acquired)"

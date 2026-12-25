@@ -1,0 +1,267 @@
+/* Page Grid view — all document pages laid out in a scrollable multi-column grid.
+ * Uses only DESIGN.md tokens, spacing (2/4/6/8/12/16/24/32), radius, and >=11px sizes. */
+
+.pdf-grid {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--canvas);
+  user-select: none;
+}
+
+.pdf-grid-toolbar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.pdf-grid-toolbar-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.pdf-grid-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.pdf-grid-meta {
+  font-size: 12px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pdf-grid-sel-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pdf-grid-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.pdf-grid-size-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pdf-grid-size-btn {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.pdf-grid-size-btn:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.pdf-grid-size-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.pdf-grid-size-btn:focus-visible,
+.pdf-grid-close-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.pdf-grid-size-slider {
+  width: 112px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.pdf-grid-close-btn {
+  height: 28px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.pdf-grid-close-btn:hover {
+  background: var(--hover);
+}
+
+.pdf-grid-scroll {
+  direction: ltr;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 16px 24px 24px;
+  scrollbar-width: thin;
+}
+
+.pdf-grid-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, var(--grid-track-w, 192px));
+  justify-content: center;
+  align-items: end;
+  gap: 16px;
+}
+
+.pdf-grid-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 6px;
+  cursor: pointer;
+  outline: none;
+}
+
+.pdf-grid-item[draggable='true'] {
+  cursor: grab;
+}
+
+.pdf-grid-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.pdf-grid-box {
+  position: relative;
+  background: var(--pdf-paper);
+  border: 2px solid var(--border-strong);
+  border-radius: 4px;
+  overflow: hidden;
+  line-height: 0;
+  box-shadow: var(--pdf-shadow-page);
+}
+
+.pdf-grid-box canvas {
+  display: block;
+}
+
+.pdf-grid-item:hover .pdf-grid-box {
+  border-color: var(--pdf-thumb-border-hover);
+}
+
+.pdf-grid-item-active .pdf-grid-box {
+  border-color: var(--accent);
+}
+
+.pdf-grid-item-no {
+  font-size: 12px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.pdf-grid-item-active .pdf-grid-item-no {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.pdf-grid-item-selected {
+  background: var(--accent-soft);
+}
+
+.pdf-grid-item-selected .pdf-grid-box,
+.pdf-grid-item-selected:hover .pdf-grid-box {
+  border-color: var(--accent);
+}
+
+.pdf-grid-item-selected .pdf-grid-item-no {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.pdf-grid-item-dropbefore::before {
+  content: '';
+  position: absolute;
+  top: 6px;
+  bottom: 24px;
+  left: -10px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+.pdf-grid-item-dropafter::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  bottom: 24px;
+  right: -10px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+/* Night reading mode: invert rendered page bitmaps only, matching .pdf-scroll.pdf-night */
+.pdf-grid.pdf-night .pdf-grid-box canvas:not(.pdf-night-images),
+.pdf-grid.pdf-night .pdf-thumb-livepreview {
+  filter: invert(1) hue-rotate(180deg);
+}
+
+.pdf-grid-box canvas.pdf-night-images {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.pdf-grid-box canvas.pdf-night-images[hidden] {
+  display: none;
+}
+
+.app.pdf-presenting .pdf-grid {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pdf-grid,
+  .pdf-grid * {
+    transition: none !important;
+  }
+}

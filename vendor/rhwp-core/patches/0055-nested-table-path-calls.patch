@@ -1,0 +1,364 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: pblsketch <239486537+pblsketch@users.noreply.github.com>
+Date: Sun, 8 Nov 2026 00:00:00 +0900
+Subject: [PATCH] =?UTF-8?q?feat(table):=20=ED=91=9C=20=EC=95=88=EC=9D=98?=
+ =?UTF-8?q?=20=ED=91=9C=C2=B7=EA=B8=80=EC=83=81=EC=9E=90=20=EC=95=88?=
+ =?UTF-8?q?=EC=9D=98=20=ED=91=9C=EB=A5=BC=20=EC=85=80=20=EA=B2=BD=EB=A1=9C?=
+ =?UTF-8?q?=EB=A1=9C=20=EA=B3=A0=EC=B9=98=EB=8A=94=20=ED=98=B8=EC=B6=9C?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+평면 표 호출(insertTableRow 등)은 (구역, 문단, 컨트롤)로 본문 표만 가리킨다. 편집기가
+안쪽 표에서 줄 넣기·합치기·표/셀 속성 창을 부르면 그 번호가 바깥 표에 쓰였다.
+
+- 셀 경로판 열여섯: insertTableRowByPath, insertTableColumnByPath, deleteTableRowByPath,
+  deleteTableColumnByPath, mergeTableCellsByPath, splitTableCellByPath,
+  splitTableCellIntoByPath, splitTableCellsInRangeByPath, setCellPropertiesByPath,
+  getCellOwnPropertiesByPath, setCellZonePropertiesByPath, applyCellBorderFillIdsByPath,
+  getTablePropertiesByPath, setTablePropertiesByPath, resizeTableCellByPath,
+  setTableCellExtentsByPath. 인자는 평면 호출의 컨트롤 번호 자리에 다른 경로 호출과 같은
+  경로 JSON([{controlIndex, cellIndex, cellParaIndex}, ...])을 받고, 마지막 항목이 가리키는
+  표에 쓴다. 답의 모양은 평면 호출과 같다. 경로가 한 항목이면 평면 호출을 그대로 부른다.
+- 경로의 첫 항목만 글상자일 수 있다(편집기 커서가 쓰는 모양). 그 뒤의 글상자, 범위 밖·표가
+  아닌 항목, 칸 테두리를 개체로 그린 표는 문서를 바꾸기 전에 오류로 거절한다. 바깥 표로 대신
+  가지 않는다. 안쪽 표의 캡션을 넣거나 빼거나 바꾸는 표 속성도 거절하고, 창이 보내는 같은
+  값은 버린다.
+- 편집 본체는 평면 호출의 모델 부분이다. 평면 호출을 모델 부분과 조판·쪽 나누기 뒤처리로
+  나누고(동작은 같다), 경로판은 안쪽 표가 든 문단을 잠시 본문 문단 자리에 두고 그 모델
+  부분을 부른다.
+- 글자처럼 취급 안쪽 표의 높이가 바뀌면 그 표가 놓인 칸(글상자) 문단의 저장 줄 높이와 같은
+  칸 뒤 문단의 vpos를 0042와 같은 규칙으로 옮긴다(move_host_row로 나눈 0042의 본체).
+
+Ported onto v0.9.3 (d29161a12): reduced to resizeTableCellByPath and setTableCellExtentsByPath. The other fourteen calls are upstream (#9146).
+---
+ src/document_core/commands/table_ops.rs      | 83 +++++++++++++++++++++-------
+ src/document_core/commands/table_path_ops.rs | 69 +++++++++++++++++++++++
+ src/wasm_api.rs                              | 53 +++++++++++++++++-
+ 3 files changed, 182 insertions(+), 23 deletions(-)
+
+diff --git a/src/document_core/commands/table_ops.rs b/src/document_core/commands/table_ops.rs
+index 482ce990b4..38635b56f6 100644
+--- a/src/document_core/commands/table_ops.rs
++++ b/src/document_core/commands/table_ops.rs
+@@ -4857,12 +4857,31 @@ impl DocumentCore {
+         vertical: bool,
+         forward: bool,
+     ) -> Result<String, HwpError> {
++        let table = self.get_table_mut(section_idx, parent_para_idx, control_idx)?;
++        let (response, moved) = Self::resize_table_cell_in(table, row, col, vertical, forward);
++        if moved {
++            self.document.sections[section_idx].raw_stream = None;
++            self.mark_cell_control_dirty(section_idx, parent_para_idx, control_idx);
++            self.mark_section_dirty(section_idx);
++            self.paginate_if_needed();
++        }
++        Ok(response)
++    }
++
++    /// The model part of `resize_table_cell_native` on one table: the response and whether
++    /// a boundary moved (only then the caller marks the document for layout).
++    pub(super) fn resize_table_cell_in(
++        table: &mut crate::model::table::Table,
++        row: u16,
++        col: u16,
++        vertical: bool,
++        forward: bool,
++    ) -> (String, bool) {
+         use std::collections::BTreeSet;
+ 
+         const STEP: i64 = 283;
+         const CELL_FLAG_JUST_RESIZED: u16 = 0x0100;
+ 
+-        let table = self.get_table_mut(section_idx, parent_para_idx, control_idx)?;
+         let delta = if forward { STEP } else { -STEP };
+         let cross_of = |c: &crate::model::table::Cell| {
+             if vertical {
+@@ -4874,7 +4893,10 @@ impl DocumentCore {
+         let size_of =
+             |c: &crate::model::table::Cell| i64::from(if vertical { c.height } else { c.width });
+         let Some(mut extents) = cell_axis_extents(table, vertical) else {
+-            return Ok(r#"{"ok":false,"reason":"칸 자리를 정하지 못했다"}"#.to_string());
++            return (
++                r#"{"ok":false,"reason":"칸 자리를 정하지 못했다"}"#.to_string(),
++                false,
++            );
+         };
+ 
+         // 캐럿 칸과, 그 오른쪽(아래) 경계를 맞댄 칸들 — 위에서 내려온 합친 칸도 이웃이다.
+@@ -4883,7 +4905,10 @@ impl DocumentCore {
+             .iter()
+             .position(|c| c.row == row && c.col == col)
+         else {
+-            return Ok(r#"{"ok":false,"reason":"칸을 찾지 못했다"}"#.to_string());
++            return (
++                r#"{"ok":false,"reason":"칸을 찾지 못했다"}"#.to_string(),
++                false,
++            );
+         };
+         let boundary = extents[target_idx].1;
+         let (lo, n) = cross_of(&table.cells[target_idx]);
+@@ -4895,7 +4920,7 @@ impl DocumentCore {
+             })
+             .collect();
+         if neighbours.is_empty() {
+-            return Ok(r#"{"ok":true,"moved":false}"#.to_string());
++            return (r#"{"ok":true,"moved":false}"#.to_string(), false);
+         }
+         // 이웃이 캐럿 칸의 행(열) 밖으로 이어지면 그 칸의 옆선이 갈라진다 — 한글 2024도
+         // 이때는 옮기지 않는다(2026-10-31 실측: 옆이 세로로 합친 칸인 B2).
+@@ -4903,11 +4928,11 @@ impl DocumentCore {
+             let (s, n) = cross_of(&table.cells[i]);
+             s < lo || s + n > hi
+         }) {
+-            return Ok(r#"{"ok":true,"moved":false}"#.to_string());
++            return (r#"{"ok":true,"moved":false}"#.to_string(), false);
+         }
+         let thin = |i: usize, change: i64| size_of(&table.cells[i]) + change <= 0;
+         if thin(target_idx, delta) || neighbours.iter().any(|&i| thin(i, -delta)) {
+-            return Ok(r#"{"ok":true,"moved":false}"#.to_string());
++            return (r#"{"ok":true,"moved":false}"#.to_string(), false);
+         }
+ 
+         // 캐럿 칸의 끝과 이웃들의 시작만 움직인다.
+@@ -4929,11 +4954,7 @@ impl DocumentCore {
+             }
+         }
+         rebuild_axis_from_extents(table, vertical, &extents);
+-        self.document.sections[section_idx].raw_stream = None;
+-        self.mark_cell_control_dirty(section_idx, parent_para_idx, control_idx);
+-        self.mark_section_dirty(section_idx);
+-        self.paginate_if_needed();
+-        Ok(r#"{"ok":true,"moved":true}"#.to_string())
++        (r#"{"ok":true,"moved":true}"#.to_string(), true)
+     }
+ 
+     /// 칸들의 가로(세로) **시작·끝 좌표**를 정하고 격자를 다시 매긴다 — 한글의 `셀 너비를 같게`
+@@ -4954,6 +4975,20 @@ impl DocumentCore {
+         vertical: bool,
+         json: &str,
+     ) -> Result<String, HwpError> {
++        let given = Self::parse_cell_extents(json)?;
++        let table = self.get_table_mut(section_idx, parent_para_idx, control_idx)?;
++        let (response, changed) = Self::set_table_cell_extents_in(table, vertical, &given);
++        if changed {
++            self.document.sections[section_idx].raw_stream = None;
++            self.mark_cell_control_dirty(section_idx, parent_para_idx, control_idx);
++            self.mark_section_dirty(section_idx);
++            self.paginate_if_needed();
++        }
++        Ok(response)
++    }
++
++    /// The `json` argument of `set_table_cell_extents_native`: (cell, start, end) triples.
++    pub(super) fn parse_cell_extents(json: &str) -> Result<Vec<(usize, i64, i64)>, HwpError> {
+         let mut given: Vec<(usize, i64, i64)> = Vec::new();
+         let trimmed = json.trim();
+         if !trimmed.starts_with('[') || !trimmed.ends_with(']') {
+@@ -4989,14 +5024,26 @@ impl DocumentCore {
+                 _ => {}
+             }
+         }
+-        let table = self.get_table_mut(section_idx, parent_para_idx, control_idx)?;
++        Ok(given)
++    }
++
++    /// The model part of `set_table_cell_extents_native` on one table: the response and
++    /// whether the grid changed (only then the caller marks the document for layout).
++    pub(super) fn set_table_cell_extents_in(
++        table: &mut crate::model::table::Table,
++        vertical: bool,
++        given: &[(usize, i64, i64)],
++    ) -> (String, bool) {
+         let Some(mut extents) = cell_axis_extents(table, vertical) else {
+-            return Ok(r#"{"ok":false,"reason":"칸 자리를 정하지 못했다"}"#.to_string());
++            return (
++                r#"{"ok":false,"reason":"칸 자리를 정하지 못했다"}"#.to_string(),
++                false,
++            );
+         };
+         if given.iter().any(|&(idx, _, _)| idx >= table.cells.len()) {
+-            return Ok(r#"{"ok":false,"reason":"없는 칸"}"#.to_string());
++            return (r#"{"ok":false,"reason":"없는 칸"}"#.to_string(), false);
+         }
+-        for &(idx, s, e) in &given {
++        for &(idx, s, e) in given {
+             let step = (e - s) - (extents[idx].1 - extents[idx].0);
+             extents[idx] = (s, e);
+             let cell = &mut table.cells[idx];
+@@ -5020,11 +5067,7 @@ impl DocumentCore {
+                     .copy_from_slice(&total.to_le_bytes());
+             }
+         }
+-        self.document.sections[section_idx].raw_stream = None;
+-        self.mark_cell_control_dirty(section_idx, parent_para_idx, control_idx);
+-        self.mark_section_dirty(section_idx);
+-        self.paginate_if_needed();
+-        Ok(r#"{"ok":true}"#.to_string())
++        (r#"{"ok":true}"#.to_string(), true)
+     }
+ }
+ 
+diff --git a/src/document_core/commands/table_path_ops.rs b/src/document_core/commands/table_path_ops.rs
+index 425dba90bf..ae5af8d386 100644
+--- a/src/document_core/commands/table_path_ops.rs
++++ b/src/document_core/commands/table_path_ops.rs
+@@ -1643,4 +1643,73 @@ impl DocumentCore {
+             row_count
+         )))
+     }
++
++    /// `resize_table_cell_native` (one cell's right or bottom boundary) for the table the
++    /// cell path names.
++    #[allow(clippy::too_many_arguments)]
++    pub fn resize_table_cell_by_path_native(
++        &mut self,
++        section_idx: usize,
++        parent_para_idx: usize,
++        path: &CellPath,
++        row: u16,
++        col: u16,
++        vertical: bool,
++        forward: bool,
++    ) -> Result<String, HwpError> {
++        if let [(control_idx, _, _)] = *path {
++            return self.resize_table_cell_native(
++                section_idx,
++                parent_para_idx,
++                control_idx,
++                row,
++                col,
++                vertical,
++                forward,
++            );
++        }
++        let (response, moved) =
++            self.with_nested_table(section_idx, parent_para_idx, path, |doc, control_idx| {
++                let table = doc.get_table_mut(section_idx, parent_para_idx, control_idx)?;
++                Ok(Self::resize_table_cell_in(
++                    table, row, col, vertical, forward,
++                ))
++            })?;
++        if moved {
++            self.document.sections[section_idx].raw_stream = None;
++            self.finish_nested_table_edit(section_idx, parent_para_idx, path);
++        }
++        Ok(response)
++    }
++
++    /// `set_table_cell_extents_native` for the table the cell path names.
++    pub fn set_table_cell_extents_by_path_native(
++        &mut self,
++        section_idx: usize,
++        parent_para_idx: usize,
++        path: &CellPath,
++        vertical: bool,
++        json: &str,
++    ) -> Result<String, HwpError> {
++        if let [(control_idx, _, _)] = *path {
++            return self.set_table_cell_extents_native(
++                section_idx,
++                parent_para_idx,
++                control_idx,
++                vertical,
++                json,
++            );
++        }
++        let given = Self::parse_cell_extents(json)?;
++        let (response, changed) =
++            self.with_nested_table(section_idx, parent_para_idx, path, |doc, control_idx| {
++                let table = doc.get_table_mut(section_idx, parent_para_idx, control_idx)?;
++                Ok(Self::set_table_cell_extents_in(table, vertical, &given))
++            })?;
++        if changed {
++            self.document.sections[section_idx].raw_stream = None;
++            self.finish_nested_table_edit(section_idx, parent_para_idx, path);
++        }
++        Ok(response)
++    }
+ }
+diff --git a/src/wasm_api.rs b/src/wasm_api.rs
+index 5b3a99d5b9..b68a18adc3 100644
+--- a/src/wasm_api.rs
++++ b/src/wasm_api.rs
+@@ -3369,7 +3369,7 @@ impl HwpDocument {
+         end_row: u16,
+         end_col: u16,
+     ) -> Result<String, JsValue> {
+-        let path = parse_cell_path_arg(cell_path_json)?;
++        let path = DocumentCore::parse_table_path(cell_path_json).map_err(JsValue::from)?;
+         self.copy_table_cell_range_native(
+             section_idx as usize,
+             parent_para_idx as usize,
+@@ -4622,7 +4622,7 @@ impl HwpDocument {
+         cell_path_json: &str,
+         cell_idx: u32,
+     ) -> Result<String, JsValue> {
+-        let path = parse_cell_path_arg(cell_path_json)?;
++        let path = DocumentCore::parse_table_path(cell_path_json).map_err(JsValue::from)?;
+         self.get_cell_properties_by_cell_path_native(
+             section_idx as usize,
+             parent_para_idx as usize,
+@@ -4916,7 +4916,7 @@ impl HwpDocument {
+         cell_path_json: &str,
+         json: &str,
+     ) -> Result<String, JsValue> {
+-        let path = parse_cell_path_arg(cell_path_json)?;
++        let path = DocumentCore::parse_table_path(cell_path_json).map_err(JsValue::from)?;
+         self.resize_table_cells_by_cell_path_native(
+             section_idx as usize,
+             parent_para_idx as usize,
+@@ -5499,6 +5499,53 @@ impl HwpDocument {
+         .map_err(|e| e.into())
+     }
+ 
++    /// `resizeTableCell` (one cell's boundary, Shift+arrow) for the table the cell path names.
++    #[wasm_bindgen(js_name = resizeTableCellByPath)]
++    #[allow(clippy::too_many_arguments)]
++    pub fn resize_table_cell_by_path(
++        &mut self,
++        section_idx: u32,
++        parent_para_idx: u32,
++        cell_path_json: &str,
++        row: u32,
++        col: u32,
++        vertical: bool,
++        forward: bool,
++    ) -> Result<String, JsValue> {
++        let path = DocumentCore::parse_table_path(cell_path_json).map_err(JsValue::from)?;
++        self.resize_table_cell_by_path_native(
++            section_idx as usize,
++            parent_para_idx as usize,
++            &path,
++            row_index_from_u32(row)?,
++            row_index_from_u32(col)?,
++            vertical,
++            forward,
++        )
++        .map_err(|e| e.into())
++    }
++
++    /// `setTableCellExtents` (cell start and end positions) for the table the cell path names.
++    #[wasm_bindgen(js_name = setTableCellExtentsByPath)]
++    pub fn set_table_cell_extents_by_path(
++        &mut self,
++        section_idx: u32,
++        parent_para_idx: u32,
++        cell_path_json: &str,
++        vertical: bool,
++        json: &str,
++    ) -> Result<String, JsValue> {
++        let path = DocumentCore::parse_table_path(cell_path_json).map_err(JsValue::from)?;
++        self.set_table_cell_extents_by_path_native(
++            section_idx as usize,
++            parent_para_idx as usize,
++            &path,
++            vertical,
++            json,
++        )
++        .map_err(|e| e.into())
++    }
++
+     /// 표의 위치 오프셋(vertical_offset, horizontal_offset)을 이동한다.
+     ///
+     /// delta_h, delta_v: HWPUNIT 단위 이동량 (양수=오른쪽/아래, 음수=왼쪽/위)

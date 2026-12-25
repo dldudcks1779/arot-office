@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ieum_voice_channel_recording">הקלטה</string>
+    <string name="ieum_voice_channel_alerts">התראות הקלטה</string>
+    <string name="ieum_voice_recording">מתבצעת הקלטה</string>
+    <string name="ieum_voice_paused">מושהה</string>
+    <string name="ieum_voice_waiting">בהמתנה למיקרופון</string>
+    <string name="ieum_voice_waiting_call">תימשך אחרי השיחה או קול אחר</string>
+    <string name="ieum_voice_saving">ההקלטה נשמרת</string>
+    <string name="ieum_voice_so_far">הוקלט עד כה: %1$s</string>
+    <string name="ieum_voice_finish">סיום</string>
+    <string name="ieum_voice_mic_phone">מיקרופון הטלפון</string>
+    <string name="ieum_voice_mic_headset">מיקרופון האוזניות</string>
+    <string name="ieum_voice_mic_usb">מיקרופון USB</string>
+
+    <string name="ieum_voice_ask_break">לשמור את החלק שאחרי הקטיעה?</string>
+    <string name="ieum_voice_ask_break_text">ההקלטה נקטעה למשך %1$s וכעת היא פועלת שוב. הקישו כדי לבחור. ההקלטה נמשכת עד שתבחרו.</string>
+    <string name="ieum_voice_not_recording">כרגע שום דבר לא מוקלט</string>
+    <string name="ieum_voice_not_recording_text">ההקלטה נקטעה לפני %1$s. היא תימשך כשהמיקרופון יתפנה.</string>
+    <string name="ieum_voice_no_microphone">אין מיקרופון פעיל</string>
+    <string name="ieum_voice_no_microphone_text">ההקלטה תימשך ברגע שיהיה מיקרופון פעיל.</string>
+    <string name="ieum_voice_not_allowed">אין הרשאה למיקרופון</string>
+    <string name="ieum_voice_not_allowed_text">אשרו זאת בהגדרות כדי להמשיך להקליט.</string>
+    <string name="ieum_voice_open_app">ההקלטה נעצרה</string>
+    <string name="ieum_voice_open_app_text">הקישו כדי להמשיך. מה שהוקלט נשמר.</string>
+    <string name="ieum_voice_no_sound">לא מגיע קול מהמיקרופון</string>
+    <string name="ieum_voice_no_sound_text">ההקלטה עדיין פועלת.</string>
+    <string name="ieum_voice_no_speech">עדיין מתבצעת הקלטה</string>
+    <string name="ieum_voice_no_speech_text">כבר 30 דקות אף אחד לא דיבר.</string>
+    <string name="ieum_voice_paused_long">ההקלטה עדיין מושהית</string>
+    <string name="ieum_voice_paused_long_text">היא מושהית כבר 30 דקות.</string>
+    <string name="ieum_voice_disk_low">נשאר מעט מקום</string>
+    <string name="ieum_voice_disk_low_text">כשהוא ייגמר, ההקלטה תישמר ותסתיים.</string>
+    <string name="ieum_voice_cannot_write">אי אפשר לשמור את ההקלטה</string>
+    <string name="ieum_voice_cannot_write_text">פנו מקום. עד אז הקול נשמר בזיכרון.</string>
+    <string name="ieum_voice_switched">המיקרופון התחלף</string>
+    <string name="ieum_voice_switched_text">ההקלטה נמשכת עם: %1$s</string>
+    <string name="ieum_voice_ended">ההקלטה הסתיימה</string>
+    <string name="ieum_voice_ended_text">הקישו כדי לשמור אותה.</string>
+    <string name="ieum_voice_ended_disk">ההקלטה הסתיימה: נגמר המקום</string>
+    <string name="ieum_voice_ended_disk_text">כל מה שעד כאן נשמר. הקישו כדי לשמור אותו כקובץ.</string>
+
+    <string name="ieum_voice_channel_hearing">תמלול</string>
+    <string name="ieum_voice_hearing">מתבצע תמלול</string>
+    <string name="ieum_voice_hearing_voices">הבחנה בין דוברים</string>
+    <string name="ieum_voice_hearing_resting">ימשיך אחרי ההקלטה</string>
+    <string name="ieum_voice_hearing_stop">עצירה</string>
+    <string name="ieum_voice_fetching">מודלי הדיבור יורדים</string>
+    <string name="ieum_voice_fetching_wifi">ההורדה תימשך כשהטלפון יתחבר ל-Wi‑Fi</string>
+    <string name="ieum_voice_fetching_network">ההורדה תימשך כשהטלפון יהיה מחובר לאינטרנט</string>
+    <string name="ieum_voice_fetching_ended">ההורדה לא הושלמה. אפשר להמשיך אותה באפליקציה.</string>
+    <string name="ieum_voice_fetching_stopped">ההורדה נעצרה</string>
+    <string name="ieum_voice_fetched">מוכן לתמלול</string>
+    <string name="ieum_voice_fetched_text">עכשיו אפשר לתמלל הערות קוליות בטלפון הזה.</string>
+    <string name="ieum_voice_heard">התמלול מוכן</string>
+    <string name="ieum_voice_heard_text">הקישו כדי לראות אותו.</string>
+    <string name="ieum_voice_hearing_ended">התמלול נעצר</string>
+    <string name="ieum_voice_hearing_ended_text">מה שנעשה נשמר. אפשר להמשיך באפליקציה.</string>
+    <string name="ieum_voice_hearing_hot">הטלפון חם מדי ולכן התמלול נעצר. נסו שוב כשיתקרר.</string>
+    <string name="ieum_voice_hearing_memory">לא היה מספיק זיכרון לתמלול. סגרו אפליקציות אחרות ונסו שוב.</string>
+    <string name="ieum_voice_hearing_disk">אין מספיק מקום בטלפון.</string>
+</resources>

@@ -1,0 +1,29 @@
+[package]
+name = "ieum-voice-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+name = "ieum_voice_core"
+
+[lints]
+workspace = true
+
+[dependencies]
+alac = { version = "=0.5.0", default-features = false }
+claxon = "=0.4.3"
+lewton = "=0.10.2"
+matroska-demuxer = "=0.8.2"
+nanomp3 = "=0.2.0"
+opus = "=0.4.0"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[dev-dependencies]
+ogg = "=0.9.2"
+tempfile = "3"

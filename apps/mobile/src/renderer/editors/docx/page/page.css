@@ -1,0 +1,66 @@
+.m-docx-paged {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--canvas);
+}
+
+.m-docx-page-stack {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+}
+
+.m-docx-page-scope .m-docx-measure-source {
+  position: absolute !important;
+  left: -20000px;
+  top: 0;
+  width: max-content;
+  height: auto;
+  overflow: visible !important;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.m-docx-page-stack .pagination-preview {
+  position: absolute !important;
+  background: var(--canvas) !important;
+}
+
+.m-docx-page-stack .pv-toolbar {
+  display: none !important;
+}
+
+.m-docx-page-stack .pv-scroll {
+  padding: var(--m-space-2) var(--m-space-2)
+    max(var(--m-space-2) + var(--m-safe-bottom), var(--ds-floating-reserved, 0px)) !important;
+  overflow: auto !important;
+  overscroll-behavior: contain;
+  touch-action: pan-x pan-y;
+}
+
+.m-docx-page-stack .pv-scroll .pv-page {
+  zoom: var(--docx-paper-zoom, 0.46);
+  content-visibility: auto;
+  margin-bottom: var(--m-space-4);
+}
+
+.m-docx-page-scope :is(.doc-page, .pv-page) {
+  font-family:
+    Calibri, 'DengXian', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'GenOffice Sans KR',
+    sans-serif;
+}
+
+.m-docx-page-scope :is(.doc-move-handle, .doc-sectbreak-label) {
+  visibility: hidden;
+}
+
+.m-docx-thumb-page {
+  width: 100%;
+  aspect-ratio: 0.72;
+  overflow: hidden;
+  background: var(--surface-subtle);
+  pointer-events: none;
+}

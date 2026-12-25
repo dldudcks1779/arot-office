@@ -1,0 +1,450 @@
+import { describe, expect, it } from 'vitest'
+
+import {
+  cellKey,
+  closureFetchRanges,
+  computeFormulaClosure,
+  containsUnresolvedNames,
+  parseFormulaReferences,
+  recalcReadRanges,
+  recalculableDefinedNames,
+  shiftPinnedCells,
+  usedDefinedNames,
+  type ClosureSheetInput,
+} from '../src/renderer/formula-closure'
+import {
+  formulaKeepsCache,
+  setRecalculableNames,
+  setRecalculableTables,
+  setSupportedFunctionProbe,
+  usesLocaleDependentFunction,
+} from '../src/renderer/univer-sync'
+import { GOOGLE_ONLY_COMPAT_FUNCTIONS } from '../src/renderer/compat-functions'
+
+const sheet = (
+  id: string,
+  name: string,
+  formulas: { row: number; column: number; formula: string }[],
+  rowCount = 100,
+  columnCount = 20,
+): ClosureSheetInput => ({ id, name, rowCount, columnCount, formulas })
+
+describe('parseFormulaReferences', () => {
+  it('parses cells, ranges, absolutes, and qualified references', () => {
+    const refs = parseFormulaReferences("SUM(B2:B10)+$C$1+'My Sheet'!A5+Data!D1:D3")
+    expect(refs).toHaveLength(4)
+    expect(refs[0]?.token).toEqual({ startRow: 1, endRow: 9, startColumn: 1, endColumn: 1 })
+    expect(refs[1]?.token).toEqual({ startRow: 0, endRow: 0, startColumn: 2, endColumn: 2 })
+    expect(refs[2]?.qualifier).toBe("'My Sheet'")
+    expect(refs[3]?.qualifier).toBe('Data')
+  })
+
+  // The prod_040 incident shape: an Arabic sheet name, unquoted, qualifying
+  // absolute references. An ASCII-only qualifier pattern dropped these
+  // entirely, so the closure never loaded B30/B31 and NPV computed with a
+  // zero rate.
+  it('parses unquoted non-ASCII sheet qualifiers, absolute and relative', () => {
+    const zakat = parseFormulaReferences('IF(B18>0,B18*الافتراضات!$B$30,0)')
+    expect(zakat).toHaveLength(3)
+    expect(zakat[2]?.qualifier).toBe('الافتراضات')
+    expect(zakat[2]?.token).toEqual({ startRow: 29, endRow: 29, startColumn: 1, endColumn: 1 })
+    const relative = parseFormulaReferences('الافتراضات!B16+集計!C2:C4')
+    expect(relative.map((ref) => ref.qualifier)).toEqual(['الافتراضات', '集計'])
+  })
+
+  it('ignores references inside string literals and marks whole columns unbounded', () => {
+    const refs = parseFormulaReferences('IF(A1>0,"see B2:B9",SUM(D:D))')
+    expect(refs).toHaveLength(2)
+    expect(refs[1]?.token).toEqual({
+      startRow: null,
+      endRow: null,
+      startColumn: 3,
+      endColumn: 3,
+    })
+  })
+})
+
+describe('containsUnresolvedNames', () => {
+  it('accepts plain functions, booleans, and references', () => {
+    expect(containsUnresolvedNames('SUM(A1:A5)+IF(TRUE,MAX(B1),0)')).toBe(false)
+    expect(containsUnresolvedNames('COUNTIF(C:C,">1")')).toBe(false)
+  })
+
+  it('flags defined-name style identifiers', () => {
+    expect(containsUnresolvedNames('SUM(MyRange)')).toBe(true)
+    expect(containsUnresolvedNames('Total*2')).toBe(true)
+  })
+
+  it('flags non-ASCII defined names but not non-ASCII sheet qualifiers', () => {
+    expect(containsUnresolvedNames('IF(B18>0,B18*الافتراضات!$B$30,0)')).toBe(false)
+    expect(containsUnresolvedNames('NPV(الافتراضات!$B$31,C16:G16)+B18')).toBe(false)
+    expect(containsUnresolvedNames('合計*2')).toBe(true)
+  })
+
+  it('flags external-workbook references so their cached values survive (prod_009)', () => {
+    expect(containsUnresolvedNames('[1]PG_3!C13')).toBe(true)
+    expect(containsUnresolvedNames("'[1]F-PG_4'!C13")).toBe(true)
+    expect(containsUnresolvedNames('SUM([2]Data!$A$1:$A$9)')).toBe(true)
+    // A bracketed number inside a string literal is not a workbook index.
+    expect(containsUnresolvedNames('CONCAT("[1]",A1)')).toBe(false)
+  })
+
+  it('flags path-qualified external-workbook references (issue 235)', () => {
+    expect(containsUnresolvedNames("'C:\\data\\[source.xlsx]Sheet1'!A1*2")).toBe(true)
+    expect(containsUnresolvedNames('[source.xlsm]Sheet1!A1')).toBe(true)
+    expect(containsUnresolvedNames("SUM('[Budget 2024.xlsx]Q1'!A1:A9)")).toBe(true)
+    expect(containsUnresolvedNames('INDEX(A1:A9,MATCH("[x.xlsx]",B1:B9,0))')).toBe(false)
+  })
+
+  it('treats names in the resolved set as resolved, case-insensitively', () => {
+    const resolved = new Set(['vat_rate', '세율'])
+    expect(containsUnresolvedNames('B2*VAT_RATE', resolved)).toBe(false)
+    expect(containsUnresolvedNames('B2*vat_rate+세율', resolved)).toBe(false)
+    expect(containsUnresolvedNames('B2*VAT_RATE*OTHER', resolved)).toBe(true)
+    expect(containsUnresolvedNames('[1]Data!A1*VAT_RATE', resolved)).toBe(true)
+  })
+
+  it('recognizes scoped LET and LAMBDA parameter names and _xlpm. markers', () => {
+    expect(containsUnresolvedNames('=LET(x,A1*2,y,x+B1,y*3)')).toBe(false)
+    expect(containsUnresolvedNames('=MAP(A1:A5,LAMBDA(v,v*2))')).toBe(false)
+    expect(containsUnresolvedNames('=_xlfn.LET(_xlpm.x,A1,_xlpm.x+1)')).toBe(false)
+    // Parameter used outside its LET scope is still unresolved.
+    expect(containsUnresolvedNames('=LET(x,A1,x+1)+x')).toBe(true)
+    // Unbound identifier inside LET is still unresolved.
+    expect(containsUnresolvedNames('=LET(x,UnknownName,x+1)')).toBe(true)
+  })
+
+  it('does not treat Excel error literals in cell formulas as unresolved names', () => {
+    expect(containsUnresolvedNames('=IF(A1=0,#N/A,1/A1)')).toBe(false)
+    expect(containsUnresolvedNames('=IFERROR(A1,#VALUE!)')).toBe(false)
+    expect(containsUnresolvedNames('=IF(A1>0,A1,#DIV/0!)')).toBe(false)
+  })
+
+  it('recognizes structured references for registered workbook tables only', () => {
+    const tables = new Set(['sales', '표1'])
+    expect(containsUnresolvedNames('=SUM(Sales[Amount])', undefined, tables)).toBe(false)
+    expect(containsUnresolvedNames('=SUM(표1[금액])', undefined, tables)).toBe(false)
+    expect(containsUnresolvedNames('=Sales[[#This Row],[Amount]]*2', undefined, tables)).toBe(false)
+    // Bare `[@Col]` and `@` shorthand are not evaluated by Univer's TableReferenceObject
+    // and must keep their cached values.
+    expect(containsUnresolvedNames('=[@Amount]*2', undefined, tables)).toBe(true)
+    expect(containsUnresolvedNames('=Sales[@Amount]*2', undefined, tables)).toBe(true)
+    // Stripping a structured ref preserves character offsets for LET scope checks.
+    expect(containsUnresolvedNames('=LET(x,1,x)+Sales[Amount]+x', undefined, tables)).toBe(true)
+    // Unregistered table stays unresolved.
+    expect(containsUnresolvedNames('=SUM(Nope[Amount])', undefined, tables)).toBe(true)
+    expect(containsUnresolvedNames('=SUM(Sales[Amount])')).toBe(true)
+  })
+})
+
+describe('usedDefinedNames', () => {
+  it('lists the names a formula uses, lowercased, skipping calls, references and strings', () => {
+    expect(usedDefinedNames('IFERROR(계산,0)+SUM(Data!$A$1:$A$3)*VAT_Rate')).toEqual([
+      '계산',
+      'vat_rate',
+    ])
+    expect(usedDefinedNames('CONCAT("Rate",A1)+TRUE')).toEqual([])
+  })
+})
+
+describe('recalculableDefinedNames', () => {
+  const names = (
+    list: { name: string; formula: string; sheetIndex?: number }[],
+    rejected: string[] = [],
+  ): string[] => [...recalculableDefinedNames(list, new Set(rejected)).keys()].sort()
+
+  it('maps each accepted name to its body', () => {
+    const accepted = recalculableDefinedNames(
+      [{ name: 'VAT_RATE', formula: 'Data!$B$1' }],
+      new Set(),
+    )
+    expect([...accepted]).toEqual([['vat_rate', 'Data!$B$1']])
+  })
+
+  it('accepts workbook names over absolute references, constants and formulas', () => {
+    expect(
+      names([
+        { name: 'VAT_RATE', formula: 'Data!$B$1' },
+        { name: '세율', formula: '기준정보!$G$4' },
+        { name: 'Amounts', formula: "'My Data'!$B$3:$B$5" },
+        { name: 'WholeColumn', formula: 'Data!$C:$C' },
+        { name: 'Factor', formula: '0.25' },
+        { name: 'Doubled', formula: 'Data!$B$2*2' },
+        { name: 'Dynamic', formula: 'OFFSET(Data!$B$3,0,0,COUNT(Data!$B$3:$B$5),1)' },
+      ]),
+    ).toEqual(['amounts', 'doubled', 'dynamic', 'factor', 'vat_rate', 'wholecolumn', '세율'])
+  })
+
+  it('accepts names built on other accepted names, not cycles or unknown names', () => {
+    expect(
+      names([
+        { name: 'Base', formula: 'Data!$B$1' },
+        { name: 'Tenfold', formula: 'Base*10' },
+        { name: 'Hundredfold', formula: 'Tenfold*10' },
+        { name: 'Ping', formula: 'Pong+1' },
+        { name: 'Pong', formula: 'Ping+1' },
+        { name: 'Orphan', formula: 'Missing*2' },
+      ]),
+    ).toEqual(['base', 'hundredfold', 'tenfold'])
+  })
+
+  it('leaves out relative references, scoped or duplicated names, and broken bodies', () => {
+    expect(
+      names(
+        [
+          { name: 'Right', formula: 'Data!B1' },
+          { name: 'MixedRow', formula: 'Data!$B1' },
+          { name: 'MixedColumn', formula: 'Data!C:$C' },
+          { name: 'Local', formula: 'Other!$A$1', sheetIndex: 1 },
+          { name: 'Dup', formula: 'Data!$B$3' },
+          { name: 'DUP', formula: 'Data!$B$4', sheetIndex: 0 },
+          { name: 'Broken', formula: '#REF!' },
+          { name: 'External', formula: '[1]Rates!$A$1' },
+          { name: 'Column', formula: 'Table1[Amount]' },
+          { name: 'Rejected', formula: 'Data!$A$1' },
+        ],
+        ['Rejected'],
+      ),
+    ).toEqual([])
+  })
+
+  it('leaves out INDIRECT, whose text may be relative to the using cell', () => {
+    expect(
+      names([
+        { name: 'HereRow', formula: 'ROW()-1' },
+        { name: 'HereColumn', formula: 'COLUMN( )' },
+        { name: 'HereSheet', formula: 'SHEET()' },
+        { name: '계산', formula: 'EVALUATE(INDIRECT("rc[-1]",FALSE))' },
+        { name: 'Left', formula: 'indirect("rc[-1]",FALSE)' },
+        { name: 'ByText', formula: 'INDIRECT("Data!B1")' },
+        { name: 'Label', formula: '"INDIRECT(B1)"' },
+      ]),
+    ).toEqual(['herecolumn', 'hererow', 'heresheet', 'label'])
+  })
+})
+
+describe('formulaKeepsCache', () => {
+  it('keeps the cached value for Google Sheets __xludf exports (prod_016)', () => {
+    // Recalculating turns the float-repr fallback literal (46235.0) into a
+    // string the numfmt layer skips; the cached <v> is the computed value.
+    expect(formulaKeepsCache('IFERROR(__xludf.DUMMYFUNCTION("""COMPUTED_VALUE"""),46235.0)')).toBe(
+      true,
+    )
+    expect(formulaKeepsCache('IFERROR(__xludf.DUMMYFUNCTION("X"),"✖")')).toBe(true)
+  })
+
+  it('recalculates ordinary formulas', () => {
+    expect(formulaKeepsCache('SUM(A1:A5)')).toBe(false)
+  })
+
+  it('recalculates formulas over the open workbook names the engine resolves', () => {
+    expect(formulaKeepsCache('B2*VAT_RATE')).toBe(true)
+    setRecalculableNames(new Map([['vat_rate', 'Data!$B$1']]))
+    try {
+      expect(formulaKeepsCache('B2*VAT_RATE')).toBe(false)
+      expect(formulaKeepsCache('B2*OTHER_NAME')).toBe(true)
+    } finally {
+      setRecalculableNames(new Map())
+    }
+    // The memo must not carry the previous workbook's verdict.
+    expect(formulaKeepsCache('B2*VAT_RATE')).toBe(true)
+  })
+
+  it('recalculates structured references for registered tables and LET/LAMBDA formulas', () => {
+    expect(formulaKeepsCache('=LET(x,A1*2,x+1)')).toBe(false)
+    expect(formulaKeepsCache('=IF(A1=0,#N/A,1/A1)')).toBe(false)
+    expect(formulaKeepsCache('=SUM(Sales[Amount])')).toBe(true)
+    setRecalculableTables(new Set(['sales']))
+    try {
+      expect(formulaKeepsCache('=SUM(Sales[Amount])')).toBe(false)
+      expect(formulaKeepsCache('=SUM(Other[Amount])')).toBe(true)
+    } finally {
+      setRecalculableTables(new Set())
+    }
+    expect(formulaKeepsCache('=SUM(Sales[Amount])')).toBe(true)
+  })
+
+  it('keeps cached values for Google-only compat names (VBA UDF safety) while recalculating Excel 365 ones', () => {
+    const installed = new Set(['SUM', 'JOIN', 'SPLIT', 'REGEXTEST', 'ISO.CEILING'])
+    setSupportedFunctionProbe({
+      ready: () => true,
+      supports: (name) => !GOOGLE_ONLY_COMPAT_FUNCTIONS.has(name) && installed.has(name),
+    })
+    try {
+      // Cached .xlsm VBA UDF named JOIN/SPLIT preserves its cached value on open.
+      expect(formulaKeepsCache('=JOIN("-",A1:A3)', true)).toBe(true)
+      expect(formulaKeepsCache('=SPLIT(A1,",")', true)).toBe(true)
+      // Without a cached value, the live Google compat executor still runs.
+      expect(formulaKeepsCache('=JOIN("-",A1:A3)', false)).toBe(false)
+      // Official Excel 365 functions recalculate even when cached.
+      expect(formulaKeepsCache('=REGEXTEST(A1,"\\d+")', true)).toBe(false)
+      expect(formulaKeepsCache('=ISO.CEILING(A1,2)', true)).toBe(false)
+    } finally {
+      setSupportedFunctionProbe(null)
+    }
+  })
+
+  it('keeps the cached value for locale-dependent functions (prod_039)', () => {
+    // ko file: cached hangul numerals + ₩; the engine would emit zh + $.
+    expect(formulaKeepsCache('="금액 "&NUMBERSTRING(B2,1)&"원 ("&DOLLAR(B2,0)&")"')).toBe(true)
+    expect(formulaKeepsCache('dollar(A1)')).toBe(true)
+    expect(usesLocaleDependentFunction('NUMBERSTRING (A1,2)')).toBe(true)
+  })
+
+  it('does not flag lookalike names or quoted text as locale-dependent', () => {
+    expect(usesLocaleDependentFunction('XDOLLAR(A1)')).toBe(false)
+    expect(usesLocaleDependentFunction('DOLLARS(A1)')).toBe(false)
+    expect(usesLocaleDependentFunction('CONCAT("DOLLAR(",A1)')).toBe(false)
+    expect(usesLocaleDependentFunction('SUM(A1:A5)')).toBe(false)
+  })
+})
+
+describe('computeFormulaClosure', () => {
+  it('collects formulas plus referenced precedents across sheets', () => {
+    const result = computeFormulaClosure(
+      [
+        sheet('sheet-1', 'Data', [
+          { row: 0, column: 3, formula: 'SUM(A1:A3)' },
+          { row: 1, column: 3, formula: "'Other'!B2*2" },
+        ]),
+        sheet('sheet-2', 'Other', []),
+      ],
+      1000,
+    )
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.formulaCount).toBe(2)
+    // 2 formulas + A1:A3 + Other!B2
+    expect(result.totalCells).toBe(6)
+    expect(result.cellsBySheet.get('sheet-2')?.has(cellKey(1, 1))).toBe(true)
+  })
+
+  it('loads precedents referenced through unquoted non-ASCII sheet names', () => {
+    const result = computeFormulaClosure(
+      [
+        sheet('sheet-2', 'الافتراضات', []),
+        sheet('sheet-3', 'قائمة الدخل', [
+          { row: 18, column: 1, formula: 'IF(B18>0,B18*الافتراضات!$B$30,0)' },
+        ]),
+      ],
+      1000,
+    )
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.cellsBySheet.get('sheet-2')?.has(cellKey(29, 1))).toBe(true)
+  })
+
+  it('clamps whole-column references to the used range and bails over budget', () => {
+    const small = computeFormulaClosure(
+      [sheet('sheet-1', 'Data', [{ row: 0, column: 5, formula: 'SUM(A:A)' }], 50, 10)],
+      1000,
+    )
+    expect(small.ok).toBe(true)
+    if (small.ok) expect(small.totalCells).toBe(51)
+
+    const over = computeFormulaClosure(
+      [sheet('sheet-1', 'Data', [{ row: 0, column: 5, formula: 'SUM(A:C)' }], 5000, 10)],
+      1000,
+    )
+    expect(over.ok).toBe(false)
+  })
+
+  it('fails on unknown sheets and defined names', () => {
+    const unknown = computeFormulaClosure(
+      [sheet('sheet-1', 'Data', [{ row: 0, column: 0, formula: 'Missing!A1' }])],
+      1000,
+    )
+    expect(unknown.ok).toBe(false)
+    const named = computeFormulaClosure(
+      [sheet('sheet-1', 'Data', [{ row: 0, column: 0, formula: 'SUM(MyRange)' }])],
+      1000,
+    )
+    expect(named.ok).toBe(false)
+  })
+
+  it('includes the range of a name reached through another name in the cell budget', () => {
+    const sheets = [
+      sheet('data', 'Data', [{ row: 0, column: 0, formula: 'SUM(적용범위)' }]),
+      sheet('rates', '세율 기준', []),
+    ]
+    const names = new Map([
+      ['적용범위', '원본범위'],
+      ['원본범위', "'세율 기준'!$B$2:$B$3"],
+    ])
+    const result = computeFormulaClosure(sheets, 3, names)
+    expect(result.ok && result.cellsBySheet.get('rates')).toEqual(
+      new Set([cellKey(1, 1), cellKey(2, 1)]),
+    )
+    expect(computeFormulaClosure(sheets, 2, names).ok).toBe(false)
+  })
+
+  it.each([
+    ['OFFSET inside a name', '세율', 'OFFSET(Data!$A$1,5,0)'],
+    ['INDIRECT around a name', 'INDIRECT(세율)', '"A50"'],
+    ['a range made from names', 'SUM(세율:Data!A10)', 'Data!$A$1'],
+  ])('falls back for %s', (_scenario, formula, body) => {
+    const sheets = [sheet('data', 'Data', [{ row: 0, column: 1, formula }])]
+    expect(computeFormulaClosure(sheets, 100, new Map([['세율', body]])).ok).toBe(false)
+  })
+})
+
+describe('closureFetchRanges', () => {
+  it('bands nearby rows and splits when over the read budget', () => {
+    const cells = new Set<number>()
+    for (let row = 0; row < 10; row += 1) cells.add(cellKey(row, 2))
+    cells.add(cellKey(500, 0))
+    const ranges = closureFetchRanges(cells)
+    expect(ranges).toEqual([
+      { startRow: 0, endRow: 9, startColumn: 2, endColumn: 2 },
+      { startRow: 500, endRow: 500, startColumn: 0, endColumn: 0 },
+    ])
+
+    const wide = new Set<number>()
+    for (let row = 0; row < 40; row += 1) {
+      wide.add(cellKey(row, 0))
+      wide.add(cellKey(row, 999))
+    }
+    for (const range of closureFetchRanges(wide, 10_000)) {
+      const area = (range.endRow - range.startRow + 1) * (range.endColumn - range.startColumn + 1)
+      expect(area).toBeLessThanOrEqual(10_000)
+    }
+  })
+})
+
+describe('shiftPinnedCells', () => {
+  it('moves keys through inserts and drops removed positions', () => {
+    const pinned = new Map([
+      ['5:2', 'a'],
+      ['10:2', 'b'],
+      ['3:0', 'c'],
+    ])
+    const inserted = shiftPinnedCells(pinned, { kind: 'insert-rows', index: 4, count: 2 })
+    expect([...inserted.keys()].sort()).toEqual(['12:2', '3:0', '7:2'])
+    const removed = shiftPinnedCells(pinned, { kind: 'remove-rows', index: 5, count: 1 })
+    expect([...removed.keys()].sort()).toEqual(['3:0', '9:2'])
+    const columns = shiftPinnedCells(pinned, { kind: 'insert-cols', index: 1, count: 3 })
+    expect([...columns.keys()].sort()).toEqual(['10:5', '3:0', '5:5'])
+  })
+})
+
+describe('recalcReadRanges', () => {
+  it('keeps bands within the budget, nearest the viewport first', () => {
+    const keys = new Set<number>()
+    // Two distant bands: rows 0-1 (2 cells) and rows 5000-5999 (1000 cells).
+    keys.add(cellKey(0, 0))
+    keys.add(cellKey(1, 0))
+    for (let row = 5000; row < 6000; row += 1) keys.add(cellKey(row, 0))
+    const nearTop = recalcReadRanges(keys, 0, 500)
+    expect(nearTop).toEqual([{ startRow: 0, endRow: 1, startColumn: 0, endColumn: 0 }])
+    const nearBottom = recalcReadRanges(keys, 5500, 1200)
+    expect(nearBottom[0]?.startRow).toBe(5000)
+    expect(nearBottom).toHaveLength(2)
+  })
+
+  it('returns everything when the budget covers all bands', () => {
+    const keys = new Set([cellKey(2, 1), cellKey(3, 2)])
+    expect(recalcReadRanges(keys, 0, 20_000)).toEqual([
+      { startRow: 2, endRow: 3, startColumn: 1, endColumn: 2 },
+    ])
+  })
+})

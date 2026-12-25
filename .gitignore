@@ -1,0 +1,61 @@
+node_modules
+out/
+dist/
+release/
+*.log
+.DS_Store
+.refs/
+.env
+.env.*
+electron-builder.env
+~$*
+
+# Local ad-hoc e2e driver scripts (not pushed); the folder and README are tracked, the scripts are not
+/scripts/drivers/driver.*.mjs
+/probe*.mjs
+/apps/shell/build/THIRD-PARTY-NOTICES.txt
+/apps/shell/src/main/quick-look/win-quicklook.exe
+/example/
+/.task/
+/docs-archive/
+.idea/
+# Local Claude Code state; committed project skills live under .claude/skills
+/.claude/*
+!/.claude/skills/
+
+# Local build artifacts dropped in the repo root
+/*.dmg
+/*.exe
+/*.zip
+/windows/
+
+# Playwright artifacts
+/test-results/
+
+.cursor/rules/git-remote.mdc
+__pycache__/
+/notes/
+/MEMORY.md
+
+# Local fidelity-run scratch space: production repro documents and pack caches.
+# Never committable — a stray `git add -A` would push user files public.
+/working_dir/
+
+# One-off verification tests kept while chasing a fix; promote to a real test
+# file (or delete) instead of committing them under this name.
+_scratch-*
+
+# Local planning and agent state (never committed)
+.dryforge
+.omc
+
+# draw.io release downloaded and verified by vendor/drawio/bundle.mjs
+/vendor/drawio/.cache/
+/vendor/video-kit/.cache/
+/vendor/speech-kit/.cache/
+/vendor/ffmpeg/.cache/
+
+# Python runtime the installers ship, prepared by tools/prepare-bundled-python.mjs
+/apps/shell/python-runtime/
+apps/shell/release-arot/
+arot-qa/

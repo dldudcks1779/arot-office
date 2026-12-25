@@ -1,0 +1,85 @@
+/* Owner: track T6. Settings rows for document types, folders and storage. */
+
+/* What the app keeps in all, above the storage rows. */
+.home-set-total {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-1);
+  padding: 0 var(--m-space-half);
+}
+
+.home-set-total-size {
+  margin: 0;
+  font-size: var(--m-text-title-l);
+  font-weight: 700;
+  line-height: var(--m-line-tight);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-strong);
+}
+
+.home-set-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-1);
+  min-width: 0;
+}
+
+.home-set-desc {
+  margin: 0;
+  font-size: var(--m-text-caption);
+  line-height: var(--m-line-body);
+  color: var(--text-secondary);
+}
+
+.home-set-row-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--m-space-1);
+  flex-shrink: 0;
+}
+
+.home-set-icon-up {
+  transform: rotate(180deg);
+}
+
+/* A block of a settings card that is not a single row: an item with buttons, an empty note. */
+.home-set-block {
+  padding-block: var(--m-space-3);
+}
+
+.home-set-block + .home-set-block,
+.home-set-list + .home-set-block {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.home-set-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Pressable rows of a settings card line up with the other rows and keep their dividers. */
+.mobile-set-card > .ds-list-row {
+  padding-inline: 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.mobile-set-card > .ds-list-row:last-child {
+  border-bottom: 0;
+}
+
+.mobile-set-card > .ds-list-row .ds-list-row-title {
+  font-size: var(--m-text-body-s);
+  font-weight: 500;
+}
+
+.home-set-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--m-space-2);
+}
+
+.home-set-confirm-actions.is-ios > * {
+  flex: 1;
+}

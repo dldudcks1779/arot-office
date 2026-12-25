@@ -1,0 +1,51 @@
+import type { zh } from './zh'
+
+export const ko = {
+  inkPen: '펜',
+  inkPenHint:
+    '펜으로 씁니다. ▾에서 만년필·볼펜, 굵기, 색을 고릅니다. 만년필은 펜 태블릿의 누르는 힘에 따라 굵기가 바뀝니다',
+  inkPenMenu: '펜 종류·굵기·색',
+  inkFountain: '만년필',
+  inkBallpoint: '볼펜',
+  inkKind: '종류',
+  inkWidth: '굵기',
+  inkColor: '색',
+  inkHighlighter: '손 형광펜',
+  inkHighlighterHint:
+    '글자에 붙지 않는 반투명 줄을 손으로 긋습니다. 끝에서 잠깐 멈추면 곧은 줄이 됩니다. 오른쪽 클릭으로 색과 굵기를 고릅니다',
+  inkTextBox: '주석 글상자',
+  inkTextBoxHint:
+    '글을 주석 글상자로 넣습니다. 다른 PDF 앱에서도 주석으로 보이고, 문서 글자는 바뀌지 않습니다',
+  inkEraser: '지우개',
+  inkEraserHint:
+    '지우개 — 저장된 펜 글씨·도형·형광펜도 지웁니다. 서명과 메모가 달린 형광펜은 지우지 않습니다',
+  inkTextPlaceholder: '글을 입력하세요',
+  inkTextDone: '완료',
+  inkTextBold: '굵게',
+  inkTextFont: '글꼴',
+  inkTextSize: '글자 크기',
+  inkTextColor: '글자색',
+  inkSelectSaved: '눌러서 고르기',
+  inkTextUndrawable: '이 글꼴에 없는 글자가 있습니다. 다른 글꼴을 고르거나 그 글자를 빼 주세요.',
+  inkRedrawOthers: '다른 앱에서 쓴 필기는 모양이 조금 바뀝니다.',
+  inkMemoSkip: '메모가 달린 형광펜은 눌러서 지우세요.',
+  inkLocked: '잠긴 표시라 바꿀 수 없습니다.',
+  inkRepliedWhole: '답글이 달린 필기는 통째로 지워집니다.',
+  inkRewriteSkipped: '{pages}페이지의 필기 고침을 저장하지 못해 원래대로 두었습니다',
+  inkTextBoxSkipped: '{pages}페이지의 주석 글상자를 저장하지 못했습니다',
+  inkMarginSkipped: '{pages}페이지의 여백 변경을 저장하지 못했습니다',
+  inkMoveSkipped: '{pages}페이지의 주석 옮기기를 저장하지 못했습니다',
+  inkTextEdit: '글 고치기',
+  inkTextBoxReplied:
+    '답글이 달린 글상자는 글과 서식을 고칠 수 없습니다. 옮기거나 지울 수만 있습니다.',
+  inkTextBoxTarget: '눌러서 고르기 · 끌어서 옮기기 · 두 번 눌러 글 고치기',
+  inkTextBoxResize: '끌어서 상자 폭 바꾸기',
+  inkColorBlack: '검정',
+  inkColorBlue: '파랑',
+  inkColorRed: '빨강',
+  inkColorGreen: '초록',
+  inkColorYellow: '노랑',
+  inkColorPink: '분홍',
+  inkColorOrange: '주황',
+  inkEngineLoading: '필기 도구를 준비하고 있습니다. 잠시 뒤 다시 해 보세요.',
+} satisfies Record<keyof typeof zh, string>

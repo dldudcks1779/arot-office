@@ -1,0 +1,234 @@
+.m-docx-flow-editor {
+  --docx-paper: #fff;
+  --docx-ink: #202124;
+  --docx-faint-rule: #d9dce0;
+  --docx-cell-selection: #cce1ff;
+
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  max-height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--docx-paper);
+  color: var(--docx-ink);
+  font-family: 'GenOffice Sans KR', var(--gs-font-sans, sans-serif);
+  user-select: text;
+  -webkit-user-select: text;
+  -webkit-touch-callout: default;
+}
+
+/* While editing, the paper runs to the bottom of the editing area, the floating row's
+   room included, so the app background never shows below a short text. */
+.m-docx-editor:not([hidden]):has(> div > .m-docx-flow-editor[data-docx-editing='true']) {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
+}
+
+.m-docx-editor > div:has(> .m-docx-flow-editor[data-docx-editing='true']) {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  width: 100%;
+}
+
+.m-docx-flow-editor[data-docx-editing='true'] {
+  flex: 1 0 auto;
+  padding-bottom: var(--ds-floating-reserved, 0px);
+}
+
+.m-docx-flow-editor[data-docx-theme='dark'] {
+  scrollbar-color: var(--border-strong) var(--docx-paper);
+}
+
+.m-docx-flow-editor :is(.doc-page, .m-docx-readonly-part) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  padding: var(--m-space-4, 1rem);
+  overflow-wrap: anywhere;
+  user-select: text;
+  -webkit-user-select: text;
+  -webkit-touch-callout: default;
+}
+
+.m-docx-flow-editor .doc-page {
+  outline: none;
+  counter-reset: doc-ol;
+  font-size: 11pt;
+  line-height: var(--doc-line-factor, 1.3);
+  white-space: pre-wrap;
+  tab-size: 4;
+}
+
+.m-docx-flow-editor :is(.doc-page, .m-docx-readonly-part) p {
+  margin: 0 0 4pt;
+}
+
+.m-docx-flow-editor .doc-page :is(h1, h2, h3, h4, h5, h6) {
+  margin: 8pt 0 4pt;
+  line-height: 1.2;
+}
+
+.m-docx-flow-editor .doc-page .doc-outline-only {
+  font: inherit;
+}
+
+.m-docx-flow-editor .doc-page h1:where(:not(.doc-outline-only)) {
+  font-size: 16pt;
+}
+
+.m-docx-flow-editor .doc-page h2:where(:not(.doc-outline-only)) {
+  font-size: 13pt;
+}
+
+.m-docx-flow-editor .doc-page h3:where(:not(.doc-outline-only)) {
+  font-size: 12pt;
+}
+
+.m-docx-flow-editor .doc-page :is(h4, h5, h6):where(:not(.doc-outline-only)) {
+  font-size: 11pt;
+  font-style: italic;
+}
+
+.m-docx-flow-editor .doc-page .doc-li {
+  position: relative;
+  padding-inline-start: min(65%, var(--li-left, var(--style-li-left, 0.55in)));
+}
+
+.m-docx-flow-editor .doc-page .doc-li::before {
+  display: inline-block;
+  min-width: var(--li-tab, var(--li-hang, var(--style-li-hang, 0.25in)));
+  margin-inline-start: calc(-1 * var(--li-hang, var(--style-li-hang, 0.25in)));
+  text-indent: 0;
+  text-align: start;
+  font-family: var(--li-marker-font, inherit);
+  font-size: var(--li-marker-size, 1em);
+  color: var(--li-marker-color, inherit);
+}
+
+.m-docx-flow-editor .doc-page .doc-li-bullet::before {
+  content: '\2022';
+}
+
+.m-docx-flow-editor .doc-page .doc-li-ordered {
+  counter-increment: doc-ol;
+}
+
+.m-docx-flow-editor .doc-page .doc-li-ordered::before {
+  content: counter(doc-ol) '.';
+}
+
+.m-docx-flow-editor .doc-page .doc-li[data-marker] {
+  counter-increment: none;
+}
+
+.m-docx-flow-editor .doc-page .doc-li[data-marker]::before {
+  content: attr(data-marker);
+}
+
+.m-docx-flow-editor .doc-page .doc-li[data-marker-pic]::before {
+  content: '';
+  width: 1em;
+  height: 1em;
+  min-width: 0;
+  background: var(--li-marker-image) start / contain no-repeat;
+}
+
+.m-docx-flow-editor .m-docx-table-scroll,
+.m-docx-flow-editor .doc-nested-table {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+}
+
+.m-docx-flow-editor .doc-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  --doc-bw-share: 0.5;
+  --doc-bd-share: 0.5;
+  --doc-row-eat: 0px;
+}
+
+.m-docx-flow-editor :is(.doc-table-autofit-contents, .doc-table-autofit-window) {
+  table-layout: auto;
+}
+
+.m-docx-flow-editor .doc-table :is(td, th) {
+  box-sizing: border-box;
+  min-width: 2.5em;
+  border-block: var(--doc-b-h, none);
+  border-inline: var(--doc-b-v, none);
+  padding: var(--doc-cell-pad-t, 0px) var(--doc-cell-pad-r, 7.2px) var(--doc-cell-pad-b, 0px)
+    var(--doc-cell-pad-l, 7.2px);
+  vertical-align: top;
+}
+
+.m-docx-flow-editor .doc-table > tbody > tr:first-child > :is(td, th) {
+  border-top: var(--doc-b-t, var(--doc-b-h, none));
+}
+
+.m-docx-flow-editor .doc-table > tbody > tr:last-child > :is(td, th) {
+  border-bottom: var(--doc-b-b, var(--doc-b-h, none));
+}
+
+.m-docx-flow-editor .doc-table > tbody > tr > :is(td, th):first-child {
+  border-left: var(--doc-b-l, var(--doc-b-v, none));
+}
+
+.m-docx-flow-editor .doc-table > tbody > tr > :is(td, th):last-child {
+  border-right: var(--doc-b-r, var(--doc-b-v, none));
+}
+
+.m-docx-flow-editor .doc-table th {
+  font-weight: inherit;
+  text-align: inherit;
+}
+
+.m-docx-flow-editor .doc-table .selectedCell {
+  background: var(--docx-cell-selection);
+}
+
+.m-docx-flow-editor .doc-protected {
+  position: relative !important;
+  float: none !important;
+  inset: auto !important;
+  max-width: 100%;
+  overflow: auto;
+}
+
+.m-docx-flow-editor :is(.doc-move-handle, .doc-sectbreak-label) {
+  display: none;
+}
+
+.m-docx-flow-editor img {
+  max-width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+
+.m-docx-flow-editor img:not([src]) {
+  visibility: hidden;
+}
+
+.m-docx-flow-editor .m-docx-readonly-part {
+  border-block: 1px solid var(--docx-faint-rule);
+  font-size: 9pt;
+  white-space: pre-wrap;
+}
+
+.m-docx-flow-editor .doc-link {
+  text-decoration: underline;
+}
+
+@media (min-width: 840px) {
+  .m-docx-editor > div {
+    max-width: 70ch;
+    margin-inline: auto;
+    font-family: 'GenOffice Sans KR', system-ui, sans-serif;
+    font-size: var(--docx-text-size, 1.2rem);
+  }
+}

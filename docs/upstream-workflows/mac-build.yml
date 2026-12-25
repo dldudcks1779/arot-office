@@ -1,0 +1,366 @@
+name: macOS build
+
+# Builds the macOS installers, Apple Silicon and Intel, on a GitHub-hosted Mac
+# (docs/releasing.ko.md, "Mac 설치 파일"). With the MAC_CSC_LINK secret the
+# apps are signed with the Developer ID, hardened runtime on, and notarized,
+# and so are the dmgs (docs/tracking/decisions/0196-mac-developer-id.md);
+# without it (a fork's pull request) they are signed ad hoc as before
+# (0031, 0065 for Intel).
+#
+# Run from the Actions tab on main. With a release tag (v0.12.0), the build
+# is also attached to that existing GitHub release, but only from main and
+# only when the built version is the tag's; without one it stays an artifact.
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Existing release to attach the Mac files to (e.g. v0.12.0); empty = artifact only'
+        required: false
+        default: ''
+      runner:
+        description: 'Mac to build on. macos-15-intel by default: the Apple Silicon runners are seldom given out (mac-build-retry.yml). An Intel Mac cannot run the arm64 app, so that app is checked but not launched; macos-15 launches both'
+        type: choice
+        options: [macos-15-intel, macos-15]
+        default: macos-15-intel
+  # a change to the Mac packaging is proved on a real Mac before it merges
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/mac-build.yml
+      - apps/shell/electron-builder.cjs
+      - apps/shell/build/**
+      - apps/shell/voice-packaging.cjs
+      - tools/prepare-voice.mjs
+      - tools/check-voice-packaged.mjs
+      - vendor/speech-kit/**
+
+concurrency:
+  # per runner, so an Intel run does not cancel an arm64 run still waiting for a Mac
+  group: mac-build-${{ github.ref }}-${{ inputs.runner || 'macos-15-intel' }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # Intel runner by default: since late November 2026 the Apple Silicon pool
+    # seldom gives out a runner, and 0.14.2 shipped from this one. Both
+    # packages are built here: the xlsx sidecar and the OCR helper are lipo fat
+    # binaries (arm64 + x86_64) shared by the two, cross-built on Intel, and
+    # only the Intel app is launched. Started by hand with runner macos-15 it
+    # builds on Apple Silicon and launches both, the Intel one under Rosetta
+    runs-on: ${{ inputs.runner || 'macos-15-intel' }}
+    timeout-minutes: 90
+    env:
+      # package the Intel dmg/zip beside the arm64 ones (decision 0065)
+      GENOFFICE_MAC_X64: '1'
+      # never pick up a keychain identity: the Developer ID comes only from
+      # CSC_LINK in the Package step, otherwise the config signs ad hoc
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      # electron-builder skips all signing on pull-request builds unless told
+      # otherwise, which leaves the app's signature broken. The warning that
+      # comes with this switch is about exposing signing secrets to forks;
+      # GitHub gives a fork's pull request no secrets, so it signs ad hoc.
+      CSC_FOR_PULL_REQUEST: 'true'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4 # stable branch, 2026-07
+        with:
+          toolchain: stable
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - name: Cache cargo (native sidecars)
+        uses: Swatinem/rust-cache@c19371144df3bb44fab255c43d04cbc2ab54d1c4 # v2.9.1
+        with:
+          workspaces: |
+            apps/sheets/native/xlsx-engine
+            packages/file-parse/native/parse-sidecar
+            packages/voice-recorder/native
+
+      - name: Cache electron binaries
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/Library/Caches/electron
+            ~/Library/Caches/electron-builder
+          key: electron-mac-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: electron-mac-${{ runner.arch }}-
+
+      - name: Install dependencies
+        run: npm ci
+
+      # build:all builds the sheets module, which builds the xlsx sidecar for
+      # this host (target/release/xlsx-sidecar, where the mac config reads it)
+      - name: Build apps
+        run: npm run build:all
+        # the Google Drive client (decisions 0033, 0085) goes into the shell build;
+        # without it the build ships without Drive. macos-15 has 7 GB RAM so Node
+        # defaults V8 heap to 2 GB, which @genoffice/shell electron-vite build exceeds.
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
+          GENOFFICE_GOOGLE_CLIENT_ID: ${{ secrets.GENOFFICE_GOOGLE_CLIENT_ID }}
+          GENOFFICE_GOOGLE_CLIENT_SECRET: ${{ secrets.GENOFFICE_GOOGLE_CLIENT_SECRET }}
+
+      # both packages ship one sidecar path, so it must hold both CPUs; the
+      # packaging hook refuses a host-only one (assertUniversalSidecar / assertUniversalParseSidecar)
+      - name: Build the xlsx sidecar for both CPUs
+        run: npm run native:build:universal -w @genoffice/sheets
+
+      - name: Build the parse sidecar for both CPUs
+        run: npm run native:build:universal -w @genoffice/file-parse
+
+      # nothing until apps/voice/release.json says that voice notes are released
+      - name: Prepare voice notes
+        run: node tools/prepare-voice.mjs
+
+      # Developer ID signing and notarization (decision 0196) when the
+      # certificate secret is there; a fork's pull request has no secrets and
+      # stays signed ad hoc (decision 0031). The secrets reach this step only.
+      - name: Package
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
+          GENOFFICE_GOOGLE_CLIENT_ID: ${{ secrets.GENOFFICE_GOOGLE_CLIENT_ID }}
+          GENOFFICE_GOOGLE_CLIENT_SECRET: ${{ secrets.GENOFFICE_GOOGLE_CLIENT_SECRET }}
+          MAC_CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
+          MAC_CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_KEY_P8: ${{ secrets.APP_STORE_CONNECT_KEY_P8 }}
+        run: |
+          set -euo pipefail
+          if [ -n "$MAC_CSC_LINK" ]; then
+            for name in MAC_CSC_KEY_PASSWORD APP_STORE_CONNECT_KEY_ID APP_STORE_CONNECT_ISSUER_ID APP_STORE_CONNECT_KEY_P8; do
+              [ -n "${!name:-}" ] || { echo "::error::$name is missing (docs/mobile-ios-signing.md, decision 0196)"; exit 1; }
+            done
+            key="$RUNNER_TEMP/notary/AuthKey_$APP_STORE_CONNECT_KEY_ID.p8"
+            mkdir -p "$(dirname "$key")"
+            trap 'rm -rf "$RUNNER_TEMP/notary"; security delete-keychain "$RUNNER_TEMP/ieum-devid.keychain-db" 2>/dev/null || true' EXIT
+            (umask 077 && printf '%s' "$APP_STORE_CONNECT_KEY_P8" > "$key")
+            # our own keychain, not CSC_LINK (electron-builder 26.15.3 bug, see the script)
+            . apps/shell/build/mac-ci-keychain.sh
+            export GENOFFICE_MAC_SIGN=1
+            export APPLE_API_KEY="$key" APPLE_API_KEY_ID="$APP_STORE_CONNECT_KEY_ID" APPLE_API_ISSUER="$APP_STORE_CONNECT_ISSUER_ID"
+            echo "MAC_SIGNED=1" >> "$GITHUB_ENV"
+          else
+            echo "::warning::MAC_CSC_LINK is not set; this build is signed ad hoc and not notarized"
+            echo "MAC_SIGNED=0" >> "$GITHUB_ENV"
+          fi
+          unset MAC_CSC_LINK MAC_CSC_KEY_PASSWORD APP_STORE_CONNECT_KEY_P8
+          npm run dist:mac -w @genoffice/shell -- --publish never
+
+      # a release build should carry the Drive client; say so when it does not
+      - name: The Google Drive client is in the build
+        env:
+          HAS_CLIENT: ${{ secrets.GENOFFICE_GOOGLE_CLIENT_ID != '' }}
+        run: |
+          if [ "$HAS_CLIENT" != "true" ]; then
+            echo "::warning::GENOFFICE_GOOGLE_CLIENT_ID is not set; this build ships without Google Drive"
+            exit 0
+          fi
+          grep -rqs "apps.googleusercontent.com" apps/shell/out/main || {
+            echo "::error::the Google Drive client did not reach the shell build"
+            exit 1
+          }
+
+      - name: Check the signatures and the bundled programs
+        run: |
+          set -euo pipefail
+          # electron-builder puts the arm64 app in mac-arm64/ and the x64 one in mac/
+          for pair in mac-arm64:arm64 mac:x86_64; do
+            dir="${pair%%:*}"
+            cpu="${pair##*:}"
+            app="apps/shell/release/$dir/IeumOffice.app"
+            codesign --verify --deep --strict --verbose=2 "$app"
+            # read the whole report first: grep -q quitting early would break the pipe;
+            # -dvv, because the Authority= lines need the second level
+            signature="$(codesign -dvv "$app" 2>&1)"
+            echo "$signature"
+            if [ "$MAC_SIGNED" = "1" ]; then
+              # Developer ID, hardened runtime, and Gatekeeper accepts it as notarized
+              grep -q 'Authority=Developer ID Application: Junil Park (7WD2WB9YBH)' <<<"$signature"
+              grep -q 'flags=.*(runtime)' <<<"$signature"
+              assessment="$(spctl --assess --type execute -vv "$app" 2>&1)"
+              echo "$assessment"
+              grep -q 'source=Notarized Developer ID' <<<"$assessment"
+              xcrun stapler validate "$app"
+            else
+              grep -q 'Signature=adhoc' <<<"$signature"
+            fi
+            for bin in \
+              "$app/Contents/MacOS/IeumOffice" \
+              "$app/Contents/Resources/native/xlsx-sidecar" \
+              "$app/Contents/Resources/native/ieum-parse-sidecar" \
+              "$app/Contents/Resources/ocr/vision-ocr"; do
+              test -f "$bin" || { echo "missing: $bin"; exit 1; }
+              lipo -archs "$bin" | grep -qw "$cpu" || { echo "not $cpu: $bin"; exit 1; }
+            done
+            test -f "$app/Contents/Resources/wasm/hwp5_bg.wasm" || { echo "missing: hwp5_bg.wasm"; exit 1; }
+            test -f "$app/Contents/Resources/wasm/print_layout_bg.wasm" || { echo "missing: print_layout_bg.wasm"; exit 1; }
+            # the bundled Python is the pack's own arch (electron-builder.cjs, PYTHON_RUNTIME_DIR);
+            # a pack whose runtime could not be prepared ships without it
+            py="$app/Contents/Resources/python/bin/python3.12"
+            if [ -f "$py" ]; then
+              lipo -archs "$py" | grep -qw "$cpu" || { echo "not $cpu: $py"; exit 1; }
+              codesign --verify --strict "$py"
+            else
+              echo "::warning::$app ships without the bundled Python"
+            fi
+          done
+          # each dmg names its CPU (config.dmg.artifactName)
+          ls apps/shell/release/IeumOffice-*-arm64.dmg apps/shell/release/IeumOffice-*-x64.dmg
+          if [ "$MAC_SIGNED" = "1" ]; then
+            for dmg in apps/shell/release/IeumOffice-*.dmg; do
+              xcrun stapler validate "$dmg"
+              spctl --assess --type open --context context:primary-signature -vv "$dmg"
+            done
+          fi
+
+      - name: Voice notes are in the packages if and only if they are released
+        run: |
+          node tools/check-voice-packaged.mjs apps/shell/release/mac-arm64/IeumOffice.app/Contents/Resources --arch arm64
+          node tools/check-voice-packaged.mjs apps/shell/release/mac/IeumOffice.app/Contents/Resources --arch x64
+
+      # The Mac app installs its updates from these zips itself (decision
+      # 0097, apps/shell/src/main/mac-update.ts). Each zip in the feed must
+      # unpack with ditto into one app of the feed's version, with the built
+      # app's bundle id and a signature that covers every file; then the real
+      # swap script replaces an "installed" copy with it
+      - name: Check the update zips and the swap
+        run: |
+          set -euo pipefail
+          release=apps/shell/release
+          feed=$(ls $release/*-mac.yml)
+          version=$(sed -n 's/^version: *//p' "$feed" | tr -d "'\"")
+          id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$release/mac-arm64/IeumOffice.app/Contents/Info.plist")
+          for name in "IeumOffice-$version-arm64-mac.zip" "IeumOffice-$version-mac.zip"; do
+            grep -qF "url: $name" "$feed" || { echo "not in $feed: $name"; exit 1; }
+            out="$RUNNER_TEMP/unzip-$name"
+            rm -rf "$out"
+            mkdir -p "$out"
+            ditto -x -k "$release/$name" "$out"
+            shopt -s nullglob
+            apps=("$out"/*.app)
+            shopt -u nullglob
+            [ "${#apps[@]}" -eq 1 ] || { echo "$name holds ${#apps[@]} apps"; exit 1; }
+            plist="${apps[0]}/Contents/Info.plist"
+            test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")" = "$version"
+            test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")" = "$id"
+            codesign --verify --deep --strict "${apps[0]}"
+          done
+          # the swap: an "installed" app in a folder, the arm64 update staged
+          # beside it as the app stages it, a process that has already ended,
+          # and a stand-in for "open"
+          node -e '
+            const fs = require("fs")
+            const src = fs.readFileSync("apps/shell/src/main/mac-update.ts", "utf8")
+            const m = /export const MAC_SWAP_SCRIPT = `([\s\S]*?)`\n/.exec(src)
+            fs.writeFileSync(process.argv[1], m[1].replace(/\\\\n/g, "\\n"))
+          ' "$RUNNER_TEMP/swap.sh"
+          apps_dir="$RUNNER_TEMP/Applications"
+          rm -rf "$apps_dir"
+          mkdir -p "$apps_dir/.IeumOffice.app.update"
+          ditto "$release/mac/IeumOffice.app" "$apps_dir/IeumOffice.app"
+          ditto -x -k "$release/IeumOffice-$version-arm64-mac.zip" "$apps_dir/.IeumOffice.app.update"
+          true & gone=$!
+          wait "$gone"
+          /bin/sh -c "$(cat "$RUNNER_TEMP/swap.sh")" ieumoffice-update "$gone" \
+            "$apps_dir/IeumOffice.app" "$apps_dir/.IeumOffice.app.update/IeumOffice.app" \
+            "$apps_dir/.IeumOffice.app.update" "$apps_dir/.IeumOffice.app.previous" \
+            "$RUNNER_TEMP/update-log.txt" /usr/bin/true
+          cat "$RUNNER_TEMP/update-log.txt"
+          grep -q 'installed the new version' "$RUNNER_TEMP/update-log.txt"
+          ls -A "$apps_dir"
+          test "$(ls -A "$apps_dir")" = "IeumOffice.app"
+          # the swapped-in app is the arm64 one, intact
+          lipo -archs "$apps_dir/IeumOffice.app/Contents/MacOS/IeumOffice" | grep -qw arm64
+          codesign --verify --deep --strict "$apps_dir/IeumOffice.app"
+
+      # the Intel app runs on this runner only through Rosetta, which an image
+      # may not carry yet
+      - name: Install Rosetta
+        run: |
+          set -euo pipefail
+          arch -x86_64 /usr/bin/true 2>/dev/null ||
+            sudo softwareupdate --install-rosetta --agree-to-license
+          arch -x86_64 /usr/bin/true
+
+      # The packaged apps themselves, run without a window: a Markdown and a
+      # CSV file (the latter through the xlsx sidecar) are exported to PDF
+      - name: Smoke test the packaged apps
+        run: |
+          set -euo pipefail
+          for pair in mac-arm64:arm64 mac:x86_64; do
+            dir="${pair%%:*}"
+            cpu="${pair##*:}"
+            # an Intel Mac cannot run arm64 code; that app was checked above
+            # (signature, notarization, CPU of every bundled program, update zip)
+            if [ "$cpu" = arm64 ] && [ "$(uname -m)" != arm64 ]; then
+              echo "::warning::built on an Intel Mac: the arm64 app is not launched"
+              continue
+            fi
+            exe="apps/shell/release/$dir/IeumOffice.app/Contents/MacOS/IeumOffice"
+            work="$RUNNER_TEMP/smoke-$cpu"
+            mkdir -p "$work"
+            printf '# Smoke test\n\nHello from the macOS build.\n' > "$work/note.md"
+            printf 'name,count\napple,3\npear,5\n' > "$work/table.csv"
+            for input in note.md table.csv; do
+              # arch picks the CPU: the x86_64 run goes through Rosetta, and its
+              # CSV export through the x86_64 half of the fat sidecar
+              arch "-$cpu" "$exe" --headless-export "$work/$input" --to pdf --out "$work/$input.pdf" --json
+              test -s "$work/$input.pdf"
+            done
+          done
+
+      - name: List the release files
+        run: ls -la apps/shell/release
+
+      - name: Upload the release files
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: ieumoffice-mac
+          path: |
+            apps/shell/release/*.dmg
+            apps/shell/release/*.zip
+            apps/shell/release/*.blockmap
+            apps/shell/release/*-mac.yml
+          if-no-files-found: error
+          retention-days: 14
+
+  attach:
+    # the one job that writes: it adds the build to a release the maintainer
+    # already published, and only for a run started by hand on main
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && inputs.release_tag != '' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: write
+    env:
+      TAG: ${{ inputs.release_tag }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Attach to the release
+        run: |
+          set -euo pipefail
+          gh run download "$GITHUB_RUN_ID" --name ieumoffice-mac --dir mac
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || { echo "not a version tag: $TAG"; exit 1; }
+          gh release view "$TAG" >/dev/null || { echo "no release $TAG: publish it first"; exit 1; }
+          feed=$(ls mac/*-mac.yml)
+          built=$(sed -n 's/^version: *//p' $feed | tr -d "'\"")
+          [ "v$built" = "$TAG" ] || { echo "built $built, but the release is $TAG"; exit 1; }
+          gh release upload "$TAG" mac/*.dmg mac/*.zip $feed --clobber
+          gh release view "$TAG" --json assets --jq '.assets[].name'

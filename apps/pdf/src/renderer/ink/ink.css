@@ -1,0 +1,277 @@
+/* ── PC ink tools (spec S14): ribbon group, pen menu, page layer, text box ── */
+
+/* An armed ink tool: the one selected look of DESIGN.md — light indigo plate, indigo icon */
+.rb-big.pdf-ink-on .rb-big-icon {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.pdf-ink-menu {
+  display: flex;
+  flex-direction: column;
+  min-width: 196px;
+  padding: 4px 4px 8px;
+}
+
+.pdf-ink-kind {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: none;
+  background: none;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+}
+
+.pdf-ink-kind:hover {
+  background: var(--hover);
+}
+
+.pdf-ink-kind.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.pdf-ink-widths,
+.pdf-ink-colors {
+  display: flex;
+  gap: 6px;
+  padding: 2px 8px 6px;
+}
+
+.pdf-ink-width {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.pdf-ink-width span {
+  display: block;
+  width: 22px;
+  min-height: 1px;
+  border-radius: 4px;
+  background: var(--text);
+}
+
+.pdf-ink-width.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.pdf-ink-swatch {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--pdf-swatch-ring);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.pdf-ink-swatch.active {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.pdf-ink-width:focus-visible,
+.pdf-ink-swatch:focus-visible,
+.pdf-ink-kind:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* the page layer: transparent to the pointer unless an ink tool is armed */
+.pdf-ink-layer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 4;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* hand-highlighter strokes, pending and being drawn: an svg of their own, because blending
+   does not reach past a stacking context to the page bitmap */
+.pdf-ink-multiply {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 4;
+  overflow: visible;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+}
+
+/* Night reading inverts the page bitmap; what the page will hold after the save (strokes,
+   shapes, text boxes) is inverted with it, or black ink would vanish on the dark page.
+   Inverted, a multiplied highlighter is a screened one. */
+.pdf-night .pdf-doc-ink,
+.pdf-night .pdf-ink-textarea {
+  filter: invert(1) hue-rotate(180deg);
+}
+
+.pdf-night .pdf-ink-multiply {
+  filter: invert(1) hue-rotate(180deg);
+  mix-blend-mode: screen;
+}
+
+/* a pending link's box is editor chrome: inverted back to its own color */
+.pdf-night .pdf-doc-ink .pdf-draw-ui {
+  filter: invert(1) hue-rotate(180deg);
+}
+
+.pdf-ink-layer.pdf-ink-active {
+  pointer-events: auto;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.pdf-ink-layer.pdf-ink-eraser {
+  cursor: none;
+}
+
+.pdf-ink-layer.pdf-ink-textbox {
+  cursor: text;
+}
+
+.pdf-ink-hit {
+  cursor: pointer;
+}
+
+.pdf-ink-selected {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+  pointer-events: none;
+}
+
+.pdf-ink-eraser-cursor {
+  fill: none;
+  stroke: var(--text-dim);
+  stroke-width: 1.5;
+  pointer-events: none;
+}
+
+/* the annotation text box being typed */
+.pdf-ink-textbox {
+  position: absolute;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.pdf-ink-textbar {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: var(--pdf-shadow-popup);
+  white-space: nowrap;
+}
+
+.pdf-ink-textbar select {
+  height: 26px;
+  font-size: 12px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+}
+
+.pdf-ink-textbar button {
+  height: 26px;
+  min-width: 26px;
+  padding: 0 8px;
+  font-size: 12px;
+  color: var(--text);
+  background: none;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.pdf-ink-textbar .pdf-ink-swatch {
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  padding: 0;
+  border: 1px solid var(--pdf-swatch-ring);
+  border-radius: 50%;
+}
+
+.pdf-ink-textbar button:hover {
+  background: var(--hover);
+}
+
+.pdf-ink-textbar .pdf-ink-textbar-bold {
+  font-weight: 700;
+}
+
+.pdf-ink-textbar .pdf-ink-textbar-bold.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.pdf-ink-swatches {
+  display: flex;
+  gap: 4px;
+  padding: 0 4px;
+}
+
+.pdf-ink-textarea {
+  min-width: 120px;
+  field-sizing: content;
+  padding: 2px;
+  line-height: 1.2;
+  background: transparent;
+  border: 1px dashed var(--accent);
+  border-radius: 2px;
+  outline: none;
+  resize: none;
+  overflow: hidden;
+}
+
+/* an annotation text box opened again: it covers the box it replaces, in the page's own white
+   whatever the theme, since its text keeps the document's colour */
+.pdf-ink-textarea.is-edit {
+  background: var(--pdf-textedit-paper);
+}
+
+/* a box with a width, or one that reached the page edge: its lines wrap as the save writes them */
+.pdf-ink-textarea.wraps {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* pending and saved text boxes: pick, drag, double click to edit */
+.pdf-ink-text-hit {
+  fill: transparent;
+  pointer-events: all;
+  cursor: move;
+}
+
+/* the right edge of a picked text box: drag to change its width */
+.pdf-ink-text-handle {
+  fill: var(--surface);
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  pointer-events: all;
+  cursor: ew-resize;
+}

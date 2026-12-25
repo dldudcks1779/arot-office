@@ -1,0 +1,32 @@
+import type { zh } from './zh'
+
+export const ar = {
+  noticeAskBreak: 'استمر التسجيل بعد انقطاع دام {minutes} دقيقة',
+  noticeAskBreakBody: 'هل تريد الاحتفاظ بما سُجّل منذ ذلك الحين، أم حذفه والإنهاء؟',
+  noticeAskSleep: 'توقف التسجيل أثناء سكون الكمبيوتر',
+  noticeAskSleepBody: 'متابعة التسجيل أم الإنهاء هنا؟',
+  noticeSwitched: 'يجري التسجيل الآن بميكروفون آخر',
+  noticeNoMicrophone: 'لا يعمل أي ميكروفون',
+  noticeNoMicrophoneBody: 'يستمر التسجيل عندما توصّل ميكروفونًا.',
+  noticeNotAllowed: 'لا يُسمح لتطبيق GenOffice باستخدام الميكروفون',
+  noticeNotAllowedBody: 'اسمح بذلك في إعدادات النظام ليستمر التسجيل.',
+  noticeNotRecording: 'لا يُسجَّل شيء الآن',
+  noticeNotRecordingBody: 'يستخدم برنامج آخر أو النظام الميكروفون.',
+  noticeNoSound: 'لا يصل صوت من الميكروفون',
+  noticeNoSoundBody: 'تحقق مما إذا كان مكتومًا. التسجيل مستمر.',
+  noticeNoSpeech: 'لم يتحدث أحد منذ 30 دقيقة',
+  noticeNoSpeechBody: 'هل ما زلت تسجّل؟',
+  noticePausedLong: 'التسجيل متوقف مؤقتًا منذ 30 دقيقة',
+  noticePausedLongBody: 'متابعة التسجيل أم إنهاؤه؟',
+  noticeDiskLow: 'القرص ممتلئ تقريبًا',
+  noticeDiskLowBody: 'عند نفاد المساحة يُحفظ التسجيل وينتهي.',
+  noticeCannotWrite: 'تتعذّر كتابة التسجيل على القرص',
+  noticeCannotWriteBody: 'يبقى في الذاكرة وتُعاد المحاولة.',
+  noticeMaySleep: 'تعذّر إبقاء الكمبيوتر نشطًا',
+  noticeMaySleepBody:
+    'إذا دخل في وضع السكون توقف التسجيل. استخدم الكمبيوتر من حين لآخر أثناء التسجيل.',
+  noticeLost: 'توقف التسجيل وتعذّر بدؤه من جديد',
+  noticeLostBody: 'ما سُجّل حتى الآن محفوظ. افتح التسجيل.',
+  noticeEndedDisk: 'انتهى التسجيل لأن القرص ممتلئ',
+  noticeEndedBody: 'ما سُجّل حتى ذلك الحين محفوظ.',
+} satisfies Record<keyof typeof zh, string>

@@ -1,0 +1,53 @@
+From a54e12f4c5c5a99972b5e42737779928140a5ac9 Mon Sep 17 00:00:00 2001
+From: ieum <ieum@local>
+Date: Thu, 10 Dec 2026 16:26:10 +0900
+Subject: [PATCH] fix(layout): apply host paragraph margins to Para-relative
+ overlay tables (0083)
+
+Ported onto v0.9.3 (d29161a12): reduced to the right margin and to tables nested in a cell. Upstream passes the left margin of body tables.
+---
+ src/renderer/float_placement.rs     |  2 +-
+ src/renderer/layout/table_layout.rs | 10 +++++++++-
+ 2 files changed, 10 insertions(+), 2 deletions(-)
+
+diff --git a/src/renderer/float_placement.rs b/src/renderer/float_placement.rs
+index 56ca55deaa..e1e7655fbd 100644
+--- a/src/renderer/float_placement.rs
++++ b/src/renderer/float_placement.rs
+@@ -13440,7 +13440,7 @@ pub(crate) fn horizontal_range(
+             .unwrap_or((col_area.x, col_area.width)),
+         HorzRelTo::Para => (
+             col_area.x + ctx.host_margin_left,
+-            col_area.width - ctx.host_margin_left,
++            col_area.width - ctx.host_margin_left - ctx.host_margin_right,
+         ),
+         HorzRelTo::Column => (col_area.x, col_area.width),
+     };
+diff --git a/src/renderer/layout/table_layout.rs b/src/renderer/layout/table_layout.rs
+index 7a9301ed03..b27ec68730 100644
+--- a/src/renderer/layout/table_layout.rs
++++ b/src/renderer/layout/table_layout.rs
+@@ -7907,7 +7907,7 @@ impl LayoutEngine {
+                         .unwrap_or(0.0);
+                     (
+                         col_area.x + host_margin_left + om_l,
+-                        col_area.width - host_margin_left - om_l,
++                        col_area.width - host_margin_left - host_margin_right - om_l,
+                     )
+                 }
+                 _ => {
+@@ -7970,6 +7970,14 @@ impl LayoutEngine {
+                     HorzRelTo::Para | HorzRelTo::Column
+                 )
+             {
++                let (area_x, area_w) = if table.common.horz_rel_to == HorzRelTo::Para {
++                    (
++                        area_x + host_margin_left,
++                        (area_w - host_margin_left - host_margin_right).max(0.0),
++                    )
++                } else {
++                    (area_x, area_w)
++                };
+                 let offset =
+                     hwpunit_to_px(signed_hwpunit(table.common.horizontal_offset), self.dpi);
+                 return match table

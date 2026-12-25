@@ -1,0 +1,131 @@
+/* App bar, toast action, format panel.
+ * Moved verbatim from mobile-tokens.css (design system split); the import order there
+ * keeps the original cascade. Colors only reference @genoffice/ui/tokens.css variables. */
+
+/* App bar: one primary text button, save state next to the title (5.2). */
+.mobile-text-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--m-space-1);
+  min-height: var(--m-hit);
+  min-width: 0;
+  padding: 0 var(--m-space-3);
+  border: 0;
+  border-radius: var(--m-radius-full);
+  background: transparent;
+  color: var(--m-accent);
+  font-size: var(--m-text-body-s);
+  font-weight: 700;
+  position: relative;
+}
+.mobile-text-btn:active {
+  background: var(--pressed);
+}
+.mobile-text-btn::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, var(--m-hit));
+  height: max(100%, var(--m-hit));
+  transform: translate(-50%, -50%);
+}
+/* Name over save state. The save state is a button as high as the bar: it lies over the
+ * stack and keeps its text on the second line. */
+.mobile-header-title-stack {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  min-height: var(--m-hit);
+}
+.mobile-header-title-stack:has(.mobile-save-state) {
+  padding-bottom: calc(var(--m-text-caption) * var(--m-line-tight));
+}
+.mobile-save-state {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--m-space-1);
+  min-height: var(--m-hit);
+  min-width: var(--m-hit);
+  max-width: 100%;
+  padding: calc(var(--m-text-body) * var(--m-line-tight)) 0 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: var(--m-text-caption);
+  font-weight: 600;
+  line-height: var(--m-line-tight);
+  white-space: nowrap;
+}
+.mobile-save-state:disabled {
+  opacity: 1;
+}
+.mobile-save-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mobile-save-state[data-state='dirty'] {
+  color: var(--m-accent);
+}
+.mobile-save-state[data-state='error'] {
+  color: var(--danger);
+}
+
+.mobile-save-dot {
+  flex-shrink: 0;
+  width: var(--m-space-2);
+  height: var(--m-space-2);
+  border-radius: var(--m-radius-full);
+  background: currentColor;
+}
+.mobile-save-state[data-state='saved'] .mobile-save-dot {
+  background: var(--success);
+}
+.mobile-btn-ai-icon {
+  color: var(--m-accent);
+}
+
+/* Toast action (undo etc.). */
+.mobile-toast:has(.mobile-toast-action) {
+  width: max-content;
+}
+
+.mobile-toast-text {
+  min-width: 0;
+}
+.mobile-toast-action {
+  flex-shrink: 0;
+  min-height: var(--m-icon-btn);
+  min-width: 0;
+  padding: 0 var(--m-space-3);
+  border: 0;
+  border-radius: var(--m-radius-control);
+  background: transparent;
+  color: inherit;
+  font-size: var(--m-text-body-s);
+  font-weight: 700;
+  text-decoration: underline;
+}
+.mobile-toast[data-tone='error'] {
+  background: var(--danger);
+}
+
+/* Format panel ([Aa]) and insert sheet ([+]) (5.4, 5.6). */
+.mobile-format-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-4);
+}
+.mobile-format-group-title {
+  margin: 0 0 var(--m-space-2);
+  font-size: var(--m-text-caption);
+  font-weight: 700;
+  color: var(--text-muted);
+}

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="IeumMobileLaunchWindow" parent="Theme.ieumoffice_mobile">
+        <item name="android:windowBackground">@color/ieum_launch_surface</item>
+        <item name="android:statusBarColor">@color/ieum_launch_surface</item>
+        <item name="android:navigationBarColor">@color/ieum_launch_surface</item>
+        <item name="android:windowLightStatusBar">@bool/ieum_launch_light_bars</item>
+        <item name="android:windowLightNavigationBar">@bool/ieum_launch_light_bars</item>
+    </style>
+    <style name="IeumMobileLaunchTheme" parent="IeumMobileLaunchWindow" />
+</resources>

@@ -1,0 +1,68 @@
+name: Mobile iOS link
+
+# Links the Rust side of the iPhone app for a real iPhone, with the linker of the release build and
+# with no secret. The release build itself (mobile-ios-testflight.yml) needs the signing certificate
+# and is started by hand, so what only its linker refuses was found after the merge: three languages
+# is all the personality routines there is room for (apps/mobile/src-tauri/apple_prelink.rs).
+# What is linked is checked, not how it runs: the app's own code is not optimized, and its page is empty.
+
+on:
+  pull_request:
+    branches: [main]
+    paths: &paths
+      - 'apps/mobile/src-tauri/**'
+      - 'apps/mobile/voice-release.json'
+      - 'apps/sheets/native/xlsx-engine/**'
+      - 'packages/hwp5-wasm/**'
+      - 'packages/scan-engine/**'
+      - 'packages/voice-recorder/native/**'
+      - '.github/workflows/mobile-ios-link.yml'
+  push:
+    branches: [main, 'ci/voice-ios']
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-ios-link-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  link:
+    # The arm64 Macs are often not to be had (see mac-build.yml). What comes out is the same.
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    steps:
+      # Older linkers write a table that is too full without a word.
+      - name: Use the newest Xcode
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -n 1)/Contents/Developer"
+          xcodebuild -version
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4 # stable branch, 2026-07
+        with:
+          toolchain: stable
+          targets: aarch64-apple-ios
+          components: llvm-tools
+      - name: Link the app's library
+        working-directory: apps/mobile/src-tauri
+        env:
+          # For the app's own code. The libraries in it are built as ever.
+          CARGO_PROFILE_RELEASE_OPT_LEVEL: 0
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 16
+        run: |
+          mkdir -p ../dist && echo '<!doctype html>' > ../dist/index.html
+          IPHONEOS_DEPLOYMENT_TARGET=$(python3 -c 'import json; print(json.load(open("tauri.conf.json"))["bundle"]["iOS"]["minimumSystemVersion"])')
+          export IPHONEOS_DEPLOYMENT_TARGET
+          cargo build --locked --release --lib --target aarch64-apple-ios --features tauri/custom-protocol
+      - name: Count the personality routines
+        working-directory: apps/mobile/src-tauri/target/aarch64-apple-ios/release
+        run: |
+          count=$(xcrun llvm-objdump --macho --unwind-info libieumoffice_mobile_lib.dylib |
+            awk '/Number of personality functions/ { print $NF }')
+          echo "personality routines: $count"
+          [[ -n $count && $((count)) -le 3 ]]

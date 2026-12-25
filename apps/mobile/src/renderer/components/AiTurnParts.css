@@ -1,0 +1,182 @@
+/* One AI turn: what it is doing, its reply, the row under the reply. Tokens only. */
+@import '@genoffice/ui/markdown.css';
+
+.mobile-ai-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mobile-ai-steps:empty {
+  display: none;
+}
+
+.mobile-ai-step {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--m-space-2);
+  min-width: 0;
+  color: var(--text-secondary);
+  font-size: var(--m-text-body-s);
+  line-height: var(--m-line-body);
+}
+
+.mobile-ai-step > span:not(.mobile-spinner) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.mobile-ai-step > svg,
+.mobile-ai-step > .mobile-spinner {
+  flex-shrink: 0;
+  margin-top: var(--m-space-half);
+}
+
+.mobile-ai-step-now {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.mobile-ai-step-time {
+  color: var(--text-secondary);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The steps of a finished run: one line that opens (packages/ui AiWorkSteps). */
+.mobile-ai-panel .ai-work-group-summary {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: var(--m-space-2);
+  max-width: 100%;
+  min-height: var(--m-hit);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: var(--m-text-body-s);
+  text-align: start;
+  cursor: pointer;
+}
+
+.mobile-ai-panel .ai-work-group-summary-icon,
+.mobile-ai-panel .ai-step-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.mobile-ai-panel :is(.ai-work-group-summary-icon, .ai-step-icon).error {
+  color: var(--danger);
+}
+
+.mobile-ai-panel .ai-tool-chip-caret {
+  display: inline-block;
+}
+
+.mobile-ai-panel .ai-tool-chip-caret.open {
+  transform: rotate(90deg);
+}
+
+.mobile-ai-panel .ai-work-group-body:not(.open) {
+  display: none;
+}
+
+.mobile-ai-panel .ai-step-row {
+  display: flex;
+  align-items: center;
+  gap: var(--m-space-2);
+  padding: var(--m-space-1) 0;
+  color: var(--text-secondary);
+  font-size: var(--m-text-body-s);
+  line-height: var(--m-line-body);
+}
+
+.mobile-ai-panel .ai-step-content {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The reply: text on the panel itself, so a table gets the whole width. */
+.mobile-ai-assistant.ai-md {
+  align-self: stretch;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  line-height: 1.6;
+  /* Markdown makes its own paragraphs */
+  white-space: normal;
+}
+
+.mobile-ai-assistant.ai-md :is(p, ul, ol, .ai-md-h) {
+  margin: 0 0 var(--m-space-3);
+}
+
+.mobile-ai-assistant.ai-md > :last-child {
+  margin-bottom: 0;
+}
+
+.mobile-ai-assistant.ai-md p:empty {
+  display: none;
+}
+
+.mobile-ai-assistant.ai-md :is(ul, ol) {
+  padding-inline-start: var(--m-space-5);
+}
+
+.mobile-ai-assistant.ai-md li {
+  margin-bottom: var(--m-space-1);
+}
+
+.mobile-ai-assistant.ai-md .ai-md-h {
+  font-size: var(--m-text-body);
+  font-weight: 600;
+}
+
+.mobile-ai-assistant.ai-md code {
+  padding: 0 var(--m-space-1);
+  border-radius: var(--m-space-1);
+  background: var(--surface-subtle);
+  font-size: 0.95em;
+}
+
+.mobile-ai-assistant.ai-md .ai-md-table {
+  width: 100%;
+  font-size: var(--m-text-body-s);
+}
+
+.mobile-ai-assistant.ai-md :is(.ai-md-table-wrap, .ai-md-pre) {
+  margin-bottom: var(--m-space-3);
+}
+
+.mobile-ai-assistant.ai-md :is(th, td) {
+  padding: var(--m-space-2) var(--m-space-3);
+  text-align: start;
+  /* a narrow column would break Korean words letter by letter */
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+/* a place in the document: a text button that takes a line's height of padding to press */
+.mobile-ai-assistant.ai-md .ai-md-nav {
+  padding: var(--m-space-2) 0;
+  color: var(--m-accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.mobile-ai-reply-actions {
+  display: flex;
+  align-items: center;
+  /* the icons' own room around them lines up with the text above */
+  margin-inline-start: calc(-1 * var(--m-space-3));
+  color: var(--text-secondary);
+}
+
+.mobile-ai-reply-actions .ai-report-open {
+  align-self: center;
+}

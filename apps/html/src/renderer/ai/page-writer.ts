@@ -1,0 +1,143 @@
+import { streamText, type AgentTransport } from '@genoffice/agent-core'
+import { brandText } from '@genoffice/i18n'
+import type { Brief } from '../document/brief'
+import { infographicPageRules } from './infographic-guide'
+
+/**
+ * Whole-page generation runs as its own tool-less request whose reply body IS
+ * the HTML. Text deltas stream immediately, so the preview fills in as the model
+ * writes and no gateway sees a silent connection. (Tool arguments are buffered
+ * server-side until the JSON is complete; a page-sized argument exceeded a
+ * gateway's idle cutoff and arrived as an empty stream.)
+ */
+export const PAGE_MAX_CHARS = 200_000
+const CONTEXT_CAP = 8000
+/** The page writer sees this much of a write_document plan; what lies past it binds nothing. */
+export const PLAN_MAX_CHARS = 4000
+
+export type PageWriteSpec =
+  | { kind: 'design'; brief: Brief; instruction: string; context?: string }
+  | { kind: 'content'; title?: string; plan: string; instruction: string; context?: string }
+
+export interface PageWriteResult {
+  ok: boolean
+  /** the page to land (complete, or the adopted partial) */
+  html?: string
+  /** the stream ended before </html>: transport drop, stop, or output cap */
+  truncated?: boolean
+  error?: string
+}
+
+const OUTPUT_CONTRACT = [
+  '## Output',
+  'Reply with the HTML document only: start at <!doctype html> and end at </html>. No markdown fences, no commentary before or after, no placeholders.',
+  'Include <html lang>, <head> with <meta charset="utf-8">, <meta name="viewport">, <title>, and exactly one <style> block; then a semantic body.',
+  'Do not add external scripts or CDNs. Images only from URLs given below or already in the document; otherwise compose visuals with typography, color blocks and decorative inline <svg>.',
+  'Responsive by construction: CSS grid/flex with min() / clamp() widths, no fixed pixel page width, images with width/height and max-width: 100%.',
+].join('\n')
+
+const DESIGN_SYSTEM = [
+  'You are the page writer of GenOffice HTML, a design-first editor for single-file HTML pages. You receive a confirmed brief (core hook, style direction, section list) and write the complete page.',
+  '',
+  '## Design rules',
+  '- Design the page, do not typeset a document: a clear hero, deliberate typographic hierarchy (display heading, generous measure, restrained sizes), one accent system, consistent radius/spacing/shadow tokens, and whitespace that groups content.',
+  '- :root defines --brief-primary, --brief-accent, --brief-bg, --brief-surface, --brief-text, --brief-font-heading, --brief-font-body, --brief-radius, --brief-space, --brief-shadow from the brief. Every color, font, radius, spacing and shadow references one of them; never hardcode a second palette or a third font.',
+  '- Backgrounds follow the mood: dark, saturated or textured pages are legitimate when the tone calls for them. Text must contrast with its background.',
+  '- One root element per section carrying data-section="<type>", built in that section\'s layout variant (hero_split, hero_typographic, hero_image_overlay, feature_grid, stats_row, big_number, two_column, comparison_table, timeline, steps, quote_band, gallery, faq, cta_band, prose). Adjacent sections must not repeat the same pattern. Cards are surfaces (--brief-surface, --brief-radius, --brief-shadow), not bordered boxes.',
+  '- Real data only: tables as real <table>, charts and diagrams of data as infographic markers (see Infographics). Never invent facts or numbers beyond the brief and the reference material; attribute sources when they are given.',
+  '- Never crop away part of a user-supplied image (logo, screenshot, product shot, chart): size its container to the image (height auto, aspect-ratio) or use object-fit: contain. Reserve object-fit: cover and fixed-height overflow-hidden frames for decorative photos where losing the edges is acceptable.',
+  '- Fields the user edited on the brief are kept exactly.',
+  '',
+  '## Word-export friendly HTML (only when the brief has docx_friendly=true)',
+  '- Linear block flow with semantic tags; side-by-side content as a table with <colgroup> percentages. Avoid position: absolute/fixed, transforms and vw/vh for structure. Page breaks via break-before: page; break-inside: avoid on cards, figures and table rows.',
+  '',
+  infographicPageRules('brief'),
+  '',
+  '## Paper documents (when the brief says the page is printed: a paper size, a page count, a handout, worksheet or form)',
+  '- Declare the paper once: @page { size: A4 portrait; margin: 15mm } unless the brief names another. Type in pt, boxes in mm; no vh, no fixed or sticky positioning, no full-viewport heroes. The paper rules win over "responsive by construction" where they disagree.',
+  '- Plan the pages before writing: decide which sections share a page and budget their heights against the page content box (A4 with 15mm margins holds 180 × 267 mm). Writing lines, table rows and cards are what overflow: count them.',
+  '- Force a break (break-before: page) only where a new page must start, and only after sections budgeted to fill their page with room to spare; everything else flows. A forced break after a section that runs a few lines over leaves an almost empty page.',
+  '- break-after: avoid on headings; break-inside: avoid on cards, figures, table rows and a question with its answer lines. Side-by-side columns taller than half a page stack vertically instead: a grid cut by a page boundary leaves a hole.',
+  '',
+  OUTPUT_CONTRACT,
+].join('\n')
+
+const CONTENT_SYSTEM = [
+  'You are the document writer of GenOffice HTML. The user wants written content first, not a designed page.',
+  '',
+  '## Writing rules',
+  '- Write the requested text in full as a clean, readable single-column document: semantic <h1>/<h2>, paragraphs, lists and tables as the content needs.',
+  '- Restrained typography: system font stack, ~680px measure, generous line height, no hero sections, cards or marketing layout.',
+  '- Put the substance in the prose; the page is the document, not a showcase for it. Never invent facts beyond the request and the reference material.',
+  '',
+  infographicPageRules('plan'),
+  '',
+  OUTPUT_CONTRACT,
+].join('\n')
+
+export function buildPageWriterRequest(
+  spec: PageWriteSpec,
+  langDirective: string,
+): { system: string; user: string } {
+  const context = spec.context?.trim()
+    ? `\n\n## Reference material (all names, figures and facts come from here)\n${spec.context.slice(0, CONTEXT_CAP)}`
+    : ''
+  const instruction = `\n\n## The user's request\n${spec.instruction.slice(0, 2000)}`
+  if (spec.kind === 'design') {
+    const { alternatives: _alternatives, ...brief } = spec.brief
+    return {
+      system: brandText(DESIGN_SYSTEM, 'en') + langDirective,
+      user: `## Confirmed brief\n${JSON.stringify(brief, null, 1)}${context}${instruction}\n\nWrite the page now.`,
+    }
+  }
+  return {
+    system: brandText(CONTENT_SYSTEM, 'en') + langDirective,
+    user: `## Plan\n${spec.title ? `Title: ${spec.title}\n` : ''}${spec.plan.slice(0, PLAN_MAX_CHARS)}${context}${instruction}\n\nWrite the document now.`,
+  }
+}
+
+const DOC_START = /<!doctype\s|<html[\s>]/i
+
+/** Strip chatter and fences around the document; anything after </html> is dropped. */
+export function extractPageHtml(raw: string): { html: string; complete: boolean } {
+  let text = raw.replace(/\r\n/g, '\n')
+  const start = text.search(DOC_START)
+  if (start > 0) text = text.slice(start)
+  else if (start < 0) text = text.replace(/^\s*```[a-z]*\n?/i, '')
+  const end = text.toLowerCase().lastIndexOf('</html>')
+  if (end >= 0) return { html: text.slice(0, end + '</html>'.length).trim(), complete: true }
+  return { html: text.replace(/\n?```\s*$/, '').trimEnd(), complete: false }
+}
+
+export interface StreamPageOptions {
+  transport: AgentTransport
+  system: string
+  user: string
+  signal?: AbortSignal
+  /** cumulative extracted HTML, throttled by the caller */
+  onProgress?(html: string): void
+}
+
+export type StreamPageOutcome =
+  | { status: 'complete'; html: string }
+  | { status: 'partial'; html: string; reason: 'error' | 'stopped' | 'max_tokens'; error?: string }
+  | { status: 'empty'; error: string }
+
+/** One tool-less streaming request; resolves with what arrived, never throws. */
+export async function streamPage(opts: StreamPageOptions): Promise<StreamPageOutcome> {
+  const outcome = await streamText({
+    transport: opts.transport,
+    system: opts.system,
+    user: opts.user,
+    signal: opts.signal,
+    maxChars: PAGE_MAX_CHARS,
+    extract: (raw) => {
+      const { html, complete } = extractPageHtml(raw)
+      return { text: html, complete }
+    },
+    onProgress: opts.onProgress,
+  })
+  if (outcome.status === 'empty') return outcome
+  const { text, ...rest } = outcome
+  return { ...rest, html: text }
+}

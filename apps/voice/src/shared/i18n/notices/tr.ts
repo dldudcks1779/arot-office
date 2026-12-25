@@ -1,0 +1,32 @@
+import type { zh } from './zh'
+
+export const tr = {
+  noticeAskBreak: 'Kayıt, {minutes} dakikalık kesintiden sonra sürdü',
+  noticeAskBreakBody: 'O zamandan beri kaydedilenler kalsın mı, yoksa silinip bitirilsin mi?',
+  noticeAskSleep: 'Bilgisayar uyurken kayıt durdu',
+  noticeAskSleepBody: 'Kayda devam mı, burada bitirme mi?',
+  noticeSwitched: 'Artık başka bir mikrofonla kaydediliyor',
+  noticeNoMicrophone: 'Çalışan mikrofon yok',
+  noticeNoMicrophoneBody: 'Bir mikrofon bağladığınızda kayıt sürer.',
+  noticeNotAllowed: 'GenOffice mikrofonu kullanamıyor',
+  noticeNotAllowedBody: 'Sistem ayarlarından izin verin, kayıt sürer.',
+  noticeNotRecording: 'Şu anda hiçbir şey kaydedilmiyor',
+  noticeNotRecordingBody: 'Mikrofonu başka bir program veya sistem kullanıyor.',
+  noticeNoSound: 'Mikrofondan ses gelmiyor',
+  noticeNoSoundBody: 'Sessize alınıp alınmadığını denetleyin. Kayıt sürüyor.',
+  noticeNoSpeech: '30 dakikadır kimse konuşmadı',
+  noticeNoSpeechBody: 'Hâlâ kayıt alıyor musunuz?',
+  noticePausedLong: 'Kayıt 30 dakikadır duraklatılmış',
+  noticePausedLongBody: 'Kayda devam mı, bitirme mi?',
+  noticeDiskLow: 'Disk neredeyse dolu',
+  noticeDiskLowBody: 'Alan bitince kayıt saklanır ve sona erer.',
+  noticeCannotWrite: 'Kayıt diske yazılamıyor',
+  noticeCannotWriteBody: 'Bellekte tutuluyor ve yeniden deneniyor.',
+  noticeMaySleep: 'Bilgisayar uyanık tutulamadı',
+  noticeMaySleepBody:
+    'Bilgisayar uyursa kayıt durur. Kayıt sırasında ara sıra bilgisayarı kullanın.',
+  noticeLost: 'Kayıt durdu ve yeniden başlatılamadı',
+  noticeLostBody: 'Şimdiye kadar kaydedilenler saklanıyor. Kaydı açın.',
+  noticeEndedDisk: 'Disk dolu olduğu için kayıt sona erdi',
+  noticeEndedBody: 'O ana kadar kaydedilenler saklanıyor.',
+} satisfies Record<keyof typeof zh, string>

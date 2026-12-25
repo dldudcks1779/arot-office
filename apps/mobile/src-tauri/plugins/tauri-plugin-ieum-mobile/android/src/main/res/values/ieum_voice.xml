@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notifications of voice notes. Every language has a file of its own with every name below
+     (values-<qualifier>/ieum_voice.xml). Hebrew and Indonesian have the old qualifiers iw and
+     in, Traditional Chinese has zh-rTW. -->
+<resources>
+    <string name="ieum_voice_channel_recording">Recording</string>
+    <string name="ieum_voice_channel_alerts">Recording alerts</string>
+    <string name="ieum_voice_recording">Recording</string>
+    <string name="ieum_voice_paused">Paused</string>
+    <string name="ieum_voice_waiting">Waiting for the microphone</string>
+    <string name="ieum_voice_waiting_call">Goes on after the call or other sound</string>
+    <string name="ieum_voice_saving">Saving the recording</string>
+    <string name="ieum_voice_so_far">Recorded so far: %1$s</string>
+    <string name="ieum_voice_finish">Finish</string>
+    <string name="ieum_voice_mic_phone">Phone microphone</string>
+    <string name="ieum_voice_mic_headset">Headset microphone</string>
+    <string name="ieum_voice_mic_usb">USB microphone</string>
+
+    <string name="ieum_voice_ask_break">Keep the part after the break?</string>
+    <string name="ieum_voice_ask_break_text">Recording stopped for %1$s and is running again. Tap to choose. It keeps recording until you do.</string>
+    <string name="ieum_voice_not_recording">Nothing is being recorded</string>
+    <string name="ieum_voice_not_recording_text">Recording stopped %1$s ago. It goes on when the microphone is free.</string>
+    <string name="ieum_voice_no_microphone">No microphone works</string>
+    <string name="ieum_voice_no_microphone_text">Recording goes on as soon as one does.</string>
+    <string name="ieum_voice_not_allowed">The microphone is not allowed</string>
+    <string name="ieum_voice_not_allowed_text">Allow it in the settings to go on recording.</string>
+    <string name="ieum_voice_open_app">Recording has stopped</string>
+    <string name="ieum_voice_open_app_text">Tap to go on. What was recorded is safe.</string>
+    <string name="ieum_voice_no_sound">The microphone gives no sound</string>
+    <string name="ieum_voice_no_sound_text">Recording is still running.</string>
+    <string name="ieum_voice_no_speech">Still recording</string>
+    <string name="ieum_voice_no_speech_text">No one has spoken for 30 minutes.</string>
+    <string name="ieum_voice_paused_long">Recording is still paused</string>
+    <string name="ieum_voice_paused_long_text">It has been paused for 30 minutes.</string>
+    <string name="ieum_voice_disk_low">Little space left</string>
+    <string name="ieum_voice_disk_low_text">When it runs out, the recording is saved and ends.</string>
+    <string name="ieum_voice_cannot_write">The recording cannot be saved</string>
+    <string name="ieum_voice_cannot_write_text">Free some space. The sound is kept in memory until then.</string>
+    <string name="ieum_voice_switched">Microphone changed</string>
+    <string name="ieum_voice_switched_text">Recording goes on with: %1$s</string>
+    <string name="ieum_voice_ended">Recording finished</string>
+    <string name="ieum_voice_ended_text">Tap to save it.</string>
+    <string name="ieum_voice_ended_disk">Recording ended: no space left</string>
+    <string name="ieum_voice_ended_disk_text">Everything up to here is safe. Tap to save it.</string>
+
+    <string name="ieum_voice_channel_hearing">Transcribing</string>
+    <string name="ieum_voice_hearing">Transcribing</string>
+    <string name="ieum_voice_hearing_voices">Telling the speakers apart</string>
+    <string name="ieum_voice_hearing_resting">Goes on after the recording</string>
+    <string name="ieum_voice_hearing_stop">Stop</string>
+    <string name="ieum_voice_fetching">Downloading what transcribing needs</string>
+    <string name="ieum_voice_fetching_wifi">Goes on when there is Wi‑Fi</string>
+    <string name="ieum_voice_fetching_network">Goes on when you are online</string>
+    <string name="ieum_voice_fetching_ended">The download is not finished. You can go on with it in the app.</string>
+    <string name="ieum_voice_fetching_stopped">Download stopped</string>
+    <string name="ieum_voice_fetched">Ready to transcribe</string>
+    <string name="ieum_voice_fetched_text">Voice notes can now be transcribed on this phone.</string>
+    <string name="ieum_voice_heard">Transcript ready</string>
+    <string name="ieum_voice_heard_text">Tap to see it.</string>
+    <string name="ieum_voice_hearing_ended">Transcribing stopped</string>
+    <string name="ieum_voice_hearing_ended_text">What was done is kept. You can go on in the app.</string>
+    <string name="ieum_voice_hearing_hot">The phone is too hot. You can go on in the app when it has cooled down.</string>
+    <string name="ieum_voice_hearing_memory">There is too little memory. Close other apps, then go on.</string>
+    <string name="ieum_voice_hearing_disk">There is too little space. Free some, then go on.</string>
+</resources>

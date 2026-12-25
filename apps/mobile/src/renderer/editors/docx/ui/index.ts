@@ -1,0 +1,1 @@
+export { DocxToolbar } from './DocxToolbar'

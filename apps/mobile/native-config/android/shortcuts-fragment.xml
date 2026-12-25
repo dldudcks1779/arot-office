@@ -1,0 +1,6 @@
+<!-- IEUM_MOBILE_SHORTCUTS_START -->
+<!-- V2 scan shortcuts -->
+<meta-data
+    android:name="android.app.shortcuts"
+    android:resource="@xml/ieum_shortcuts" />
+<!-- IEUM_MOBILE_SHORTCUTS_END -->

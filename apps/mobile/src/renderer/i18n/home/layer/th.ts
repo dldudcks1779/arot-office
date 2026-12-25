@@ -1,0 +1,80 @@
+import type { zh } from './zh'
+
+export const th = {
+  homeRunSaveAsReceived: 'ไฟล์นี้เป็นไฟล์ที่ได้รับ เมื่อบันทึกจะสร้างไฟล์ใหม่',
+  homeRunEditorOffTitle: 'ตัวแก้ไข {name} ปิดอยู่',
+  homeRunEditorOffBody: 'เปิดตัวแก้ไขเพื่อเปิดไฟล์นี้ ปิดอีกครั้งได้ในการตั้งค่า',
+  homeRunEditorOffConfirm: 'เปิดใช้และเปิดไฟล์',
+  homeRunReceiveTitle: 'ไฟล์ที่ได้รับ',
+  homeRunReceiveCount: '{count} ไฟล์',
+  homeRunReceiveClose: 'ปิดไฟล์ที่ได้รับ',
+  homeRunReceiveOpen: 'เปิด',
+  homeRunReceivePdfOff: 'เครื่องมือ PDF ปิดอยู่',
+  homeRunReceivePdfOn: 'เปิดใช้และทำต่อ',
+  homeRunNext: 'ถัดไป',
+  homeRunSkip: 'ข้าม',
+  homeHelpAccessTitle: 'สิทธิ์และการเข้าถึง',
+  homeAccessFiles: 'ไฟล์',
+  homeAccessFilesBody: 'แอปเปิดเฉพาะไฟล์ที่คุณเลือก แชร์ให้แอป หรือเปิดจากโฟลเดอร์ที่เชื่อมไว้',
+  homeAccessFolders: 'โฟลเดอร์',
+  homeAccessFoldersBody: 'แท็บโฟลเดอร์แสดงเฉพาะโฟลเดอร์ที่คุณเชื่อมไว้',
+  homeAccessCamera: 'กล้อง',
+  homeAccessCameraAndroid:
+    'เมื่อถ่ายด้วย [เอกสาร] ตัวสแกนของ Google จะใช้กล้องในหน้าจอของตัวเอง เมื่อใช้ [หนังสือ] ครั้งแรก GenOffice จะขอสิทธิ์ใช้กล้อง ภาพที่ถ่ายจะไม่ถูกส่งออกจากอุปกรณ์ของคุณ',
+  homeAccessCameraIos:
+    'กล้องจะถูกใช้เมื่อคุณสแกนเอกสาร iOS อาจขอสิทธิ์ใช้กล้องเมื่อคุณสแกนครั้งแรก ภาพที่ถ่ายจะไม่ถูกส่งออกจากอุปกรณ์ของคุณ',
+  homeAccessCameraBody: 'กล้องจะทำงานเมื่อคุณสแกนเอกสาร',
+  homeAccessInternetBody:
+    'แอปเชื่อมต่ออินเทอร์เน็ตเมื่อคุณใช้ AI หรือเปิดไฟล์ HTML ที่มีเนื้อหาออนไลน์ และถามร้านค้าแอปว่ามีเวอร์ชันใหม่หรือไม่ ซึ่งปิดได้ในการตั้งค่า',
+  homeAccessInternetAndroid:
+    'บน Android Google อาจดาวน์โหลดส่วนประกอบสำหรับสแกนและจดจำข้อความ และจะได้รับข้อมูลการใช้งานและการวินิจฉัย เนื้อหาที่สแกนจะอยู่บนอุปกรณ์ของคุณ',
+  homeAccessInternet: 'อินเทอร์เน็ต',
+  homeRunGuideLabel: 'คำแนะนำเริ่มต้น',
+  homeRunStart: 'เริ่มใช้งาน',
+  homeRunTipEditButton: 'ถ้าต้องการแก้ไข ให้แตะ [แก้ไข]',
+  homeRunTipFlowView: 'หากต้องการอ่านให้พอดีหน้าจอ ให้แตะ [{view}]',
+  homeRunTipFirstEdit: 'แอปจะสร้างสำเนากู้คืนให้อัตโนมัติ ต้นฉบับจะบันทึกเมื่อแตะ [เสร็จสิ้น]',
+  homeRunTipFirstKeyboard: 'เปลี่ยนรูปแบบตัวอักษรด้วย [Aa]',
+  homeRunIntroTitle: 'GenOffice',
+  homeRunIntroBody:
+    'เปิดและแก้ไขเอกสาร HWP, Word, Excel, PowerPoint, PDF, Markdown และอื่น ๆ ได้ในแอปเดียว',
+  homeRunDocsTitle: 'เอกสารที่เปิดได้',
+  homeRunDocsOfficeTitle: 'HWP, Word, Excel, PowerPoint',
+  homeRunDocsOfficeBody: 'อ่านและแก้ไขบนโทรศัพท์ได้ทันที',
+  homeRunDocsPdfTitle: 'PDF ดู แก้ไข สแกน',
+  homeRunDocsPdfBody: 'ใส่บันทึกและลายเซ็น หรือถ่ายเอกสารกระดาษเป็น PDF',
+  homeRunDocsMoreTitle: 'Markdown, ผังความคิด และอื่น ๆ',
+  homeRunDocsMoreBody: 'เปิดไฟล์ข้อความ HTML และอีบุ๊ก (EPUB) ได้ด้วย',
+  homeRunEditTitle: 'แก้ไขและบันทึก',
+  homeRunEditTextTitle: 'ข้อความและรูปแบบ',
+  homeRunEditTextBody: 'แตะ [แก้ไข] เพื่อเปลี่ยนแปลง และใช้ [Aa] เปลี่ยนรูปแบบตัวอักษร',
+  homeRunEditTableTitle: 'ตาราง',
+  homeRunEditTableBody: 'แทรกหรือลบแถวและคอลัมน์ ผสานหรือแยกเซลล์',
+  homeRunEditSaveTitle: 'การบันทึก',
+  homeRunEditSaveBody:
+    'แตะ [เสร็จสิ้น] เพื่อบันทึกลงไฟล์ต้นฉบับ ระหว่างแก้ไขจะเก็บสำเนากู้คืนไว้แยกต่างหาก',
+  homeRunFreeTitle: 'ใช้ฟรี',
+  homeRunFreeAccount: 'ไม่ต้องมีบัญชี',
+  homeRunFreeAds: 'ไม่มีโฆษณา',
+  homeRunFreePayment: 'ไม่มีการชำระเงิน',
+  homeRunFreeBody:
+    'ในแอปไม่มีอะไรต้องซื้อ AI ปิดอยู่ตั้งแต่แรก ถ้าเปิดใช้ จะทำงานด้วยการสมัครสมาชิกหรือคีย์ของคุณเอง',
+  homeRunProgress: '{current} / {total}',
+  homeAccessDevice: 'เอกสารทั้งหมดในอุปกรณ์',
+  homeAccessDeviceBody:
+    'ถ้าอนุญาต แอปจะค้นหาเอกสารในโทรศัพท์ให้เอง และแสดงในแท็บโฟลเดอร์ใต้ "{section}" ไฟล์จะถูกอ่านเมื่อคุณเปิดเท่านั้น และรายการที่พบจะไม่ถูกส่งออกจากโทรศัพท์',
+  homeAccessDeviceNote: 'แตะ [อนุญาต] จะเปิดหน้าการตั้งค่าของ Android ไม่อนุญาตก็ใช้แอปได้',
+  homeAccessDeviceAllow: 'อนุญาต',
+  homeAccessDeviceGranted: 'อนุญาตแล้ว',
+  homeAccessFilesBodyDevice:
+    'แอปเปิดไฟล์ที่คุณเลือก ไฟล์ที่แชร์มาจากแอปอื่น และไฟล์ในโฟลเดอร์ที่เชื่อมไว้ ถ้าอนุญาตให้เข้าถึงเอกสารทั้งหมด แอปจะค้นหาเอกสารในโทรศัพท์ด้วย',
+  homeAccessFoldersBodyDevice:
+    'แท็บโฟลเดอร์แสดงโฟลเดอร์ที่คุณเชื่อมไว้ และถ้าอนุญาต จะแสดง "{section}" ด้วย',
+  homeRunPermTitle: 'ให้แอปค้นหาเอกสารของคุณ',
+  homeRunPermSub: 'ไม่อนุญาตก็ใช้แอปได้',
+  homeRunPermOptional: 'ไม่บังคับ',
+  homeRunPermDeviceBody:
+    'รวมไฟล์ HWP, Word, Excel และ PDF ในโทรศัพท์ไว้ที่ "{section}" ในแท็บโฟลเดอร์ ไม่มีอะไรถูกส่งออกจากโทรศัพท์',
+  homeRunPermFolderBody: 'เก็บโฟลเดอร์ที่ใช้บ่อยไว้ในแท็บโฟลเดอร์',
+  homeRunPermMore: 'ดูได้ว่าแอปใช้กล้องและอินเทอร์เน็ตเมื่อใดที่ {settings} > {help} > [{access}]',
+} as const satisfies Record<keyof typeof zh, string>

@@ -1,0 +1,46 @@
+/* Recordings that are in no file yet: one bordered list, like the other lists of home. */
+.unsaved-recordings {
+  margin-top: 24px;
+}
+
+.unsaved-recordings-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.unsaved-recording {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+}
+
+.unsaved-recording + .unsaved-recording {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.unsaved-recording-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.unsaved-recording-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  color: var(--text-primary);
+}
+
+.unsaved-recording-meta {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 12px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}

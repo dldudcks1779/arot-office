@@ -1,0 +1,93 @@
+/* Where to get the phone app (decisions 0231, 0256): home card and Settings → About row */
+
+.mobile-store-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-subtle);
+}
+
+/* the stores stand side by side, each QR picture over its own button */
+.mobile-store-links {
+  flex-shrink: 0;
+  display: flex;
+  gap: 16px;
+}
+
+.mobile-store-link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+/* the QR picture carries its own white ground so phones read it in either theme */
+.mobile-store-qr {
+  flex-shrink: 0;
+  width: 72px;
+  height: 72px;
+  border-radius: 4px;
+  image-rendering: pixelated;
+}
+
+.mobile-store-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mobile-store-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.mobile-store-body {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.mobile-store-open {
+  flex-shrink: 0;
+  height: 32px;
+  padding: 0 16px;
+  font-size: 13px;
+}
+
+.mobile-store-close {
+  flex-shrink: 0;
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+}
+
+.mobile-store-close:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.mobile-store-close:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.mobile-store-about .mobile-store-qr {
+  width: 64px;
+  height: 64px;
+}

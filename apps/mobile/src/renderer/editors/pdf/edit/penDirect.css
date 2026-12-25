@@ -1,0 +1,43 @@
+/* The first-time hint of writing with a pen from view mode (mockup 14): one quiet card above the
+   floating row, out of the flow (nothing moves when it shows or goes). */
+.m-pdf-pen-hint {
+  position: absolute;
+  inset-inline: calc(var(--m-floating-inset) + var(--m-safe-left));
+  bottom: calc(var(--m-floating-bottom) + var(--m-floating-h) + var(--m-space-2));
+  z-index: var(--m-z-tip);
+  display: flex;
+  align-items: center;
+  gap: var(--m-space-3);
+  max-inline-size: calc(var(--m-measure) * 0.75);
+  margin-inline: auto;
+  padding: var(--m-space-2) var(--m-space-2) var(--m-space-2) var(--m-space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--m-radius-card);
+  background: var(--m-surface-raised);
+  box-shadow: var(--m-elev-2);
+  color: var(--text-primary);
+  font-size: var(--m-text-body-s);
+  line-height: var(--m-line-tight);
+}
+
+.m-pdf-pen-hint > svg {
+  flex-shrink: 0;
+  color: var(--text-secondary);
+}
+
+.m-pdf-pen-hint-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.m-pdf-pen-hint-ok {
+  flex-shrink: 0;
+  min-height: var(--m-icon-btn);
+  padding: 0 var(--m-space-3);
+  border: 0;
+  border-radius: var(--m-radius-control);
+  background: transparent;
+  color: var(--m-primary);
+  font-size: var(--m-text-body-s);
+  font-weight: 700;
+}

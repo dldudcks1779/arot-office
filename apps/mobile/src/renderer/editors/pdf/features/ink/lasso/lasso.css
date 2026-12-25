@@ -1,0 +1,137 @@
+/* The lasso (spec S8, approved layout picture 08): the loop, the frame with its handles, and the
+   small menu. Chrome colors come from the design tokens; a ghost stroke's color is its document
+   color, set inline. */
+
+.m-pdf-lasso-layer {
+  cursor: default;
+}
+
+.m-pdf-lasso-loop {
+  fill: none;
+  stroke: var(--m-accent);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.m-pdf-lasso-frame {
+  fill: none;
+  stroke: var(--m-accent);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+  pointer-events: none;
+}
+
+/* the inside of the frame: drag to move */
+.m-pdf-lasso-body {
+  fill: transparent;
+  cursor: move;
+  touch-action: none;
+}
+
+.m-pdf-lasso-handle-hit,
+[data-lasso='rotate'] {
+  cursor: pointer;
+  touch-action: none;
+}
+
+/* the touch target around a handle: invisible, a full 48 px */
+.m-pdf-lasso-hit {
+  fill: transparent;
+}
+
+.m-pdf-lasso-handle {
+  fill: var(--surface);
+  stroke: var(--m-accent);
+  stroke-width: 1.5;
+}
+
+.m-pdf-lasso-ghost {
+  opacity: 0.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+/* the menu floats in the page box, out of the flow */
+.m-pdf-lasso-menu {
+  position: absolute;
+  z-index: var(--m-z-page-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-1);
+  padding: var(--m-space-1) var(--m-space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--m-radius-card);
+  background: var(--surface);
+  box-shadow: var(--m-elev-2);
+}
+
+.m-pdf-lasso-row,
+.m-pdf-lasso-fold {
+  display: flex;
+  align-items: center;
+  gap: var(--m-space-2);
+}
+
+.m-pdf-lasso-fold {
+  justify-content: center;
+  padding-block: var(--m-space-1);
+  border-top: 1px solid var(--border);
+}
+
+.m-pdf-lasso-btn {
+  min-width: var(--m-hit);
+  min-height: var(--m-hit);
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--m-space-half);
+  padding: 0 var(--m-space-1);
+  border: 0;
+  border-radius: var(--m-radius-control);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+}
+
+.m-pdf-lasso-btn[aria-expanded='true'] {
+  background: var(--m-selected-bg);
+}
+
+.m-pdf-lasso-btn-label {
+  font-size: var(--m-text-caption);
+  line-height: var(--m-line-tight);
+  white-space: nowrap;
+}
+
+.m-pdf-lasso-color-dot {
+  display: block;
+  width: var(--m-icon-m);
+  height: var(--m-icon-m);
+  border-radius: var(--m-radius-full);
+  /* a thin outline keeps a white or black dot visible on either theme */
+  box-shadow: 0 0 0 1px var(--border);
+}
+
+.m-pdf-lasso-width {
+  min-width: var(--m-hit);
+  min-height: var(--m-hit);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--m-radius-control);
+  background: transparent;
+  color: var(--text-primary);
+}
+
+.m-pdf-lasso-width-bar {
+  display: block;
+  width: var(--m-icon-l);
+  border-radius: var(--m-radius-full);
+  background: currentColor;
+}

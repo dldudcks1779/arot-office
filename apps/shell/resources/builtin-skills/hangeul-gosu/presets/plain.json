@@ -1,0 +1,28 @@
+{
+ "extends": "formal",
+ "name": "plain",
+ "설명": "담백형: 검정·회색만, 장·절 제목은 표 없는 문단(1. / 가.), 장 색인 탭 없음, 회색 머리 표. 회의 자료·내부 보고서·'꾸밈 없이' 요청.",
+ "color": {
+  "ink": "#111111",
+  "text": "#111111",
+  "muted": "#555555",
+  "accent": "#222222",
+  "accent2": "#444444",
+  "line": "#888888",
+  "head_fill": "#E6E6E6",
+  "label_fill": null,
+  "tint": "#F2F2F2",
+  "plate": "#E6E6E6"
+ },
+ "chapter": "text",
+ "section": "text",
+ "sub_mark": "",
+ "bullet": "-",
+ "palette": ["#333333", "#666666", "#999999"],
+ "pop": "#555555",
+ "flow_shades": ["#9A9A9A", "#808080", "#666666", "#4D4D4D", "#333333"],
+ "outline_marks": ["○", "-", "·", "·"],
+ "outline_bold_top": false,
+ "tabs": false,
+ "theme": null
+}

@@ -1,0 +1,3257 @@
+name: Mobile iOS Simulator
+
+# Phase 1 iOS Simulator verification on GitHub-hosted macOS (Apple Silicon, no AI):
+# builds an unsigned Debug .app for iphonesimulator (arm64, inspectable WebView),
+# boots a ko-KR iPhone Simulator, runs a deterministic AXe UI walk-through, and
+# uploads screenshots, logs, memory snapshots, and the zipped .app artifact.
+
+on:
+  push:
+    branches:
+      - 'ci/mobile-ios-sim'
+  workflow_dispatch:
+    inputs:
+      capture_store:
+        description: 'Also run the existing App Store screenshot suite'
+        type: boolean
+        default: false
+
+concurrency:
+  group: mobile-ios-sim-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  ios-sim-smoke:
+    runs-on: macos-latest
+    timeout-minutes: 90
+    env:
+      # Mobile v1 Vite bundle (Univer, PDF.js, Tiptap, Mermaid, Konva) exceeds
+      # Node's default 2 GB heap cap on macos-latest arm64 runners.
+      NODE_OPTIONS: --max-old-space-size=6144
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # A Mac has the same two spellings of one folder (/var, /private/var) as a real iPhone; the
+      # Simulator does not, so this is the only run that sees a path refused for its spelling.
+      - name: Check the app folder rule
+        working-directory: apps/mobile/src-tauri/plugins/tauri-plugin-ieum-mobile/ios
+        run: |
+          swiftc Sources/AppLocalPath.swift Checks/main.swift -o "$RUNNER_TEMP/app-local-path-check"
+          "$RUNNER_TEMP/app-local-path-check"
+          swiftc Sources/CopyLoop.swift Sources/RunningCopies.swift Checks/copies/main.swift -o "$RUNNER_TEMP/copy-check"
+          "$RUNNER_TEMP/copy-check"
+
+      - name: Setup Node
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Setup Rust (iOS Simulator arm64)
+        uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4 # stable branch, 2026-07
+        with:
+          toolchain: stable
+          targets: aarch64-apple-ios-sim,aarch64-apple-ios
+
+      - name: Cache cargo (iOS Simulator)
+        uses: Swatinem/rust-cache@c19371144df3bb44fab255c43d04cbc2ab54d1c4 # v2.9.1
+        with:
+          key: ios-sim
+          cache-on-failure: true
+          workspaces: |
+            apps/mobile/src-tauri
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build rhwp studio and mobile web bundle
+        run: |
+          npm run studio -w @genoffice/hwp
+          npm run build -w @genoffice/mobile -- --minify false
+          npm run typecheck -w @genoffice/mobile
+          test -f apps/mobile/dist/studio/index.html
+
+      # Keep the unit result visible, but do not lose the simulator evidence to a
+      # jsdom teardown failure. The final guard still surfaces a unit failure.
+      - name: Run mobile unit tests
+        id: mobile_unit
+        continue-on-error: true
+        working-directory: apps/mobile
+        run: |
+          set -euo pipefail
+          LOGS="$RUNNER_TEMP/ios-sim-artifacts/logs"
+          mkdir -p "$LOGS"
+          npx vitest run tests/shell-ui.test.tsx tests/ios-plugin-contract.test.ts tests/store-native-config.test.ts tests/print-pdf-export.test.tsx tests/mobile-ux-polish.test.tsx tests/docx-save.test.ts tests/docx-edit-save.test.ts tests/pdf-text-selection.test.tsx tests/pdf-view.test.tsx tests/polyfills.test.ts --maxWorkers 1 2>&1 | tee "$LOGS/mobile-unit.log"
+
+      - name: Initialize iOS project and inject native config
+        working-directory: apps/mobile
+        run: |
+          npx --yes @tauri-apps/cli@2 ios init --ci
+          node scripts/apply-native-config.mjs ios
+          ls -la src-tauri/gen/apple
+
+      - name: Build unsigned Debug iOS Simulator .app
+        id: build_sim
+        working-directory: apps/mobile
+        run: |
+          set -euo pipefail
+          ART_DIR="$RUNNER_TEMP/ios-sim-artifacts"
+          mkdir -p "$ART_DIR/screenshots" "$ART_DIR/logs"
+          echo "art_dir=$ART_DIR" >> "$GITHUB_OUTPUT"
+
+          echo "=== Environment info ===" | tee "$ART_DIR/logs/build-env.txt"
+          xcodebuild -version | tee -a "$ART_DIR/logs/build-env.txt"
+          rustc --version | tee -a "$ART_DIR/logs/build-env.txt"
+          node --version | tee -a "$ART_DIR/logs/build-env.txt"
+          npx --yes @tauri-apps/cli@2 ios build --help | tee -a "$ART_DIR/logs/build-env.txt" || true
+
+          # Build Debug for iphonesimulator arm64 without code signing via Tauri CLI.
+          # Tauri CLI starts its cli-options-server for the Xcode "Build Rust Code" phase,
+          # compiles Rust + Swift plugin for aarch64-apple-ios-sim in debug mode (so
+          # debug_assertions enables WKWebView.isInspectable = true), and skips signing.
+          npx --yes @tauri-apps/cli@2 ios build \
+            --debug \
+            --target aarch64-sim \
+            --no-sign \
+            --ci \
+            -c '{"build":{"beforeBuildCommand":""}}' \
+            -v 2>&1 | tee "$ART_DIR/logs/tauri-ios-build.log"
+
+          echo "=== Searching for built .app ==="
+          find src-tauri/gen/apple/build -maxdepth 5 2>/dev/null || true
+          APP_PATH=$(find src-tauri/gen/apple/build -name "*.app" -type d 2>/dev/null | head -n 1 || true)
+          if [ -z "$APP_PATH" ] || [ ! -d "$APP_PATH" ]; then
+            APP_PATH=$(find "$HOME/Library/Developer/Xcode/DerivedData" -path "*iphonesimulator*" -name "*.app" -type d 2>/dev/null | head -n 1 || true)
+          fi
+          if [ -z "$APP_PATH" ] || [ ! -d "$APP_PATH" ]; then
+            echo "Built .app not found under src-tauri/gen/apple/build or DerivedData" >&2
+            exit 1
+          fi
+
+          APP_PATH="$(cd "$(dirname "$APP_PATH")" && pwd)/$(basename "$APP_PATH")"
+          APP_NAME=$(basename "$APP_PATH")
+          BUNDLE_ID=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP_PATH/Info.plist")
+          echo "Built .app: $APP_PATH (bundle id: $BUNDLE_ID)"
+          echo "app_path=$APP_PATH" >> "$GITHUB_OUTPUT"
+          echo "app_name=$APP_NAME" >> "$GITHUB_OUTPUT"
+          echo "bundle_id=$BUNDLE_ID" >> "$GITHUB_OUTPUT"
+
+          # Store & bundle audit: verify AppIcon (1024x1024 opaque IeumOffice icon),
+          # PrivacyInfo.xcprivacy bundling, Info.plist permissions, and entitlements.
+          AUDIT="$ART_DIR/logs/bundle-audit.txt"
+          mkdir -p "$ART_DIR/logs/bundle-icons"
+          {
+            echo "=== .app top-level contents ==="
+            ls -la "$APP_PATH"
+            echo ""
+            echo "=== PrivacyInfo.xcprivacy inside .app ==="
+            if [ -f "$APP_PATH/PrivacyInfo.xcprivacy" ]; then
+              echo "STATUS: PRESENT ($APP_PATH/PrivacyInfo.xcprivacy)"
+              cat "$APP_PATH/PrivacyInfo.xcprivacy"
+            else
+              echo "STATUS: MISSING inside .app"
+              find "$APP_PATH" -name "*Privacy*" -maxdepth 4 || true
+              echo "--- project.pbxproj PrivacyInfo references ---"
+              grep -n -C 3 "PrivacyInfo" src-tauri/gen/apple/*.xcodeproj/project.pbxproj || true
+            fi
+            echo ""
+            echo "=== Info.plist full dump ==="
+            plutil -p "$APP_PATH/Info.plist"
+            echo ""
+            echo "=== Info.plist sensitive permission / associated-domains scan ==="
+            plutil -p "$APP_PATH/Info.plist" | grep -iE "associated-domains|UsageDescription|LocalNetwork|Camera|Microphone|Location|PhotoLibrary|Contacts|Calendar|Bluetooth|Tracking|CFBundleIcon" || true
+            echo ""
+            echo "=== Entitlements (generated plist & codesign) ==="
+            find src-tauri/gen/apple -name "*.entitlements" -exec head -n 60 {} + 2>/dev/null || true
+            codesign -d --entitlements :- "$APP_PATH" 2>&1 || true
+            echo ""
+            echo "=== AppIcon source vs generated Xcode catalog ==="
+            shasum -a 256 native-config/ios/AppIcon.appiconset/AppIcon-1024.png || true
+            find src-tauri/gen/apple -path "*AppIcon.appiconset*" -type f -exec ls -la {} + -exec shasum -a 256 {} + 2>/dev/null || true
+            sips -g pixelWidth -g pixelHeight -g hasAlpha -g space native-config/ios/AppIcon.appiconset/AppIcon-1024.png || true
+            echo ""
+            echo "=== Compiled Assets.car AppIcon entries ==="
+            if [ -f "$APP_PATH/Assets.car" ]; then
+              xcrun assetutil --info "$APP_PATH/Assets.car" | python3 -c "
+          import json, sys
+          items = json.load(sys.stdin)
+          icons = [x for x in items if isinstance(x, dict) and ('AppIcon' in str(x.get('Name','')) or x.get('AssetType') == 'Icon Image')]
+          print(f'Total Assets.car entries: {len(items)}, AppIcon entries: {len(icons)}')
+          for ic in icons[:30]:
+              print({k: ic.get(k) for k in ('Name','RenditionName','Idiom','PixelWidth','PixelHeight','Scale','BitsPerComponent','Encoding') if k in ic})
+          " || true
+            else
+              echo "Assets.car NOT found in .app"
+            fi
+            echo ""
+            echo "=== Loose icon PNGs inside .app ==="
+            find "$APP_PATH" -maxdepth 2 -name "*Icon*.png" -exec ls -la {} + 2>/dev/null || true
+          } > "$AUDIT" 2>&1
+          find "$APP_PATH" -maxdepth 2 -name "*Icon*.png" -exec cp {} "$ART_DIR/logs/bundle-icons/" \; 2>/dev/null || true
+          find src-tauri/gen/apple -path "*AppIcon.appiconset*" -name "*.png" -exec cp {} "$ART_DIR/logs/bundle-icons/" \; 2>/dev/null || true
+          cat "$AUDIT"
+
+          # Dump available simulator devices & devicetypes for store screenshot planning.
+          {
+            echo "=== Available Simulator Devices ==="
+            xcrun simctl list devices available
+            echo ""
+            echo "=== Simulator Device Types (iPhone / iPad) ==="
+            xcrun simctl list devicetypes | grep -E "iPhone|iPad" || true
+          } > "$ART_DIR/logs/sim-devices.txt" 2>&1
+
+          # Package the .app as a zip artifact (preserving symlinks and bundle structure).
+          (cd "$(dirname "$APP_PATH")" && zip -ry "$ART_DIR/IeumOffice-ios-sim.app.zip" "$APP_NAME" > /dev/null)
+          ls -lh "$ART_DIR/IeumOffice-ios-sim.app.zip"
+
+      - name: Install AXe CLI for simulator accessibility automation
+        id: install_axe
+        run: |
+          set -euo pipefail
+          if brew install cameroncooke/axe/axe; then
+            axe --version || true
+            axe type --help || true
+            axe swipe --help || true
+            echo "axe_ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "AXe installation failed; will still boot simulator and capture launch screenshot."
+            echo "axe_ready=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Verify recent mobile features on a notched iPhone Simulator (ko-KR)
+        id: sim_smoke
+        env:
+          ART_DIR: ${{ steps.build_sim.outputs.art_dir }}
+          APP_PATH: ${{ steps.build_sim.outputs.app_path }}
+          BUNDLE_ID: ${{ steps.build_sim.outputs.bundle_id }}
+          AXE_READY: ${{ steps.install_axe.outputs.axe_ready }}
+        run: |
+          set -euo pipefail
+
+          # Pick the newest available iPhone simulator on this runner.
+          UDID="$(xcrun simctl list devices available -j | python3 .github/scripts/mobile-ios-regression.py choose-device)"
+
+          # Prefer the software keyboard for the Word keyboard/toolbar check.
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+          echo "Booting simulator $UDID..."
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          # Apply the Simulator keyboard preference even when simctl booted headlessly.
+          open -a Simulator --args -CurrentDeviceUDID "$UDID" || true
+
+          # Set Korean locale, enable WKWebView accessibility tree exposure for AXe,
+          # and forward WebKit page console messages to the unified simulator log.
+          xcrun simctl spawn "$UDID" defaults write -g AppleLanguages -array "ko-KR" "ko" "en" || true
+          xcrun simctl spawn "$UDID" defaults write -g AppleLocale -string "ko_KR" || true
+          xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility ApplicationAccessibilityEnabled -bool true || true
+          xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility AccessibilityEnabled -bool true || true
+          xcrun simctl spawn "$UDID" defaults write com.ieumoffice.mobile WebKitDebugLogsPageMessagesToSystemConsoleEnabled -bool true || true
+          xcrun simctl spawn "$UDID" defaults write com.ieumoffice.mobile WebKit2LogsPageMessagesToSystemConsoleEnabled -bool true || true
+          xcrun simctl ui "$UDID" appearance light || true
+
+          # Install the built .app and capture SpringBoard screenshot to visually verify the app icon.
+          xcrun simctl install "$UDID" "$APP_PATH"
+          DATA_DIR="$(xcrun simctl get_app_container "$UDID" "$BUNDLE_ID" data)"
+          python3 .github/scripts/mobile-ios-regression.py seed "$DATA_DIR" "$BUNDLE_ID"
+          sleep 3
+          xcrun simctl io "$UDID" screenshot "$ART_DIR/screenshots/00-springboard-icon.png" || true
+
+          # Start unified simulator log stream in the background.
+          LOG_STREAM="$ART_DIR/logs/sim-log-stream.txt"
+          xcrun simctl spawn "$UDID" log stream --style compact --level debug \
+            --predicate 'processImagePath CONTAINS "IeumOffice" OR process CONTAINS "WebContent" OR subsystem BEGINSWITH "com.ieumoffice" OR subsystem == "com.apple.WebKit"' \
+            > "$LOG_STREAM" 2>&1 &
+          LOG_PID=$!
+
+          cleanup_sim() {
+            kill "$LOG_PID" 2>/dev/null || true
+            xcrun simctl spawn "$UDID" log show --last 10m --style compact \
+              --predicate 'processImagePath CONTAINS "IeumOffice" OR process CONTAINS "WebContent" OR subsystem BEGINSWITH "com.ieumoffice"' \
+              > "$ART_DIR/logs/sim-log-show.txt" 2>&1 || true
+            # Collect crash reports if any were generated during the run.
+            if [ -d "$HOME/Library/Logs/DiagnosticReports" ]; then
+              find "$HOME/Library/Logs/DiagnosticReports" -maxdepth 2 \( -name "*IeumOffice*" -o -name "*WebContent*" \) \
+                -exec cp {} "$ART_DIR/logs/" \; 2>/dev/null || true
+            fi
+            xcrun simctl shutdown "$UDID" 2>/dev/null || true
+          }
+          trap cleanup_sim EXIT
+
+          # Launch the app with Korean locale arguments and capture stdout/stderr.
+          LAUNCH_OUT=$(xcrun simctl launch \
+            --stdout="$ART_DIR/logs/app-stdout.txt" \
+            --stderr="$ART_DIR/logs/app-stderr.txt" \
+            "$UDID" "$BUNDLE_ID" \
+            -AppleLanguages "(ko-KR)" -AppleLocale "ko_KR")
+          echo "Launch output: $LAUNCH_OUT" | tee "$ART_DIR/logs/launch.txt"
+          APP_PID=$(echo "$LAUNCH_OUT" | awk '{print $NF}')
+
+          # Run deterministic UI walk-through using iOS Simulator Web Inspector
+          # (com.apple.webinspectord_sim.socket) for DOM inspection + element coordinates
+          # and AXe (`axe tap`) for real simulator touch input, plus simctl screenshots.
+          UDID="$UDID" APP_PID="$APP_PID" BUNDLE_ID="$BUNDLE_ID" DATA_DIR="$DATA_DIR" python3 - <<'PY'
+          import glob
+          import json
+          import os
+          import plistlib
+          import socket
+          import struct
+          import subprocess
+          import sys
+          import time
+          import uuid
+          from pathlib import Path
+
+          udid = os.environ["UDID"]
+          art_dir = Path(os.environ["ART_DIR"])
+          shots_dir = art_dir / "screenshots"
+          logs_dir = art_dir / "logs"
+          axe_ready = os.environ.get("AXE_READY") == "true"
+          app_pid = os.environ.get("APP_PID", "")
+          bundle_id = os.environ.get("BUNDLE_ID", "com.ieumoffice.mobile")
+
+          trace_lines = []
+          def trace(msg):
+              line = f"[{time.strftime('%H:%M:%S')}] {msg}"
+              trace_lines.append(line)
+              print(line, flush=True)
+
+          summary = {
+              "udid": udid,
+              "app_pid": app_pid,
+              "axe_ready": axe_ready,
+              "inspector_connected": False,
+              "steps": [],
+              "findings": [],
+              "timings": {},
+              "checks": {},
+              "stuck_at": None,
+              "stuck_reason": None,
+              "memory_samples": [],
+              "webview_console_errors": [],
+          }
+
+          def run_cmd(cmd, timeout=30):
+              try:
+                  p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+                  return p.returncode, p.stdout, p.stderr
+              except Exception as exc:
+                  return -1, "", str(exc)
+
+          def screenshot(name):
+              out = shots_dir / name
+              rc, _, err = run_cmd(["xcrun", "simctl", "io", udid, "screenshot", str(out)])
+              return {"file": name, "ok": rc == 0 and out.exists(), "error": err.strip() if rc != 0 else ""}
+
+          def record_memory(label):
+              rc, out, _ = run_cmd(["ps", "-axo", "pid,ppid,rss,vsz,comm"])
+              rows = []
+              web_pids = []
+              if rc == 0:
+                  for line in out.splitlines():
+                      if any(k in line for k in ("IeumOffice", "WebContent", "Networking", "GPU")):
+                          if "grep" not in line:
+                              s = line.strip()
+                              rows.append(s)
+                              if "WebContent" in s:
+                                  parts = s.split()
+                                  if parts and parts[0].isdigit():
+                                      web_pids.append(parts[0])
+              sample = {"label": label, "time": time.strftime("%H:%M:%S"), "ps": rows}
+              if app_pid.isdigit():
+                  rc_fp, out_fp, _ = run_cmd(["footprint", "-p", app_pid], timeout=15)
+                  if rc_fp == 0:
+                      sample["footprint_head"] = "\n".join(out_fp.splitlines()[:20])
+              if web_pids:
+                  rc_wfp, out_wfp, _ = run_cmd(["footprint", "-p", web_pids[0]], timeout=15)
+                  if rc_wfp == 0:
+                      sample["webcontent_footprint_head"] = "\n".join(out_wfp.splitlines()[:20])
+              summary["memory_samples"].append(sample)
+
+          def find_webinspectord_socket():
+              candidates = []
+              rc, out, _ = run_cmd(["xcrun", "simctl", "getenv", udid, "RWI_LISTEN_SOCKET"], timeout=10)
+              if rc == 0 and out.strip():
+                  candidates.append(out.strip())
+              rc2, out2, _ = run_cmd(["lsof", "-aUc", "launchd_sim"], timeout=10)
+              if rc2 == 0:
+                  for line in out2.splitlines():
+                      if "webinspectord_sim.socket" in line:
+                          parts = line.split()
+                          if parts:
+                              candidates.append(parts[-1])
+              for pat in (
+                  "/private/tmp/com.apple.launchd.*/com.apple.webinspectord_sim.socket",
+                  "/private/var/tmp/com.apple.launchd.*/com.apple.webinspectord_sim.socket",
+              ):
+                  candidates.extend(glob.glob(pat))
+              seen = []
+              for c in candidates:
+                  if c and os.path.exists(c) and c not in seen:
+                      seen.append(c)
+              trace(f"WebInspector socket candidates: {seen}")
+              return seen
+
+          class WebInspectorClient:
+              def __init__(self, sock_path):
+                  self.sock_path = sock_path
+                  self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+                  self.sock.settimeout(5.0)
+                  self.sock.connect(sock_path)
+                  self.conn_id = str(uuid.uuid4()).upper()
+                  self.sender_id = str(uuid.uuid4()).upper()
+                  self.app_id = None
+                  self.page_id = None
+                  self.target_id = None
+                  self.next_id = 1
+                  self.console_events = []
+
+              def close(self):
+                  try:
+                      self.sock.close()
+                  except Exception:
+                      pass
+
+              def _recv_exact(self, n):
+                  buf = bytearray()
+                  while len(buf) < n:
+                      chunk = self.sock.recv(n - len(buf))
+                      if not chunk:
+                          raise EOFError("WebInspector socket closed")
+                      buf.extend(chunk)
+                  return bytes(buf)
+
+              def send_rpc(self, selector, argument):
+                  payload = plistlib.dumps(
+                      {"__selector": selector, "__argument": argument},
+                      fmt=plistlib.FMT_BINARY,
+                  )
+                  self.sock.sendall(struct.pack(">I", len(payload)) + payload)
+
+              def recv_rpc(self, timeout=5.0):
+                  self.sock.settimeout(timeout)
+                  hdr = self._recv_exact(4)
+                  (length,) = struct.unpack(">I", hdr)
+                  body = self._recv_exact(length)
+                  return plistlib.loads(body)
+
+              def _match_app(self, app_dict):
+                  if not isinstance(app_dict, dict):
+                      return None
+                  bid = str(app_dict.get("WIRApplicationBundleIdentifierKey") or "")
+                  name = str(app_dict.get("WIRApplicationNameKey") or "")
+                  aid = str(app_dict.get("WIRApplicationIdentifierKey") or "")
+                  if bid == bundle_id or (app_pid and aid == f"PID:{app_pid}") or name == "IeumOffice":
+                      return aid
+                  return None
+
+              def connect(self, timeout_s=35.0):
+                  self.send_rpc("_rpc_reportIdentifier:", {"WIRConnectionIdentifierKey": self.conn_id})
+                  deadline = time.time() + timeout_s
+                  listing_requested = False
+                  socket_setup_sent = False
+
+                  while time.time() < deadline:
+                      try:
+                          msg = self.recv_rpc(timeout=2.0)
+                      except socket.timeout:
+                          if self.app_id and not listing_requested:
+                              self.send_rpc("_rpc_forwardGetListing:", {
+                                  "WIRConnectionIdentifierKey": self.conn_id,
+                                  "WIRApplicationIdentifierKey": self.app_id,
+                              })
+                              listing_requested = True
+                          elif socket_setup_sent:
+                              # Ready even if Target.targetCreated was not emitted (direct mode).
+                              return True
+                          continue
+                      sel = msg.get("__selector", "")
+                      arg = msg.get("__argument", {}) or {}
+                      trace(f"RPC <- {sel} keys={list(arg.keys())}")
+
+                      if sel == "_rpc_reportConnectedApplicationList:":
+                          apps = arg.get("WIRApplicationDictionaryKey") or {}
+                          for k, v in apps.items():
+                              trace(f"  app[{k}]: id={v.get('WIRApplicationIdentifierKey')} bundle={v.get('WIRApplicationBundleIdentifierKey')} name={v.get('WIRApplicationNameKey')} proxy={v.get('WIRIsApplicationProxyKey')}")
+                              hit = self._match_app(v)
+                              if hit:
+                                  self.app_id = hit
+                      elif sel in ("_rpc_applicationConnected:", "_rpc_applicationUpdated:"):
+                          hit = self._match_app(arg)
+                          if hit:
+                              self.app_id = hit
+
+                      if self.app_id and not listing_requested:
+                          trace(f"Requesting listing for app_id={self.app_id}")
+                          self.send_rpc("_rpc_forwardGetListing:", {
+                              "WIRConnectionIdentifierKey": self.conn_id,
+                              "WIRApplicationIdentifierKey": self.app_id,
+                          })
+                          listing_requested = True
+
+                      if sel == "_rpc_applicationSentListing:":
+                          listing = arg.get("WIRListingKey") or {}
+                          chosen = None
+                          for k, p in listing.items():
+                              url = str(p.get("WIRURLKey") or "")
+                              ptype = str(p.get("WIRTypeKey") or "")
+                              pid_val = p.get("WIRPageIdentifierKey")
+                              trace(f"  page[{k}]: id={pid_val} type={ptype} url={url}")
+                              if pid_val is not None:
+                                  if url.startswith("tauri://"):
+                                      chosen = pid_val
+                                      break
+                                  if chosen is None and ("Web" in ptype or url):
+                                      chosen = pid_val
+                          if chosen is not None and not socket_setup_sent:
+                              self.page_id = chosen
+                              trace(f"Sending _rpc_forwardSocketSetup for app={self.app_id} page={self.page_id}")
+                              self.send_rpc("_rpc_forwardSocketSetup:", {
+                                  "WIRConnectionIdentifierKey": self.conn_id,
+                                  "WIRApplicationIdentifierKey": self.app_id,
+                                  "WIRPageIdentifierKey": self.page_id,
+                                  "WIRSenderKey": self.sender_id,
+                                  "WIRAutomaticallyPause": False,
+                              })
+                              socket_setup_sent = True
+
+                      if sel == "_rpc_applicationSentData:":
+                          raw = arg.get("WIRMessageDataKey")
+                          if isinstance(raw, (bytes, bytearray)):
+                              try:
+                                  data = json.loads(raw.decode("utf-8", errors="replace"))
+                                  trace(f"  data <- method={data.get('method')} id={data.get('id')}")
+                                  if data.get("method") == "Target.targetCreated":
+                                      tinfo = (data.get("params") or {}).get("targetInfo") or {}
+                                      tid = tinfo.get("targetId")
+                                      ttype = tinfo.get("type")
+                                      trace(f"  targetCreated: id={tid} type={ttype}")
+                                      if tid and (self.target_id is None or ttype == "page"):
+                                          self.target_id = tid
+                                          return True
+                              except Exception as exc:
+                                  trace(f"  data parse error: {exc}")
+
+                  return socket_setup_sent
+
+              def eval_js(self, expression, timeout_s=30.0):
+                  return self._unwrap_eval(self.request("Runtime.evaluate", {
+                      "expression": expression, "returnByValue": True, "awaitPromise": False,
+                  }, timeout_s=timeout_s))
+
+              def request(self, method, params=None, timeout_s=7.0):
+                  cmd_id = self.next_id
+                  self.next_id += 1
+                  inner = {"id": cmd_id, "method": method, "params": params or {}}
+                  if self.target_id:
+                      outer_id = self.next_id
+                      self.next_id += 1
+                      payload_obj = {
+                          "id": outer_id,
+                          "method": "Target.sendMessageToTarget",
+                          "params": {
+                              "targetId": self.target_id,
+                              "message": json.dumps(inner),
+                          },
+                      }
+                  else:
+                      payload_obj = inner
+
+                  self.send_rpc("_rpc_forwardSocketData:", {
+                      "WIRConnectionIdentifierKey": self.conn_id,
+                      "WIRApplicationIdentifierKey": self.app_id,
+                      "WIRPageIdentifierKey": self.page_id,
+                      "WIRSenderKey": self.sender_id,
+                      "WIRSocketDataKey": json.dumps(payload_obj).encode("utf-8"),
+                  })
+
+                  deadline = time.time() + timeout_s
+                  while time.time() < deadline:
+                      try:
+                          msg = self.recv_rpc(timeout=max(0.5, deadline - time.time()))
+                      except socket.timeout:
+                          break
+                      sel = msg.get("__selector", "")
+                      arg = msg.get("__argument", {}) or {}
+                      if sel != "_rpc_applicationSentData:":
+                          continue
+                      raw = arg.get("WIRMessageDataKey")
+                      if not isinstance(raw, (bytes, bytearray)):
+                          continue
+                      data = json.loads(raw.decode("utf-8", errors="replace"))
+                      if data.get("method") == "Target.targetCreated":
+                          tinfo = (data.get("params") or {}).get("targetInfo") or {}
+                          if tinfo.get("type") == "page" and tinfo.get("targetId"):
+                              self.target_id = tinfo["targetId"]
+                          continue
+                      if data.get("method") == "Target.dispatchMessageFromTarget":
+                          inner_str = (data.get("params") or {}).get("message", "")
+                          if not inner_str:
+                              continue
+                          inner_data = json.loads(inner_str)
+                          if inner_data.get("id") == cmd_id:
+                              return inner_data
+                          if inner_data.get("method") in ("Console.messageAdded", "Log.entryAdded"):
+                              self.console_events.append(inner_data)
+                      elif data.get("id") == cmd_id:
+                          return data
+                  raise TimeoutError(f"{method} timed out (cmd_id={cmd_id})")
+
+              def _unwrap_eval(self, resp):
+                  if "error" in resp:
+                      raise RuntimeError(f"Inspector error: {resp['error']}")
+                  res = resp.get("result") or {}
+                  if res.get("wasThrown"):
+                      raise RuntimeError(f"JS exception: {res.get('result')}")
+                  obj = res.get("result") or {}
+                  if "value" in obj:
+                      return obj["value"]
+                  return None
+
+          def connect_inspector():
+              for attempt in range(1, 5):
+                  socks = find_webinspectord_socket()
+                  for sp in socks:
+                      try:
+                          client = WebInspectorClient(sp)
+                          if client.connect(timeout_s=20.0):
+                              trace(f"Connected WebInspector: sock={sp} app={client.app_id} page={client.page_id} target={client.target_id}")
+                              return client
+                          client.close()
+                      except Exception as exc:
+                          trace(f"WebInspector attempt {attempt} on {sp} failed: {exc}")
+                  time.sleep(3)
+              return None
+
+          def install_error_hook(insp):
+              insp.eval_js("""(() => {
+                if (window.__ieumSimErrHooked) return 'already';
+                window.__ieumSimErrHooked = true;
+                window.__ieumSimErrors = [];
+                window.addEventListener('error', (e) => {
+                  window.__ieumSimErrors.push({type:'error', msg: String(e.message || e.error || e), src: String(e.filename || ''), line: e.lineno || 0});
+                });
+                window.addEventListener('unhandledrejection', (e) => {
+                  window.__ieumSimErrors.push({type:'rejection', msg: String(e.reason?.stack || e.reason || e)});
+                });
+                const origErr = console.error.bind(console);
+                console.error = (...args) => {
+                  window.__ieumSimErrors.push({type:'console.error', msg: args.map(a => typeof a === 'string' ? a : (a?.message || JSON.stringify(a))).join(' ')});
+                  return origErr(...args);
+                };
+                window.__ieumLastClick = null;
+                document.addEventListener('click', (e) => {
+                  const target = e.target?.closest?.('[data-testid]');
+                  window.__ieumLastClick = {
+                    testId: target ? target.getAttribute('data-testid') : '',
+                    t: performance.now(),
+                  };
+                }, true);
+                return 'installed';
+              })()""")
+
+          def query_element(insp, selectors, labels):
+              expr = f"""(() => {{
+                const selectors = {json.dumps(selectors)};
+                const labels = {json.dumps(labels, ensure_ascii=False)};
+                const describe = (el, how) => {{
+                  const r = el.getBoundingClientRect();
+                  if (!r || r.width <= 0 || r.height <= 0) return null;
+                  const style = window.getComputedStyle(el);
+                  if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') return null;
+                  return {{
+                    found: true,
+                    how,
+                    tag: el.tagName,
+                    testId: el.getAttribute('data-testid') || '',
+                    ariaLabel: el.getAttribute('aria-label') || '',
+                    text: (el.innerText || el.textContent || '').trim().slice(0, 80),
+                    x: r.left, y: r.top, width: r.width, height: r.height,
+                    cx: Math.round(r.left + r.width / 2),
+                    cy: Math.round(r.top + r.height / 2),
+                    vvh: Math.round(window.visualViewport ? window.visualViewport.height : window.innerHeight),
+                    ih: window.innerHeight,
+                  }};
+                }};
+                for (const sel of selectors) {{
+                  const el = document.querySelector(sel);
+                  if (el) {{
+                    const info = describe(el, 'selector:' + sel);
+                    if (info) return info;
+                  }}
+                }}
+                const clickables = Array.from(document.querySelectorAll('button, [role="button"], a'));
+                for (const lbl of labels) {{
+                  for (const el of clickables) {{
+                    const al = (el.getAttribute('aria-label') || '').trim();
+                    const tx = (el.innerText || el.textContent || '').trim();
+                    if (al === lbl || tx === lbl || tx.includes(lbl) || al.includes(lbl)) {{
+                      const info = describe(el, 'label:' + lbl);
+                      if (info) return info;
+                    }}
+                  }}
+                }}
+                return {{
+                  found: false,
+                  lang: document.documentElement.lang || navigator.language,
+                  vw: window.innerWidth, vh: window.innerHeight,
+                  buttons: clickables.slice(0, 25).map(el => ({{
+                    testId: el.getAttribute('data-testid') || '',
+                    aria: el.getAttribute('aria-label') || '',
+                    text: (el.innerText || el.textContent || '').trim().slice(0, 40),
+                  }})),
+                }};
+              }})()"""
+              return insp.eval_js(expr)
+
+          def click_element_js(insp, selectors, labels):
+              expr = f"""(() => {{
+                const selectors = {json.dumps(selectors)};
+                const labels = {json.dumps(labels, ensure_ascii=False)};
+                for (const sel of selectors) {{
+                  const el = document.querySelector(sel);
+                  if (el) {{ el.click(); return 'clicked:' + sel; }}
+                }}
+                const clickables = Array.from(document.querySelectorAll('button, [role="button"], a'));
+                for (const lbl of labels) {{
+                  for (const el of clickables) {{
+                    const al = (el.getAttribute('aria-label') || '').trim();
+                    const tx = (el.innerText || el.textContent || '').trim();
+                    if (al === lbl || tx === lbl || tx.includes(lbl) || al.includes(lbl)) {{
+                      el.click();
+                      return 'clicked:' + lbl;
+                    }}
+                  }}
+                }}
+                return 'not-found';
+              }})()"""
+              return insp.eval_js(expr)
+
+          def wait_for_element(insp, tag, selectors, labels, timeout_s=25.0, poll_s=1.0):
+              deadline = time.time() + timeout_s
+              last = None
+              while time.time() < deadline:
+                  try:
+                      info = query_element(insp, selectors, labels)
+                      last = info
+                      if isinstance(info, dict) and info.get("found"):
+                          return info
+                  except Exception as exc:
+                      last = {"error": str(exc)}
+                  time.sleep(poll_s)
+              (logs_dir / f"dom-{tag}.json").write_text(json.dumps(last, ensure_ascii=False, indent=2), encoding="utf-8")
+              return None
+
+          def tap_element(insp, info, selectors, labels):
+              cx, cy = int(info["cx"]), int(info["cy"])
+              vvh = int(info.get("vvh") or info.get("ih") or 9999)
+              ih = int(info.get("ih") or vvh)
+              # If an on-screen keyboard covers the target button (e.g. iOS keyboard popping up
+              # in HWP view mode), sending a blind HID tap hits keyboard keys instead of the UI.
+              if vvh < ih - 100 and cy >= vvh - 40:
+                  note = f"Keyboard occluded {info.get('testId') or info.get('ariaLabel') or info.get('text')} at y={cy} (visualViewport.height={vvh}/{ih}); used JS click"
+                  trace(f"[FINDING] {note}")
+                  summary["findings"].append(note)
+                  res = click_element_js(insp, selectors, labels)
+                  return res != "not-found", f"js_click_kb_occluded({res})"
+              if axe_ready:
+                  rc, out, err = run_cmd(["axe", "tap", "-x", str(cx), "-y", str(cy), "--udid", udid], timeout=15)
+                  trace(f"axe tap ({cx},{cy}) rc={rc} msg={(err or out).strip()}")
+                  if rc == 0:
+                      return True, f"axe_tap({cx},{cy})"
+              res = click_element_js(insp, selectors, labels)
+              trace(f"js click fallback -> {res}")
+              return res != "not-found", f"js_click({res})"
+
+          def dump_page_state(insp, tag):
+              try:
+                  state = insp.eval_js("""(() => {
+                    const iframes = Array.from(document.querySelectorAll('iframe')).map(f => {
+                      let innerLen = -1;
+                      let hasCanvas = false;
+                      let canvasDims = [];
+                      let innerActive = '';
+                      let readonlyAttr = null;
+                      let caretStyles = [];
+                      try {
+                        const doc = f.contentDocument;
+                        innerLen = (doc?.body?.innerText || '').trim().length;
+                        const canvases = Array.from(doc?.querySelectorAll('canvas') || []);
+                        hasCanvas = canvases.length > 0;
+                        canvasDims = canvases.slice(0, 4).map(c => [c.width, c.height]);
+                        innerActive = doc?.activeElement?.tagName || '';
+                        readonlyAttr = doc?.documentElement?.getAttribute('data-ieum-readonly');
+                        caretStyles = Array.from(doc?.querySelectorAll('.caret, .caret-composition') || []).map(el => {
+                          const cs = doc.defaultView?.getComputedStyle(el);
+                          return { cls: el.className, display: cs?.display || '', visibility: cs?.visibility || '' };
+                        });
+                      } catch {}
+                      return { src: f.getAttribute('src') || '', cls: f.className, hidden: f.closest('[data-hidden="true"]') !== null, innerLen, hasCanvas, canvasDims, innerActive, readonlyAttr, caretStyles };
+                    });
+                    const saveBtn = document.querySelector('[data-testid="editor-save-btn"]');
+                    const shell = document.querySelector('[data-mode]');
+                    const mdTa = document.querySelector('[data-testid="markdown-editor-textarea"]');
+                    const header = document.querySelector('[data-testid="editor-header"]');
+                    const modeBtn = document.querySelector('[data-testid="editor-mode-toggle"]');
+                    const hRect = header ? header.getBoundingClientRect() : null;
+                    const mRect = modeBtn ? modeBtn.getBoundingClientRect() : null;
+                    return {
+                      lang: document.documentElement.lang,
+                      navLang: navigator.language,
+                      viewport: [window.innerWidth, window.innerHeight],
+                      visualViewport: window.visualViewport ? [Math.round(window.visualViewport.width), Math.round(window.visualViewport.height)] : null,
+                      scrollY: Math.round(window.scrollY),
+                      vvOffsetTop: window.visualViewport ? Math.round(window.visualViewport.offsetTop) : 0,
+                      headerTop: hRect ? Math.round(hRect.top) : null,
+                      headerBottom: hRect ? Math.round(hRect.bottom) : null,
+                      modeBtnCy: mRect ? Math.round(mRect.top + mRect.height / 2) : null,
+                      activeTag: document.activeElement?.tagName || '',
+                      activeTestId: document.activeElement?.getAttribute?.('data-testid') || '',
+                      shellMode: shell?.getAttribute('data-mode') || '',
+                      saveBtnState: saveBtn?.getAttribute('data-state') || null,
+                      saveBtnText: (saveBtn?.innerText || '').trim(),
+                      mdValue: mdTa ? mdTa.value : null,
+                      title: document.title,
+                      bodyTextHead: (document.body?.innerText || '').trim().slice(0, 300),
+                      iframes,
+                      errors: window.__ieumSimErrors || [],
+                    };
+                  })()""")
+                  (logs_dir / f"state-{tag}.json").write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
+                  return state
+              except Exception as exc:
+                  trace(f"dump_page_state({tag}) error: {exc}")
+                  return None
+
+          def describe_native_ui(tag):
+              if not axe_ready:
+                  return None
+              rc, out, err = run_cmd(["axe", "describe-ui", "--udid", udid], timeout=15)
+              if rc != 0 or not out.strip():
+                  trace(f"axe describe-ui ({tag}) failed rc={rc} err={err.strip()[:200]}")
+                  return None
+              try:
+                  tree = json.loads(out)
+              except Exception as exc:
+                  (logs_dir / f"ui-{tag}.txt").write_text(out[:20000], encoding="utf-8")
+                  trace(f"axe describe-ui ({tag}) json parse error: {exc}")
+                  return None
+              (logs_dir / f"ui-{tag}.json").write_text(json.dumps(tree, ensure_ascii=False, indent=2), encoding="utf-8")
+              return tree
+
+          def flatten_ax_nodes(tree):
+              nodes = []
+              def walk(node):
+                  if isinstance(node, list):
+                      for item in node:
+                          walk(item)
+                  elif isinstance(node, dict):
+                      frame = node.get("frame") or {}
+                      w = float(frame.get("width") or 0)
+                      h = float(frame.get("height") or 0)
+                      x = float(frame.get("x") or 0)
+                      y = float(frame.get("y") or 0)
+                      label = str(node.get("AXLabel") or "")
+                      title = str(node.get("AXTitle") or "")
+                      uid = str(node.get("AXUniqueId") or "")
+                      val = str(node.get("AXValue") or "")
+                      ntype = str(node.get("type") or node.get("role") or "")
+                      enabled = node.get("enabled", node.get("AXEnabled", True))
+                      nodes.append({
+                          "label": label,
+                          "title": title,
+                          "uid": uid,
+                          "value": val,
+                          "type": ntype,
+                          "enabled": enabled is not False,
+                          "x": x, "y": y, "w": w, "h": h,
+                          "cx": int(round(x + w / 2.0)),
+                          "cy": int(round(y + h / 2.0)),
+                      })
+                      for ch in (node.get("children") or []):
+                          walk(ch)
+              walk(tree)
+              return nodes
+
+          def summarize_ax_nodes(nodes, limit=40):
+              out = []
+              for n in nodes:
+                  txt = n["label"] or n["title"] or n["uid"]
+                  if txt and n["w"] > 0 and n["h"] > 0:
+                      out.append(f"{n['type']}[{txt!r} en={n['enabled']} @({n['cx']},{n['cy']}) {int(n['w'])}x{int(n['h'])}]")
+                  if len(out) >= limit:
+                      break
+              return out
+
+          def find_ax_node(nodes, keywords, exact_first=True, require_enabled=True, max_y=None, prefer_types=None):
+              def valid(n):
+                  if n["w"] <= 0 or n["h"] <= 0:
+                      return False
+                  if require_enabled and not n["enabled"]:
+                      return False
+                  if max_y is not None and n["cy"] > max_y:
+                      return False
+                  if prefer_types and n["type"] not in prefer_types:
+                      return False
+                  return True
+
+              if exact_first:
+                  for kw in keywords:
+                      kw_l = kw.lower()
+                      for n in nodes:
+                          if not valid(n):
+                              continue
+                          texts = [n["label"].strip().lower(), n["title"].strip().lower(), n["uid"].strip().lower()]
+                          if kw_l in texts:
+                              return n
+              for kw in keywords:
+                  kw_l = kw.lower()
+                  for n in nodes:
+                      if not valid(n):
+                          continue
+                      hay = f"{n['label']} {n['title']} {n['uid']} {n['value']}".lower()
+                      if kw_l in hay:
+                          return n
+              return None
+
+          def axe_tap_xy(cx, cy, desc=""):
+              if not axe_ready:
+                  return False, "axe_unavailable"
+              rc, out, err = run_cmd(["axe", "tap", "-x", str(int(cx)), "-y", str(int(cy)), "--udid", udid], timeout=15)
+              msg = (err or out).strip()
+              trace(f"axe tap ({cx},{cy}) [{desc}] rc={rc} msg={msg}")
+              return rc == 0, f"axe_tap({cx},{cy})"
+
+          def dismiss_native_picker_if_open(tag_prefix):
+              # iOS 26 remote UIDocumentPicker sheets do not expose inner buttons in AXe;
+              # swiping the modal sheet down reliably cancels and dismisses it.
+              if not axe_ready:
+                  return False
+              rc, out, err = run_cmd(
+                  ["axe", "swipe", "--start-x", "210", "--start-y", "110", "--end-x", "210", "--end-y", "820", "--udid", udid],
+                  timeout=15,
+              )
+              trace(f"axe swipe dismiss [{tag_prefix}] rc={rc} msg={(err or out).strip()}")
+              time.sleep(2.0)
+              return rc == 0
+
+          def wait_hwp_page_ready(insp, timeout_s=25.0):
+              t_start = time.monotonic()
+              t_btn = None
+              t_canvas = None
+              in_app_btn = None
+              in_app_canvas = None
+              while time.monotonic() - t_start < timeout_s:
+                  try:
+                      res = insp.eval_js("""(() => {
+                        const btn = document.querySelector('[data-testid="view-tool-flowView"]');
+                        const btnVis = !!(btn && btn.getBoundingClientRect().width > 0);
+                        let studioVisible = false;
+                        let canvasReady = false;
+                        let readonlyAttr = null;
+                        for (const f of document.querySelectorAll('iframe')) {
+                          const src = f.getAttribute('src') || '';
+                          if (!src.includes('/studio/')) continue;
+                          const hidden = f.closest('[data-hidden="true"]') !== null;
+                          if (!hidden) studioVisible = true;
+                          try {
+                            const doc = f.contentDocument;
+                            readonlyAttr = doc?.documentElement?.getAttribute('data-ieum-readonly');
+                            const c = doc?.querySelector('canvas');
+                            if (!hidden && c && c.width > 0 && c.height > 0) canvasReady = true;
+                          } catch {}
+                        }
+                        const lc = window.__ieumLastClick;
+                        const sinceClickMs = lc ? Math.round(performance.now() - lc.t) : null;
+                        return { btnVis, studioVisible, canvasReady, readonlyAttr, sinceClickMs, clickTestId: lc ? lc.testId : '' };
+                      })()""")
+                      now_ms = int((time.monotonic() - t_start) * 1000)
+                      if res and res.get("btnVis") and t_btn is None:
+                          t_btn = now_ms
+                          in_app_btn = res.get("sinceClickMs")
+                      if res and res.get("btnVis") and res.get("canvasReady"):
+                          t_canvas = now_ms
+                          in_app_canvas = res.get("sinceClickMs")
+                          return {
+                              "ok": True,
+                              "btn_ms": t_btn,
+                              "canvas_ms": t_canvas,
+                              "in_app_btn_ms": in_app_btn,
+                              "in_app_canvas_ms": in_app_canvas,
+                              "clickTestId": res.get("clickTestId"),
+                              "readonlyAttr": res.get("readonlyAttr"),
+                          }
+                  except Exception:
+                      pass
+                  time.sleep(0.1)
+              return {"ok": False, "btn_ms": t_btn, "canvas_ms": t_canvas, "in_app_btn_ms": in_app_btn, "in_app_canvas_ms": in_app_canvas}
+
+          def wait_hwp_flow_ready(insp, timeout_s=25.0):
+              t_start = time.monotonic()
+              t_btn = None
+              in_app_btn = None
+              while time.monotonic() - t_start < timeout_s:
+                  try:
+                      res = insp.eval_js("""(() => {
+                        const btn = document.querySelector('[data-testid="view-tool-pageView"]');
+                        const btnVis = !!(btn && btn.getBoundingClientRect().width > 0);
+                        const flow = document.querySelector('iframe.mobile-hwp-flow-frame');
+                        let flowReady = false;
+                        if (flow && flow.closest('[data-hidden="true"]') === null) {
+                          try {
+                            flowReady = (flow.contentDocument?.body?.innerText || '').trim().length > 100;
+                          } catch {}
+                        }
+                        const lc = window.__ieumLastClick;
+                        const sinceClickMs = lc ? Math.round(performance.now() - lc.t) : null;
+                        return { btnVis, flowReady, sinceClickMs, clickTestId: lc ? lc.testId : '' };
+                      })()""")
+                      now_ms = int((time.monotonic() - t_start) * 1000)
+                      if res and res.get("btnVis") and t_btn is None:
+                          t_btn = now_ms
+                          in_app_btn = res.get("sinceClickMs")
+                      if res and res.get("btnVis") and res.get("flowReady"):
+                          return {
+                              "ok": True,
+                              "btn_ms": t_btn,
+                              "flow_ms": now_ms,
+                              "in_app_btn_ms": in_app_btn,
+                              "in_app_flow_ms": res.get("sinceClickMs"),
+                              "clickTestId": res.get("clickTestId"),
+                          }
+                  except Exception:
+                      pass
+                  time.sleep(0.1)
+              return {"ok": False, "btn_ms": t_btn, "flow_ms": None, "in_app_btn_ms": in_app_btn, "in_app_flow_ms": None}
+
+          def fail_step(insp, step_name, reason):
+              shot = screenshot(f"stuck-{step_name}.png")
+              if insp:
+                  dump_page_state(insp, f"stuck-{step_name}")
+              record_memory(f"stuck-{step_name}")
+              summary["stuck_at"] = step_name
+              summary["stuck_reason"] = reason
+              summary["steps"].append({"step": step_name, "ok": False, "reason": reason, "screenshot": shot})
+              trace(f"[STUCK] {step_name}: {reason}")
+
+          def run_flow():
+              time.sleep(6)
+              insp = connect_inspector()
+              if not insp:
+                  shot1 = screenshot("01-first-screen.png")
+                  record_memory("01-first-screen")
+                  fail_step(None, "01-connect-inspector", "Could not connect to iOS Simulator com.apple.webinspectord socket")
+                  return
+              summary["inspector_connected"] = True
+              try:
+                  install_error_hook(insp)
+
+                  # Step 1: First screen (welcome overlay)
+                  el_start = wait_for_element(
+                      insp,
+                      "01-first-screen",
+                      ['[data-testid="home-run-first-start"]', '[data-testid="home-empty-sample"]'],
+                      ["시작하기", "Get started", "예시 문서 열어 보기", "Open the sample document"],
+                      timeout_s=25.0,
+                  )
+                  shot1 = screenshot("01-first-screen.png")
+                  dump_page_state(insp, "01-first-screen")
+                  record_memory("01-first-screen")
+                  if not el_start:
+                      fail_step(insp, "01-first-screen", "Initial welcome or home control not found in DOM")
+                      return
+                  summary["steps"].append({"step": "01-first-screen", "ok": True, "matched": el_start, "screenshot": shot1})
+                  trace(f"[OK] 01-first-screen ({el_start['how']})")
+
+                  # Step 2: Tap [Start / 시작하기] -> Home (baseline memory)
+                  if el_start.get("testId") == "home-run-first-start" or el_start.get("text") in ("시작하기", "Get started"):
+                      ok, via = tap_element(insp, el_start, ['[data-testid="home-run-first-start"]'], ["시작하기", "Get started"])
+                      time.sleep(2.0)
+                      el_home = wait_for_element(
+                          insp,
+                          "02-home",
+                          ['[data-testid="home-empty-sample"]', '[data-testid="home-empty-create"]', '[data-testid="home-fab"]'],
+                          ["예시 문서 열어 보기", "Open the sample document", "새 마크다운", "New Markdown"],
+                          timeout_s=8.0,
+                      )
+                      if not el_home:
+                          click_element_js(insp, ['[data-testid="home-run-first-start"]'], ["시작하기", "Get started"])
+                          time.sleep(2.0)
+                          el_home = wait_for_element(
+                              insp,
+                              "02-home-js",
+                              ['[data-testid="home-empty-sample"]', '[data-testid="home-empty-create"]', '[data-testid="home-fab"]'],
+                              ["예시 문서 열어 보기", "Open the sample document", "새 마크다운", "New Markdown"],
+                              timeout_s=10.0,
+                          )
+                  else:
+                      via = "already-home"
+                      el_home = el_start
+
+                  shot2 = screenshot("02-home.png")
+                  dump_page_state(insp, "02-home")
+                  record_memory("02-home")
+                  if not el_home:
+                      fail_step(insp, "02-home", "Home screen did not appear after tapping Start")
+                      return
+                  summary["steps"].append({"step": "02-home", "ok": True, "via": via, "matched": el_home, "screenshot": shot2})
+                  trace(f"[OK] 02-home ({el_home['how']})")
+
+                  # ============================================================
+                  # Scenario (3): Sample HWP caret, flow<->page timing, & memory
+                  # Sequence: Home -> Sample HWP (flow) -> Page view -> Flow return
+                  #           -> Close to Home (wait 5s) -> Reopen (flow -> page) -> Close to Home (wait 5s)
+                  # ============================================================
+
+                  # Step 3: Open sample HWP (1st time, lazy studio in flow view)
+                  el_sample = wait_for_element(
+                      insp,
+                      "03-find-sample",
+                      ['[data-testid="home-empty-sample"]'],
+                      ["예시 문서 열어 보기", "Open the sample document"],
+                      timeout_s=10.0,
+                  )
+                  if not el_sample:
+                      fail_step(insp, "03-open-sample-hwp", "Sample document button not found on Home")
+                      return
+                  t_open1 = time.monotonic()
+                  ok, via = tap_element(insp, el_sample, ['[data-testid="home-empty-sample"]'], ["예시 문서 열어 보기", "Open the sample document"])
+                  flow1_timing = wait_hwp_flow_ready(insp, timeout_s=30.0)
+                  flow1_total_ms = int((time.monotonic() - t_open1) * 1000)
+                  el_page_btn = wait_for_element(
+                      insp,
+                      "03-hwp-flow",
+                      ['[data-testid="view-tool-pageView"]'],
+                      ["쪽 화면", "Page view"],
+                      timeout_s=10.0,
+                  )
+                  time.sleep(1.5)
+                  shot3 = screenshot("03-hwp-flow.png")
+                  st3 = dump_page_state(insp, "03-hwp-flow")
+                  record_memory("03-hwp-flow-1")
+                  summary["timings"]["hwp_open_1_flow_ms"] = flow1_total_ms
+                  summary["timings"]["hwp_open_1_flow_after_tap"] = flow1_timing
+                  if not el_page_btn:
+                      fail_step(insp, "03-hwp-flow", "HWP reading view / Page view toggle did not appear")
+                      return
+                  summary["steps"].append({"step": "03-hwp-flow", "ok": True, "via": via, "matched": el_page_btn, "screenshot": shot3})
+                  trace(f"[OK] 03-hwp-flow total={flow1_total_ms}ms iframes={len((st3 or {}).get('iframes') or [])}")
+
+                  # Step 4: Switch Reading view -> Page view (measure lazy studio mount + verify caret hidden)
+                  t_f2p_start = time.monotonic()
+                  ok, via = tap_element(insp, el_page_btn, ['[data-testid="view-tool-pageView"]'], ["쪽 화면", "Page view"])
+                  t_f2p_tap_ms = int((time.monotonic() - t_f2p_start) * 1000)
+                  p1_timing = wait_hwp_page_ready(insp, timeout_s=30.0)
+                  t_f2p_total_ms = int((time.monotonic() - t_f2p_start) * 1000)
+                  time.sleep(1.5)
+                  el_flow_btn = wait_for_element(
+                      insp,
+                      "04-hwp-page",
+                      ['[data-testid="view-tool-flowView"]'],
+                      ["읽기 화면", "Reading view"],
+                      timeout_s=10.0,
+                  )
+                  shot4 = screenshot("04-hwp-page.png")
+                  st4 = dump_page_state(insp, "04-hwp-page")
+                  record_memory("04-hwp-page-1")
+                  summary["timings"]["flow_to_page_1"] = {
+                      "tap_ms": t_f2p_tap_ms,
+                      "after_tap_btn_ms": p1_timing.get("btn_ms"),
+                      "after_tap_canvas_ms": p1_timing.get("canvas_ms"),
+                      "in_app_btn_ms": p1_timing.get("in_app_btn_ms"),
+                      "in_app_canvas_ms": p1_timing.get("in_app_canvas_ms"),
+                      "total_to_canvas_ms": t_f2p_total_ms,
+                  }
+                  summary["checks"]["hwp_page_1_state"] = {
+                      "visualViewport": (st4 or {}).get("visualViewport"),
+                      "saveBtnState": (st4 or {}).get("saveBtnState"),
+                      "iframes": (st4 or {}).get("iframes"),
+                  }
+                  if not el_flow_btn:
+                      fail_step(insp, "04-hwp-page", "HWP page view / Reading view toggle did not appear")
+                      return
+                  summary["steps"].append({"step": "04-hwp-page", "ok": True, "via": via, "matched": el_flow_btn, "screenshot": shot4})
+                  trace(f"[OK] 04-hwp-page flow->page total={t_f2p_total_ms}ms (tap={t_f2p_tap_ms}ms, btn={p1_timing.get('btn_ms')}ms, canvas={p1_timing.get('canvas_ms')}ms)")
+
+                  # Step 5: Switch Page view -> Reading view (measure page->flow transition)
+                  t_p2f_start = time.monotonic()
+                  ok, via = tap_element(insp, el_flow_btn, ['[data-testid="view-tool-flowView"]'], ["읽기 화면", "Reading view"])
+                  t_p2f_tap_ms = int((time.monotonic() - t_p2f_start) * 1000)
+                  f_ret_timing = wait_hwp_flow_ready(insp, timeout_s=15.0)
+                  t_p2f_total_ms = int((time.monotonic() - t_p2f_start) * 1000)
+                  time.sleep(1.0)
+                  el_page_again = wait_for_element(
+                      insp,
+                      "05-hwp-flow-return",
+                      ['[data-testid="view-tool-pageView"]'],
+                      ["쪽 화면", "Page view"],
+                      timeout_s=10.0,
+                  )
+                  shot5 = screenshot("05-hwp-flow-return.png")
+                  dump_page_state(insp, "05-hwp-flow-return")
+                  record_memory("05-hwp-flow-return")
+                  summary["timings"]["page_to_flow_1"] = {
+                      "tap_ms": t_p2f_tap_ms,
+                      "after_tap_btn_ms": f_ret_timing.get("btn_ms"),
+                      "after_tap_flow_ms": f_ret_timing.get("flow_ms"),
+                      "in_app_btn_ms": f_ret_timing.get("in_app_btn_ms"),
+                      "in_app_flow_ms": f_ret_timing.get("in_app_flow_ms"),
+                      "total_to_flow_ms": t_p2f_total_ms,
+                  }
+                  if not el_page_again:
+                      fail_step(insp, "05-hwp-flow-return", "Could not return to HWP reading view")
+                      return
+                  summary["steps"].append({"step": "05-hwp-flow-return", "ok": True, "via": via, "matched": el_page_again, "screenshot": shot5})
+                  trace(f"[OK] 05-hwp-flow-return page->flow total={t_p2f_total_ms}ms (tap={t_p2f_tap_ms}ms, flow={f_ret_timing.get('flow_ms')}ms)")
+
+                  # Step 6: Close HWP -> Home (wait 5s for WASM teardown / GC)
+                  el_back = wait_for_element(insp, "06-find-back", ['[data-testid="editor-back-btn"]'], ["뒤로", "Back"], timeout_s=10.0)
+                  if not el_back:
+                      fail_step(insp, "06-home-after-hwp-1", "Editor Back button not found")
+                      return
+                  ok, via = tap_element(insp, el_back, ['[data-testid="editor-back-btn"]'], ["뒤로", "Back"])
+                  time.sleep(1.5)
+                  el_discard = wait_for_element(insp, "06-check-unsaved", [], ["저장 안 함", "Discard"], timeout_s=1.5, poll_s=0.5)
+                  if el_discard:
+                      note = "Unexpected Unsaved Changes modal appeared when leaving read-only sample HWP"
+                      trace(f"[FINDING] {note}")
+                      summary["findings"].append(note)
+                      screenshot("06a-unsaved-modal.png")
+                      tap_element(insp, el_discard, [], ["저장 안 함", "Discard"])
+                      time.sleep(1.5)
+                  el_sample2 = wait_for_element(
+                      insp,
+                      "06-home-after-hwp-1",
+                      ['[data-testid="home-empty-sample"]'],
+                      ["예시 문서 열어 보기", "Open the sample document"],
+                      timeout_s=12.0,
+                  )
+                  record_memory("06-home-after-hwp-1-immediate")
+                  time.sleep(5.0)
+                  shot6 = screenshot("06-home-after-hwp-1.png")
+                  dump_page_state(insp, "06-home-after-hwp-1")
+                  record_memory("06-home-after-hwp-1-after-5s")
+                  if not el_sample2:
+                      fail_step(insp, "06-home-after-hwp-1", "Did not return to Home after closing HWP (1st)")
+                      return
+                  summary["steps"].append({"step": "06-home-after-hwp-1", "ok": True, "via": via, "matched": el_sample2, "screenshot": shot6})
+                  trace("[OK] 06-home-after-hwp-1 (waited 5s)")
+
+                  # Step 6b: Reopen sample HWP (flow -> page) -> Close to Home (wait 5s)
+                  ok, via = tap_element(insp, el_sample2, ['[data-testid="home-empty-sample"]'], ["예시 문서 열어 보기", "Open the sample document"])
+                  wait_hwp_flow_ready(insp, timeout_s=25.0)
+                  el_page_btn2 = wait_for_element(insp, "06b-hwp-reopen-flow", ['[data-testid="view-tool-pageView"]'], ["쪽 화면", "Page view"], timeout_s=10.0)
+                  time.sleep(1.5)
+                  shot6b = screenshot("06b-hwp-reopen-flow.png")
+                  dump_page_state(insp, "06b-hwp-reopen-flow")
+                  record_memory("06b-hwp-reopen-flow")
+                  if not el_page_btn2:
+                      fail_step(insp, "06b-hwp-reopen-flow", "Sample HWP did not reopen in reading view")
+                      return
+                  summary["steps"].append({"step": "06b-hwp-reopen-flow", "ok": True, "via": via, "matched": el_page_btn2, "screenshot": shot6b})
+                  trace("[OK] 06b-hwp-reopen-flow")
+
+                  t_f2p2_start = time.monotonic()
+                  ok, via = tap_element(insp, el_page_btn2, ['[data-testid="view-tool-pageView"]'], ["쪽 화면", "Page view"])
+                  t_f2p2_tap_ms = int((time.monotonic() - t_f2p2_start) * 1000)
+                  p2_timing = wait_hwp_page_ready(insp, timeout_s=25.0)
+                  t_f2p2_total_ms = int((time.monotonic() - t_f2p2_start) * 1000)
+                  time.sleep(1.5)
+                  shot6c = screenshot("06c-hwp-reopen-page.png")
+                  dump_page_state(insp, "06c-hwp-reopen-page")
+                  record_memory("06c-hwp-reopen-page")
+                  summary["timings"]["flow_to_page_2"] = {
+                      "tap_ms": t_f2p2_tap_ms,
+                      "after_tap_btn_ms": p2_timing.get("btn_ms"),
+                      "after_tap_canvas_ms": p2_timing.get("canvas_ms"),
+                      "in_app_btn_ms": p2_timing.get("in_app_btn_ms"),
+                      "in_app_canvas_ms": p2_timing.get("in_app_canvas_ms"),
+                      "total_to_canvas_ms": t_f2p2_total_ms,
+                  }
+                  summary["steps"].append({"step": "06c-hwp-reopen-page", "ok": p2_timing.get("ok", False), "via": via, "screenshot": shot6c})
+                  trace(f"[OK] 06c-hwp-reopen-page flow->page(2nd) total={t_f2p2_total_ms}ms")
+
+                  el_back2 = wait_for_element(insp, "06d-find-back", ['[data-testid="editor-back-btn"]'], ["뒤로", "Back"], timeout_s=10.0)
+                  if not el_back2:
+                      fail_step(insp, "06d-home-after-hwp-2", "Editor Back button not found on 2nd HWP close")
+                      return
+                  ok, via = tap_element(insp, el_back2, ['[data-testid="editor-back-btn"]'], ["뒤로", "Back"])
+                  el_md = wait_for_element(
+                      insp,
+                      "06d-home-after-hwp-2",
+                      ['[data-testid="home-fab"]', '[data-testid="home-empty-create"]'],
+                      ["새 마크다운", "New Markdown", "새로 만들기", "Create new"],
+                      timeout_s=12.0,
+                  )
+                  record_memory("06d-home-after-hwp-2-immediate")
+                  time.sleep(5.0)
+                  shot6d = screenshot("06d-home-after-hwp-2.png")
+                  dump_page_state(insp, "06d-home-after-hwp-2")
+                  record_memory("06d-home-after-hwp-2-after-5s")
+                  if not el_md:
+                      fail_step(insp, "06d-home-after-hwp-2", "Did not return to Home after 2nd HWP close")
+                      return
+                  summary["steps"].append({"step": "06d-home-after-hwp-2", "ok": True, "via": via, "matched": el_md, "screenshot": shot6d})
+                  trace("[OK] 06d-home-after-hwp-2 (waited 5s)")
+
+                  # ============================================================
+                  # Scenario (1): New Markdown -> type text -> dirty -> [Done]
+                  #               -> iOS system Save picker (createSaveFile)
+                  # ============================================================
+
+                  # Step 7a: Open New Markdown
+                  if el_md.get("testId") in ("home-fab", "home-empty-create"):
+                      tap_element(insp, el_md, ['[data-testid="home-fab"]', '[data-testid="home-empty-create"]'], ["새로 만들기", "Create new"])
+                      time.sleep(1.5)
+                      el_md = wait_for_element(insp, "07-create-sheet", ['[data-testid="home-create-md"]'], ["새 마크다운", "New Markdown"], timeout_s=10.0)
+                      if not el_md:
+                          fail_step(insp, "07a-new-markdown", "New Markdown option not found in Create sheet")
+                          return
+                  ok, via = tap_element(insp, el_md, ['[data-testid="home-create-md"]'], ["새 마크다운", "New Markdown"])
+                  el_md_ta = wait_for_element(insp, "07a-new-markdown", ['[data-testid="markdown-editor-textarea"]'], [], timeout_s=15.0)
+                  time.sleep(1.0)
+                  shot7a = screenshot("07a-new-markdown.png")
+                  st7a = dump_page_state(insp, "07a-new-markdown")
+                  record_memory("07a-new-markdown")
+                  if not el_md_ta:
+                      fail_step(insp, "07a-new-markdown", "markdown-editor-textarea did not appear")
+                      return
+                  summary["steps"].append({"step": "07a-new-markdown", "ok": True, "via": via, "matched": el_md_ta, "screenshot": shot7a})
+                  trace(f"[OK] 07a-new-markdown saveState={(st7a or {}).get('saveBtnState')} active={(st7a or {}).get('activeTestId')}")
+
+                  # Step 7b: Type text into markdown-editor-textarea via axe type -> check dirty state
+                  sample_text = "Ieum iOS test 123"
+                  typed_via = None
+                  if (st7a or {}).get("activeTestId") != "markdown-editor-textarea":
+                      axe_tap_xy(el_md_ta["cx"], min(el_md_ta["cy"], 320), "focus-md-textarea")
+                      time.sleep(0.8)
+                  if axe_ready:
+                      rc_t, out_t, err_t = run_cmd(["axe", "type", sample_text, "--udid", udid], timeout=20)
+                      trace(f"axe type rc={rc_t} out={out_t.strip()[:120]} err={err_t.strip()[:120]}")
+                      time.sleep(1.2)
+                      st7b = dump_page_state(insp, "07b-markdown-after-type")
+                      if (st7b or {}).get("mdValue"):
+                          typed_via = "axe_type"
+                      else:
+                          # Tap upper part of textarea and retry axe type once.
+                          axe_tap_xy(el_md_ta["cx"], int(el_md_ta["y"] + 40), "refocus-md-textarea")
+                          time.sleep(0.8)
+                          rc_t2, out_t2, err_t2 = run_cmd(["axe", "type", sample_text, "--udid", udid], timeout=20)
+                          trace(f"axe type retry rc={rc_t2} out={out_t2.strip()[:120]} err={err_t2.strip()[:120]}")
+                          time.sleep(1.2)
+                          st7b = dump_page_state(insp, "07b-markdown-after-type-retry")
+                          if (st7b or {}).get("mdValue"):
+                              typed_via = "axe_type_retry"
+                  else:
+                      st7b = st7a
+
+                  if not typed_via:
+                      note = "axe type did not enter text into markdown-editor-textarea; fell back to JS input event"
+                      trace(f"[FINDING] {note}")
+                      summary["findings"].append(note)
+                      insp.eval_js(f"""(() => {{
+                        const ta = document.querySelector('[data-testid="markdown-editor-textarea"]');
+                        if (!ta) return false;
+                        ta.focus();
+                        const setter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value').set;
+                        setter.call(ta, {json.dumps(sample_text)});
+                        ta.dispatchEvent(new Event('input', {{ bubbles: true }}));
+                        return true;
+                      }})()""")
+                      time.sleep(1.0)
+                      st7b = dump_page_state(insp, "07b-markdown-js-fallback")
+                      typed_via = "js_input_fallback"
+
+                  # Explicitly tap the textarea after typing to reproduce the iOS WKWebView
+                  # keyboard-bar scroll trigger and verify the header does not shift into the status bar.
+                  if axe_ready:
+                      axe_tap_xy(el_md_ta["cx"], int(el_md_ta["y"] + 40), "verify-tap-md-textarea-no-header-shift")
+                      time.sleep(1.0)
+                      st7b = dump_page_state(insp, "07b-markdown-after-retap")
+
+                  shot7b = screenshot("07b-markdown-dirty.png")
+                  md_val = (st7b or {}).get("mdValue") or ""
+                  save_state_after_type = (st7b or {}).get("saveBtnState")
+                  mode_btn_cy = (st7b or {}).get("modeBtnCy")
+                  header_ok = (
+                      (st7b or {}).get("scrollY", 0) == 0
+                      and (st7b or {}).get("vvOffsetTop", 0) == 0
+                      and (mode_btn_cy is None or mode_btn_cy >= 75)
+                  )
+                  summary["checks"]["markdown_typing"] = {
+                      "via": typed_via,
+                      "mdValue": md_val,
+                      "saveBtnState": save_state_after_type,
+                      "saveBtnText": (st7b or {}).get("saveBtnText"),
+                      "dirty_ok": save_state_after_type == "dirty",
+                      "scrollY": (st7b or {}).get("scrollY"),
+                      "vvOffsetTop": (st7b or {}).get("vvOffsetTop"),
+                      "headerTop": (st7b or {}).get("headerTop"),
+                      "modeBtnCy": mode_btn_cy,
+                      "header_pinned_ok": header_ok,
+                  }
+                  if not header_ok:
+                      note = f"Header shifted on textarea tap: scrollY={(st7b or {}).get('scrollY')}, vvOffsetTop={(st7b or {}).get('vvOffsetTop')}, modeBtnCy={mode_btn_cy}"
+                      trace(f"[FINDING] {note}")
+                      summary["findings"].append(note)
+                  summary["steps"].append({
+                      "step": "07b-markdown-dirty",
+                      "ok": bool(md_val) and save_state_after_type == "dirty" and header_ok,
+                      "via": typed_via,
+                      "reason": f"mdValue={md_val!r}, saveBtnState={save_state_after_type!r}, modeBtnCy={mode_btn_cy}, scrollY={(st7b or {}).get('scrollY')}",
+                      "screenshot": shot7b,
+                  })
+                  trace(f"[OK] 07b-markdown-dirty via={typed_via} val={md_val!r} saveBtnState={save_state_after_type} modeBtnCy={mode_btn_cy} scrollY={(st7b or {}).get('scrollY')} vvOff={(st7b or {}).get('vvOffsetTop')}")
+
+                  # Step 7c: Tap [Done / 완료] (editor-mode-toggle) -> iOS Save picker (createSaveFile)
+                  el_done = wait_for_element(insp, "07c-find-done", ['[data-testid="editor-mode-toggle"]'], ["완료", "Done"], timeout_s=10.0)
+                  md_saved_ok = False
+                  save_picker_shown = False
+                  if not el_done:
+                      fail_step(insp, "07c-save-picker", "editor-mode-toggle ([완료]) not found")
+                      return
+                  ok, via = tap_element(insp, el_done, ['[data-testid="editor-mode-toggle"]'], ["완료", "Done"])
+                  time.sleep(5.0)
+                  shot7c = screenshot("07c-save-picker.png")
+                  tree_save = describe_native_ui("07c-save-picker")
+                  nodes_save = flatten_ax_nodes(tree_save) if tree_save else []
+                  ax_summary_save = summarize_ax_nodes(nodes_save, limit=45)
+                  trace(f"07c-save-picker AX nodes ({len(nodes_save)} total): {ax_summary_save[:15]}")
+                  st7c = dump_page_state(insp, "07c-save-picker")
+
+                  # Detect native UIDocumentPicker export sheet by AX controls or saving state.
+                  # On iOS 26.5 Simulator, remote Files sheet buttons are not exposed in AXe
+                  # (the blue Save pill sits at top-right around x=369, y=120 on 420x912).
+                  btn_save_confirm = find_ax_node(nodes_save, ["저장", "Save", "이동", "Move"], prefer_types={"Button"})
+                  if not btn_save_confirm:
+                      btn_save_confirm = find_ax_node(nodes_save, ["저장", "Save", "이동", "Move"], max_y=220)
+                  has_picker_cue = bool(
+                      btn_save_confirm
+                      or (st7c or {}).get("saveBtnState") == "saving"
+                      or find_ax_node(nodes_save, ["나의 iPhone", "On My iPhone", "둘러보기", "Browse", "Untitled.md"], require_enabled=False)
+                  )
+                  save_picker_shown = has_picker_cue
+                  save_action_note = ""
+
+                  if save_picker_shown:
+                      vw = int(((st7c or {}).get("viewport") or [420, 912])[0])
+                      if btn_save_confirm:
+                          save_x, save_y = btn_save_confirm["cx"], btn_save_confirm["cy"]
+                          save_tap_desc = f"save-picker-ax({btn_save_confirm['label'] or btn_save_confirm['title']})"
+                      else:
+                          # Blue Save pill at top-right of iOS 26 UIDocumentPicker export sheet.
+                          save_x, save_y = int(round(vw * 0.878)), 120
+                          save_tap_desc = "save-picker-top-right-save"
+
+                      axe_tap_xy(save_x, save_y, save_tap_desc)
+                      # Wait up to 8s for createSaveFile + writeUriFromFile to finish.
+                      st7d = None
+                      save_deadline = time.time() + 8.0
+                      while time.time() < save_deadline:
+                          time.sleep(1.0)
+                          st7d = dump_page_state(insp, "07d-after-save")
+                          cur_state = (st7d or {}).get("saveBtnState")
+                          cur_mode = (st7d or {}).get("shellMode")
+                          if cur_state != "saving" and (cur_mode == "view" or cur_state == "saved" or cur_state is None):
+                              md_saved_ok = True
+                              break
+                      shot7d = screenshot("07d-after-save.png")
+                      if md_saved_ok:
+                          save_action_note = f"saved via {save_tap_desc} -> mode={(st7d or {}).get('shellMode')}, saveState={(st7d or {}).get('saveBtnState')}, bodyHead={((st7d or {}).get('bodyTextHead') or '')[:80]!r}"
+                      else:
+                          save_action_note = f"tapped {save_tap_desc} at ({save_x},{save_y}) but still mode={(st7d or {}).get('shellMode')}, saveState={(st7d or {}).get('saveBtnState')}; swiping down to cancel"
+                          dismiss_native_picker_if_open("07d-cancel-after-save")
+                          screenshot("07d-save-cancelled.png")
+                  else:
+                      save_action_note = f"Save picker not detected (saveBtnState={(st7c or {}).get('saveBtnState')}, mode={(st7c or {}).get('shellMode')})"
+                      shot7d = shot7c
+
+                  summary["checks"]["markdown_save_picker"] = {
+                      "picker_shown": save_picker_shown,
+                      "saved_ok": md_saved_ok,
+                      "note": save_action_note,
+                      "ax_nodes_sample": ax_summary_save[:25],
+                  }
+                  summary["steps"].append({
+                      "step": "07c-save-picker",
+                      "ok": save_picker_shown,
+                      "via": via,
+                      "reason": save_action_note,
+                      "screenshot": shot7c,
+                  })
+                  trace(f"[STEP] 07c-save-picker shown={save_picker_shown} saved_ok={md_saved_ok} note={save_action_note}")
+
+                  # Return from Markdown editor to Home
+                  el_md_back = wait_for_element(insp, "08-find-md-back", ['[data-testid="editor-back-btn"]'], ["뒤로", "Back"], timeout_s=8.0)
+                  if el_md_back:
+                      tap_element(insp, el_md_back, ['[data-testid="editor-back-btn"]'], ["뒤로", "Back"])
+                      time.sleep(1.5)
+                      el_disc_md = wait_for_element(insp, "08-check-md-unsaved", [], ["저장 안 함", "Discard"], timeout_s=2.0, poll_s=0.5)
+                      if el_disc_md:
+                          tap_element(insp, el_disc_md, [], ["저장 안 함", "Discard"])
+                          time.sleep(1.5)
+
+                  el_open_btn = wait_for_element(
+                      insp,
+                      "08-home-before-open",
+                      ['[data-testid="home-empty-open"]', '[data-testid="home-fab"]'],
+                      ["파일 열기", "Open file"],
+                      timeout_s=12.0,
+                  )
+                  shot8 = screenshot("08-home-before-open.png")
+                  dump_page_state(insp, "08-home-before-open")
+                  if not el_open_btn:
+                      fail_step(insp, "08-home-before-open", "Did not return to Home before File Open test")
+                      return
+                  summary["steps"].append({"step": "08-home-before-open", "ok": True, "matched": el_open_btn, "screenshot": shot8})
+                  trace(f"[OK] 08-home-before-open ({el_open_btn['how']})")
+
+                  # ============================================================
+                  # Scenario (1b): Reopen saved Untitled.md from Home Recent Docs
+                  #                -> verify persisted text -> edit -> in-place
+                  #                overwrite save (no picker) -> return to Home
+                  # ============================================================
+                  if md_saved_ok:
+                      el_recent_md = wait_for_element(
+                          insp,
+                          "08b-find-recent-md",
+                          ['[data-testid="home-recent-list"] [data-testid^="home-file-row-open-"]'],
+                          ["Untitled.md"],
+                          timeout_s=8.0,
+                      )
+                      reopen_ok = False
+                      overwrite_ok = False
+                      reopen_note = ""
+                      if el_recent_md:
+                          ok_r, via_r = tap_element(
+                              insp,
+                              el_recent_md,
+                              ['[data-testid="home-recent-list"] [data-testid^="home-file-row-open-"]'],
+                              ["Untitled.md"],
+                          )
+                          el_edit_btn = wait_for_element(
+                              insp,
+                              "08b-recent-reopen",
+                              ['[data-testid="editor-mode-toggle"]'],
+                              [],
+                              timeout_s=12.0,
+                          )
+                          time.sleep(1.2)
+                          shot8b = screenshot("08b-recent-reopen.png")
+                          st8b = dump_page_state(insp, "08b-recent-reopen")
+                          body8b = (st8b or {}).get("bodyTextHead") or ""
+                          reopen_ok = bool(
+                              el_edit_btn
+                              and (st8b or {}).get("shellMode") == "view"
+                              and sample_text in body8b
+                          )
+                          summary["checks"]["recent_md_reopen"] = {
+                              "ok": reopen_ok,
+                              "shellMode": (st8b or {}).get("shellMode"),
+                              "bodyHead": body8b[:120],
+                          }
+                          summary["steps"].append({
+                              "step": "08b-recent-reopen",
+                              "ok": reopen_ok,
+                              "via": via_r,
+                              "reason": f"mode={(st8b or {}).get('shellMode')}, containsText={sample_text in body8b}",
+                              "screenshot": shot8b,
+                          })
+                          trace(f"[STEP] 08b-recent-reopen ok={reopen_ok} mode={(st8b or {}).get('shellMode')} hasText={sample_text in body8b}")
+
+                          if reopen_ok and el_edit_btn:
+                              # Switch to edit mode, append text, and verify in-place overwrite save.
+                              tap_element(insp, el_edit_btn, ['[data-testid="editor-mode-toggle"]'], [])
+                              el_ta2 = wait_for_element(insp, "08c-find-ta", ['[data-testid="markdown-editor-textarea"]'], [], timeout_s=10.0)
+                              if el_ta2:
+                                  time.sleep(0.8)
+                                  st8c_pre = dump_page_state(insp, "08c-before-edit")
+                                  if (st8c_pre or {}).get("activeTestId") != "markdown-editor-textarea":
+                                      axe_tap_xy(el_ta2["cx"], int(el_ta2["y"] + 40), "focus-reopened-md-ta")
+                                      time.sleep(0.8)
+                                  append_token = " v2"
+                                  if axe_ready:
+                                      rc_t3, out_t3, err_t3 = run_cmd(["axe", "type", append_token, "--udid", udid], timeout=20)
+                                      trace(f"axe type (reopen) rc={rc_t3} out={out_t3.strip()[:80]} err={err_t3.strip()[:80]}")
+                                      time.sleep(1.0)
+                                  st8c_dirty = dump_page_state(insp, "08c-after-edit")
+                                  md_val2 = (st8c_dirty or {}).get("mdValue") or ""
+                                  if "v2" not in md_val2:
+                                      # Fallback if keyboard cursor was inactive.
+                                      insp.eval_js(f"""(() => {{
+                                        const ta = document.querySelector('[data-testid="markdown-editor-textarea"]');
+                                        if (!ta) return false;
+                                        ta.focus();
+                                        const setter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value').set;
+                                        setter.call(ta, {json.dumps(sample_text + append_token)});
+                                        ta.dispatchEvent(new Event('input', {{ bubbles: true }}));
+                                        return true;
+                                      }})()""")
+                                      time.sleep(0.8)
+                                      st8c_dirty = dump_page_state(insp, "08c-after-edit-fallback")
+                                      md_val2 = (st8c_dirty or {}).get("mdValue") or ""
+
+                                  el_done2 = wait_for_element(insp, "08c-find-done", ['[data-testid="editor-mode-toggle"]'], ["완료", "Done"], timeout_s=8.0)
+                                  if el_done2:
+                                      ok_ow, via_ow = tap_element(insp, el_done2, ['[data-testid="editor-mode-toggle"]'], ["완료", "Done"])
+                                      st8c_saved = None
+                                      ow_deadline = time.time() + 8.0
+                                      while time.time() < ow_deadline:
+                                          time.sleep(1.0)
+                                          st8c_saved = dump_page_state(insp, "08c-after-overwrite")
+                                          if (st8c_saved or {}).get("shellMode") == "view" and (st8c_saved or {}).get("saveBtnState") != "saving":
+                                              break
+                                      shot8c = screenshot("08c-recent-overwrite-saved.png")
+                                      body8c = (st8c_saved or {}).get("bodyTextHead") or ""
+                                      has_ro_notice = "외부 앱에서 공유된" in body8c
+                                      overwrite_ok = bool(
+                                          (st8c_saved or {}).get("shellMode") == "view"
+                                          and "v2" in body8c
+                                          and not has_ro_notice
+                                      )
+                                      reopen_note = f"mdVal2={md_val2!r}, mode={(st8c_saved or {}).get('shellMode')}, hasV2={'v2' in body8c}, roNotice={has_ro_notice}"
+                                      summary["checks"]["recent_md_overwrite"] = {
+                                          "ok": overwrite_ok,
+                                          "mdValueEdited": md_val2,
+                                          "shellMode": (st8c_saved or {}).get("shellMode"),
+                                          "hasV2": "v2" in body8c,
+                                          "readonlyNotice": has_ro_notice,
+                                          "bodyHead": body8c[:140],
+                                      }
+                                      summary["steps"].append({
+                                          "step": "08c-recent-overwrite-save",
+                                          "ok": overwrite_ok,
+                                          "via": via_ow,
+                                          "reason": reopen_note,
+                                          "screenshot": shot8c,
+                                      })
+                                      trace(f"[STEP] 08c-recent-overwrite-save ok={overwrite_ok} {reopen_note}")
+
+                                      # If overwrite unexpectedly opened a picker, dismiss it before returning Home.
+                                      if not overwrite_ok:
+                                          dismiss_native_picker_if_open("08c-dismiss-unexpected-picker")
+
+                              # Return to Home before Scenario (2)
+                              el_back_r = wait_for_element(insp, "08d-find-back", ['[data-testid="editor-back-btn"]'], ["뒤로", "Back"], timeout_s=8.0)
+                              if el_back_r:
+                                  tap_element(insp, el_back_r, ['[data-testid="editor-back-btn"]'], ["뒤로", "Back"])
+                                  time.sleep(1.2)
+                                  el_disc_r = wait_for_element(insp, "08d-check-unsaved", [], ["저장 안 함", "Discard"], timeout_s=1.5, poll_s=0.5)
+                                  if el_disc_r:
+                                      tap_element(insp, el_disc_r, [], ["저장 안 함", "Discard"])
+                                      time.sleep(1.2)
+                              el_open_btn = wait_for_element(
+                                  insp,
+                                  "08d-home-after-overwrite",
+                                  ['[data-testid="home-empty-open"]', '[data-testid="home-fab"]'],
+                                  ["파일 열기", "Open file"],
+                                  timeout_s=12.0,
+                              ) or el_open_btn
+                      else:
+                          trace("[FINDING] 08b-recent-reopen: saved Untitled.md row not found in home-recent-list")
+                          summary["findings"].append("Saved Untitled.md row not found in home-recent-list")
+
+                  # ============================================================
+                  # Scenario (2): Home [Open file] -> iOS File picker (pickOpenFile)
+                  #               -> open saved .md if visible, else cancel
+                  # ============================================================
+                  if el_open_btn and el_open_btn.get("testId") == "home-fab":
+                      # one way in per task: Open file sits in the create sheet behind [+]
+                      tap_element(insp, el_open_btn, ['[data-testid="home-fab"]'], ["새로 만들기", "Create new"])
+                      time.sleep(1.5)
+                      el_open_btn = wait_for_element(insp, "09-create-sheet", ['[data-testid="home-create-open-file"]'], ["파일 열기", "Open file"], timeout_s=10.0) or el_open_btn
+                  ok, via = tap_element(insp, el_open_btn, ['[data-testid="home-empty-open"]', '[data-testid="home-create-open-file"]'], ["파일 열기", "Open file"])
+                  time.sleep(3.5)
+                  shot9a = screenshot("09a-open-picker.png")
+                  tree_open = describe_native_ui("09a-open-picker")
+                  nodes_open = flatten_ax_nodes(tree_open) if tree_open else []
+                  ax_summary_open = summarize_ax_nodes(nodes_open, limit=45)
+                  trace(f"09a-open-picker AX nodes ({len(nodes_open)} total): {ax_summary_open[:15]}")
+
+                  # On iOS 26.5 Simulator, remote Files picker exposes its host overlay node
+                  # (like the 36x36 top bar group) even when inner file cells are hidden from AXe.
+                  open_picker_shown = bool(
+                      len(nodes_open) > 10
+                      or find_ax_node(nodes_open, ["취소", "Cancel", "닫기", "Close", "둘러보기", "Browse", "최근 항목", "Recents", "나의 iPhone", "On My iPhone", "Untitled"], require_enabled=False)
+                  )
+                  opened_saved_md = False
+                  open_action_note = ""
+
+                  if open_picker_shown:
+                      md_item = find_ax_node(nodes_open, ["Untitled.md", "Untitled", ".md"])
+                      if md_item:
+                          axe_tap_xy(md_item["cx"], md_item["cy"], "open-picker-ax-md")
+                          tap_desc = f"ax({md_item['label'] or md_item['title']})"
+                      elif md_saved_ok:
+                          # Tap the first grid icon slot under the search bar in On My iPhone / Recents.
+                          axe_tap_xy(78, 275, "open-picker-first-icon")
+                          tap_desc = "first-icon(78,275)"
+                      else:
+                          tap_desc = None
+
+                      if tap_desc:
+                          st9b = None
+                          open_deadline = time.time() + 7.0
+                          while time.time() < open_deadline:
+                              time.sleep(1.0)
+                              st9b = dump_page_state(insp, "09b-after-open-tap")
+                              if (st9b or {}).get("shellMode") in ("view", "edit"):
+                                  opened_saved_md = True
+                                  break
+                          shot9b = screenshot("09b-opened-md.png")
+                          if opened_saved_md:
+                              open_action_note = f"opened via {tap_desc} -> mode={(st9b or {}).get('shellMode')}, bodyHead={((st9b or {}).get('bodyTextHead') or '')[:100]!r}"
+                          else:
+                              open_action_note = f"tapped {tap_desc} but still on Home; swiping down to cancel picker"
+                              dismiss_native_picker_if_open("09b-cancel-after-tap")
+                              screenshot("09c-open-picker-cancelled.png")
+                      else:
+                          open_action_note = "no saved .md available to pick; swiping down to cancel picker"
+                          dismiss_native_picker_if_open("09b-cancel-no-md")
+                          screenshot("09c-open-picker-cancelled.png")
+                  else:
+                      open_action_note = "Open file picker not detected"
+
+                  summary["checks"]["open_file_picker"] = {
+                      "picker_shown": open_picker_shown,
+                      "opened_saved_md": opened_saved_md,
+                      "note": open_action_note,
+                      "ax_nodes_sample": ax_summary_open[:25],
+                  }
+                  summary["steps"].append({
+                      "step": "09-open-file-picker",
+                      "ok": open_picker_shown,
+                      "via": via,
+                      "reason": open_action_note,
+                      "screenshot": shot9a,
+                  })
+                  trace(f"[STEP] 09-open-file-picker shown={open_picker_shown} opened_saved_md={opened_saved_md} note={open_action_note}")
+
+                  # Final sanity check: return to Home (if in opened md) and open Settings
+                  if opened_saved_md:
+                      el_b = wait_for_element(insp, "10-find-back", ['[data-testid="editor-back-btn"]'], ["뒤로", "Back"], timeout_s=5.0)
+                      if el_b:
+                          tap_element(insp, el_b, ['[data-testid="editor-back-btn"]'], ["뒤로", "Back"])
+                          time.sleep(1.5)
+                  el_settings = wait_for_element(
+                      insp,
+                      "10-find-settings",
+                      ['[data-testid="home-tab-settings"]', '[data-testid="home-settings-btn"]'],
+                      ["설정", "Settings"],
+                      timeout_s=8.0,
+                  )
+                  if el_settings:
+                      ok, via = tap_element(insp, el_settings, ['[data-testid="home-tab-settings"]', '[data-testid="home-settings-btn"]'], ["설정", "Settings"])
+                      time.sleep(2.0)
+                      dump_page_state(insp, "10-settings")
+                      shot10 = screenshot("10-settings.png")
+                      record_memory("10-settings")
+                      summary["steps"].append({"step": "10-settings", "ok": True, "via": via, "matched": el_settings, "screenshot": shot10})
+                      trace("[OK] 10-settings")
+
+                  # Collect all JS errors accumulated during the walk-through.
+                  errs = insp.eval_js("window.__ieumSimErrors || []")
+                  summary["webview_console_errors"] = errs or []
+              finally:
+                  insp.close()
+
+          import runpy
+          runpy.run_path(".github/scripts/mobile-ios-regression.py")["run_regression"](globals())
+
+          (logs_dir / "webinspector-trace.txt").write_text("\n".join(trace_lines) + "\n", encoding="utf-8")
+          (logs_dir / "webview-console-errors.json").write_text(
+              json.dumps(summary["webview_console_errors"], ensure_ascii=False, indent=2),
+              encoding="utf-8",
+          )
+          (logs_dir / "smoke-summary.json").write_text(
+              json.dumps(summary, ensure_ascii=False, indent=2),
+              encoding="utf-8",
+          )
+          lines = [
+              f"UDID: {summary['udid']}",
+              f"App PID: {summary['app_pid']}",
+              f"AXe ready: {summary['axe_ready']}",
+              f"WebInspector connected: {summary['inspector_connected']}",
+              f"WebView JS errors: {len(summary['webview_console_errors'])}",
+              f"Stuck at: {summary['stuck_at']} ({summary['stuck_reason']})",
+              "",
+              "Steps:",
+          ]
+          for s in summary["steps"]:
+              lines.append(f"  - {s['step']}: ok={s['ok']} via={s.get('via', '')} shot={s.get('screenshot', {}).get('file')} info={s.get('reason') or (s.get('matched') or {}).get('how', '')}")
+          (logs_dir / "smoke-summary.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+          mem_lines = []
+          for m in summary["memory_samples"]:
+              mem_lines.append(f"=== {m['label']} ({m['time']}) ===")
+              mem_lines.extend(m["ps"] or ["(no matching processes)"])
+              if m.get("footprint_head"):
+                  mem_lines.append("--- app footprint ---")
+                  mem_lines.append(m["footprint_head"])
+              if m.get("webcontent_footprint_head"):
+                  mem_lines.append("--- webcontent footprint ---")
+                  mem_lines.append(m["webcontent_footprint_head"])
+              mem_lines.append("")
+          (logs_dir / "memory.txt").write_text("\n".join(mem_lines), encoding="utf-8")
+
+          print("\n".join(lines), flush=True)
+          PY
+
+          # Extract potential console / JS / Rust error lines after log stream settles.
+          sleep 2
+          {
+            echo "=== WebKit CONSOLE messages from sim-log-stream.txt ==="
+            grep "CONSOLE " "$LOG_STREAM" | head -n 400 || true
+            echo ""
+            echo "=== Filtered WebKit/app error lines from sim-log-stream.txt ==="
+            grep -v "found no value for key" "$LOG_STREAM" | grep -iE "IeumFilePlugin|error|exception|panic|uncaught|failed|rejected|crash" | head -n 300 || true
+            echo ""
+            echo "=== app-stderr.txt ==="
+            cat "$ART_DIR/logs/app-stderr.txt" || true
+          } > "$ART_DIR/logs/console-errors.txt"
+
+          python3 - "$ART_DIR/logs/feature-regression.json" "$GITHUB_STEP_SUMMARY" <<'PY'
+          import json, sys
+          from pathlib import Path
+          report = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          with Path(sys.argv[2]).open("a", encoding="utf-8") as summary:
+              print(f"## iOS feature checks ? {report['device']}", file=summary)
+              for case in report["cases"]:
+                  print(f"- {case['case']}: **{case['status']}** {case.get('reason', '')}", file=summary)
+          sys.exit(0 if all(case["status"] in ("passed", "skipped") for case in report["cases"]) else 1)
+          PY
+
+      - name: Capture App Store screenshots (medium iPhone & iPad 13, ko-KR & en-US)
+        id: store_shots
+        if: ${{ !cancelled() && inputs.capture_store && steps.build_sim.outcome == 'success' }}
+        env:
+          ART_DIR: ${{ steps.build_sim.outputs.art_dir }}
+          APP_PATH: ${{ steps.build_sim.outputs.app_path }}
+          BUNDLE_ID: ${{ steps.build_sim.outputs.bundle_id }}
+          AXE_READY: ${{ steps.install_axe.outputs.axe_ready }}
+        run: |
+          set -euo pipefail
+          xcrun simctl shutdown all 2>/dev/null || true
+
+          # Compile a tiny CoreGraphics helper to strip alpha channels so every PNG
+          # is opaque 24-bit RGB (colorType=2) as required by App Store Connect.
+          STRIP_ALPHA_BIN="$RUNNER_TEMP/strip-png-alpha"
+          cat > "$RUNNER_TEMP/strip-png-alpha.swift" <<'SWIFT'
+          import Foundation
+          import CoreGraphics
+          import ImageIO
+          import UniformTypeIdentifiers
+
+          for path in CommandLine.arguments.dropFirst() {
+              let url = URL(fileURLWithPath: path)
+              guard let src = CGImageSourceCreateWithURL(url as CFURL, nil),
+                    let img = CGImageSourceCreateImageAtIndex(src, 0, nil) else {
+                  fputs("Failed to read PNG: \(path)\n", stderr)
+                  exit(1)
+              }
+              let w = img.width
+              let h = img.height
+              let cs = img.colorSpace ?? CGColorSpace(name: CGColorSpace.sRGB)!
+              guard let ctx = CGContext(
+                  data: nil,
+                  width: w,
+                  height: h,
+                  bitsPerComponent: 8,
+                  bytesPerRow: 0,
+                  space: cs,
+                  bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+              ) else {
+                  fputs("Failed to create RGB CGContext: \(path)\n", stderr)
+                  exit(1)
+              }
+              ctx.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1))
+              ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
+              ctx.draw(img, in: CGRect(x: 0, y: 0, width: w, height: h))
+              guard let rgb = ctx.makeImage(),
+                    let dst = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil) else {
+                  fputs("Failed to encode RGB PNG: \(path)\n", stderr)
+                  exit(1)
+              }
+              CGImageDestinationAddImage(dst, rgb, nil)
+              if !CGImageDestinationFinalize(dst) {
+                  fputs("Failed to finalize RGB PNG: \(path)\n", stderr)
+                  exit(1)
+              }
+          }
+          SWIFT
+          swiftc -O "$RUNNER_TEMP/strip-png-alpha.swift" -o "$STRIP_ALPHA_BIN"
+
+          STRIP_ALPHA_BIN="$STRIP_ALPHA_BIN" python3 - <<'PY'
+          import io
+          import json
+          import os
+          import plistlib
+          import socket
+          import struct
+          import subprocess
+          import sys
+          import time
+          import unicodedata
+          import uuid
+          import zipfile
+          import zlib
+          from pathlib import Path
+
+          art_dir = Path(os.environ["ART_DIR"])
+          app_path = os.environ["APP_PATH"]
+          bundle_id = os.environ.get("BUNDLE_ID", "com.ieumoffice.mobile")
+          axe_ready = os.environ.get("AXE_READY") == "true"
+          strip_alpha_bin = os.environ["STRIP_ALPHA_BIN"]
+          repo_root = Path.cwd()
+          shots_root = art_dir / "store-shots"
+          shots_root.mkdir(parents=True, exist_ok=True)
+          logs_dir = art_dir / "logs"
+
+          trace_lines = []
+          def trace(msg):
+              line = f"[{time.strftime('%H:%M:%S')}] {msg}"
+              trace_lines.append(line)
+              print(line, flush=True)
+
+          def run_cmd(cmd, timeout=45):
+              try:
+                  p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+                  return p.returncode, p.stdout, p.stderr
+              except Exception as exc:
+                  return -1, "", str(exc)
+
+          def apply_clean_status_bar(udid):
+              run_cmd([
+                  "xcrun", "simctl", "status_bar", udid, "override",
+                  "--time", "9:41",
+                  "--dataNetwork", "wifi",
+                  "--wifiMode", "active",
+                  "--wifiBars", "3",
+                  "--cellularMode", "active",
+                  "--cellularBars", "4",
+                  "--operatorName", "",
+                  "--batteryState", "charged",
+                  "--batteryLevel", "100",
+              ], timeout=15)
+
+          def pick_sim_device(preferred_names, *, exact_match):
+              rc, out, err = run_cmd(["xcrun", "simctl", "list", "devices", "available", "-j"], timeout=20)
+              if rc != 0:
+                  raise RuntimeError(f"simctl list failed: {err}")
+              data = json.loads(out)
+              for preferred in preferred_names:
+                  matches = []
+                  for runtime, devices in data.get("devices", {}).items():
+                      if "iOS" not in runtime:
+                          continue
+                      for d in devices:
+                          name = d.get("name", "").lower()
+                          matched = name == preferred.lower() if exact_match else preferred.lower() in name
+                          if d.get("isAvailable") and matched:
+                              matches.append((runtime, d["name"], d["udid"]))
+                  if matches:
+                      matches.sort(key=lambda item: (item[0], item[1]))
+                      return matches[-1]
+              raise RuntimeError(f"No available simulator matched {preferred_names}")
+
+          def find_webinspectord_socket(udid):
+              candidates = []
+              rc, out, _ = run_cmd(["xcrun", "simctl", "getenv", udid, "RWI_LISTEN_SOCKET"], timeout=10)
+              if rc == 0 and out.strip():
+                  candidates.append(out.strip())
+              rc2, out2, _ = run_cmd(["lsof", "-aUc", "launchd_sim"], timeout=10)
+              if rc2 == 0:
+                  for line in out2.splitlines():
+                      if "webinspectord_sim.socket" in line:
+                          parts = line.split()
+                          if parts and parts[-1].startswith("/") and parts[-1] not in candidates:
+                              candidates.append(parts[-1])
+              return candidates
+
+          class WebInspectorClient:
+              def __init__(self, sock_path):
+                  self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+                  self.sock.settimeout(12.0)
+                  self.sock.connect(sock_path)
+                  self.conn_id = str(uuid.uuid4()).upper()
+                  self.sender_id = str(uuid.uuid4()).upper()
+                  self.app_id = None
+                  self.page_id = None
+                  self.target_id = None
+                  self.next_id = 1
+
+              def close(self):
+                  try:
+                      self.sock.close()
+                  except Exception:
+                      pass
+
+              def send_rpc(self, selector, argument):
+                  payload = plistlib.dumps({"__selector": selector, "__argument": argument}, fmt=plistlib.FMT_BINARY)
+                  self.sock.sendall(struct.pack("!I", len(payload)) + payload)
+
+              def recv_exact(self, n):
+                  buf = bytearray()
+                  while len(buf) < n:
+                      chunk = self.sock.recv(n - len(buf))
+                      if not chunk:
+                          raise EOFError("WebInspector socket closed")
+                      buf.extend(chunk)
+                  return bytes(buf)
+
+              def recv_rpc(self, timeout=10.0):
+                  self.sock.settimeout(timeout)
+                  hdr = self.recv_exact(4)
+                  (length,) = struct.unpack("!I", hdr)
+                  return plistlib.loads(self.recv_exact(length))
+
+              def connect(self, timeout_s=25.0):
+                  self.send_rpc("_rpc_reportIdentifier:", {"WIRConnectionIdentifierKey": self.conn_id})
+                  deadline = time.time() + timeout_s
+                  listing_requested = False
+                  socket_setup_sent = False
+                  while time.time() < deadline:
+                      try:
+                          msg = self.recv_rpc(timeout=max(0.5, deadline - time.time()))
+                      except socket.timeout:
+                          break
+                      sel = msg.get("__selector", "")
+                      arg = msg.get("__argument", {}) or {}
+                      if sel == "_rpc_reportConnectedApplicationList:":
+                          apps = arg.get("WIRApplicationDictionaryKey") or {}
+                          for aid, info in apps.items():
+                              b = str(info.get("WIRApplicationBundleIdentifierKey") or "")
+                              n = str(info.get("WIRApplicationNameKey") or "")
+                              if bundle_id in b or "IeumOffice" in b or "IeumOffice" in n:
+                                  self.app_id = aid
+                                  break
+                      elif sel in ("_rpc_applicationConnected:", "_rpc_applicationUpdated:"):
+                          aid = arg.get("WIRApplicationIdentifierKey")
+                          b = str(arg.get("WIRApplicationBundleIdentifierKey") or "")
+                          n = str(arg.get("WIRApplicationNameKey") or "")
+                          if aid and (bundle_id in b or "IeumOffice" in b or "IeumOffice" in n):
+                              self.app_id = aid
+                      if self.app_id and not listing_requested:
+                          self.send_rpc("_rpc_getConnectedApplications:", {"WIRConnectionIdentifierKey": self.conn_id})
+                          self.send_rpc("_rpc_forwardGetListing:", {
+                              "WIRConnectionIdentifierKey": self.conn_id,
+                              "WIRApplicationIdentifierKey": self.app_id,
+                          })
+                          listing_requested = True
+                      if sel == "_rpc_applicationSentListing:":
+                          listing = arg.get("WIRListingKey") or {}
+                          chosen = None
+                          for _, p in listing.items():
+                              url = str(p.get("WIRURLKey") or "")
+                              ptype = str(p.get("WIRTypeKey") or "")
+                              pid_val = p.get("WIRPageIdentifierKey")
+                              if pid_val is not None:
+                                  if url.startswith("tauri://"):
+                                      chosen = pid_val
+                                      break
+                                  if chosen is None and ("Web" in ptype or url):
+                                      chosen = pid_val
+                          if chosen is not None and not socket_setup_sent:
+                              self.page_id = chosen
+                              self.send_rpc("_rpc_forwardSocketSetup:", {
+                                  "WIRConnectionIdentifierKey": self.conn_id,
+                                  "WIRApplicationIdentifierKey": self.app_id,
+                                  "WIRPageIdentifierKey": self.page_id,
+                                  "WIRSenderKey": self.sender_id,
+                                  "WIRAutomaticallyPause": False,
+                              })
+                              socket_setup_sent = True
+                      if sel == "_rpc_applicationSentData:":
+                          raw = arg.get("WIRMessageDataKey")
+                          if isinstance(raw, (bytes, bytearray)):
+                              try:
+                                  data = json.loads(raw.decode("utf-8", errors="replace"))
+                                  if data.get("method") == "Target.targetCreated":
+                                      tinfo = (data.get("params") or {}).get("targetInfo") or {}
+                                      tid = tinfo.get("targetId")
+                                      ttype = tinfo.get("type")
+                                      if tid and (self.target_id is None or ttype == "page"):
+                                          self.target_id = tid
+                                          return True
+                              except Exception:
+                                  pass
+                  return socket_setup_sent
+
+              def eval_js(self, expression, timeout_s=30.0):
+                  cmd_id = self.next_id
+                  self.next_id += 1
+                  inner = {
+                      "id": cmd_id,
+                      "method": "Runtime.evaluate",
+                      "params": {
+                          "expression": expression,
+                          "returnByValue": True,
+                          "awaitPromise": False,
+                      },
+                  }
+                  if self.target_id:
+                      outer_id = self.next_id
+                      self.next_id += 1
+                      payload_obj = {
+                          "id": outer_id,
+                          "method": "Target.sendMessageToTarget",
+                          "params": {
+                              "targetId": self.target_id,
+                              "message": json.dumps(inner),
+                          },
+                      }
+                  else:
+                      payload_obj = inner
+                  self.send_rpc("_rpc_forwardSocketData:", {
+                      "WIRConnectionIdentifierKey": self.conn_id,
+                      "WIRApplicationIdentifierKey": self.app_id,
+                      "WIRPageIdentifierKey": self.page_id,
+                      "WIRSenderKey": self.sender_id,
+                      "WIRSocketDataKey": json.dumps(payload_obj).encode("utf-8"),
+                  })
+                  deadline = time.time() + timeout_s
+                  while time.time() < deadline:
+                      try:
+                          msg = self.recv_rpc(timeout=max(0.5, deadline - time.time()))
+                      except socket.timeout:
+                          break
+                      if msg.get("__selector") != "_rpc_applicationSentData:":
+                          continue
+                      raw = (msg.get("__argument") or {}).get("WIRMessageDataKey")
+                      if not isinstance(raw, (bytes, bytearray)):
+                          continue
+                      data = json.loads(raw.decode("utf-8", errors="replace"))
+                      if data.get("method") == "Target.targetCreated":
+                          tinfo = (data.get("params") or {}).get("targetInfo") or {}
+                          if tinfo.get("type") == "page" and tinfo.get("targetId"):
+                              self.target_id = tinfo["targetId"]
+                          continue
+                      if data.get("method") == "Target.dispatchMessageFromTarget":
+                          inner_str = (data.get("params") or {}).get("message", "")
+                          if not inner_str:
+                              continue
+                          inner_data = json.loads(inner_str)
+                          if inner_data.get("id") == cmd_id:
+                              return self._unwrap(inner_data)
+                      elif data.get("id") == cmd_id:
+                          return self._unwrap(data)
+                  raise TimeoutError(f"Runtime.evaluate timed out (cmd_id={cmd_id})")
+
+              def _unwrap(self, resp):
+                  if "error" in resp:
+                      raise RuntimeError(f"Inspector error: {resp['error']}")
+                  res = resp.get("result") or {}
+                  if res.get("wasThrown"):
+                      raise RuntimeError(f"JS exception: {res.get('result')}")
+                  return (res.get("result") or {}).get("value")
+
+          def connect_inspector(udid):
+              for attempt in range(1, 6):
+                  for sp in find_webinspectord_socket(udid):
+                      try:
+                          c = WebInspectorClient(sp)
+                          if c.connect(timeout_s=20.0):
+                              trace(f"  WebInspector connected (attempt {attempt}) app={c.app_id} page={c.page_id}")
+                              return c
+                          c.close()
+                      except Exception as exc:
+                          trace(f"  WebInspector attempt {attempt} failed: {exc}")
+                  time.sleep(3)
+              return None
+
+          def wait_visible(insp, selectors, labels=(), timeout_s=20.0, poll_s=0.6):
+              deadline = time.time() + timeout_s
+              while time.time() < deadline:
+                  try:
+                      found = insp.eval_js(f"""(() => {{
+                        const sels = {json.dumps(list(selectors))};
+                        const lbls = {json.dumps(list(labels), ensure_ascii=False)};
+                        const vis = (el) => {{
+                          const r = el.getBoundingClientRect();
+                          if (!r || r.width <= 0 || r.height <= 0) return false;
+                          const st = window.getComputedStyle(el);
+                          return st.display !== 'none' && st.visibility !== 'hidden' && st.opacity !== '0';
+                        }};
+                        for (const s of sels) {{
+                          const el = document.querySelector(s);
+                          if (el && vis(el)) return 'sel:' + s;
+                        }}
+                        if (lbls.length) {{
+                          for (const el of document.querySelectorAll('button, [role="button"], a')) {{
+                            if (!vis(el)) continue;
+                            const al = (el.getAttribute('aria-label') || '').trim();
+                            const tx = (el.innerText || el.textContent || '').trim();
+                            if (lbls.some(l => al === l || tx === l)) return 'lbl:' + (al || tx);
+                          }}
+                        }}
+                        return null;
+                      }})()""")
+                      if found:
+                          return found
+                  except Exception:
+                      pass
+                  time.sleep(poll_s)
+              return None
+
+          def click_ui(insp, selectors, labels=()):
+              return insp.eval_js(f"""(() => {{
+                const sels = {json.dumps(list(selectors))};
+                const lbls = {json.dumps(list(labels), ensure_ascii=False)};
+                const vis = (el) => {{
+                  const r = el.getBoundingClientRect();
+                  if (!r || r.width <= 0 || r.height <= 0) return false;
+                  const st = window.getComputedStyle(el);
+                  return st.display !== 'none' && st.visibility !== 'hidden' && st.opacity !== '0';
+                }};
+                for (const s of sels) {{
+                  const el = document.querySelector(s);
+                  if (el && vis(el)) {{ el.click(); return 'sel:' + s; }}
+                }}
+                for (const el of document.querySelectorAll('button, [role="button"], a')) {{
+                  if (!vis(el)) continue;
+                  const al = (el.getAttribute('aria-label') || '').trim();
+                  const tx = (el.innerText || el.textContent || '').trim();
+                  if (lbls.some(l => al === l || tx === l)) {{ el.click(); return 'lbl:' + (al || tx); }}
+                }}
+                return null;
+              }})()""")
+
+          def dismiss_tips_and_check_clean(insp, wait_toast_s=4.0):
+              deadline = time.time() + wait_toast_s
+              while True:
+                  info = insp.eval_js("""(() => {
+                    const tip = document.querySelector('[data-testid="home-run-tip"]');
+                    if (tip) {
+                      const btn = tip.querySelector('button');
+                      if (btn) btn.click();
+                    }
+                    const tipAfter = !!document.querySelector('[data-testid="home-run-tip"]');
+                    const rec = !!document.querySelector('[data-testid="home-recovery-banner"]');
+                    const toast = document.querySelector('[data-testid="mobile-toast"]');
+                    const toastText = toast ? (toast.innerText || '').trim() : '';
+                    return { tip: tipAfter, recovery: rec, toast: !!toast, toastText };
+                  })()""") or {}
+                  if not info.get("toast") or time.time() >= deadline:
+                      return info
+                  time.sleep(0.5)
+
+          def wait_hwp_flow(insp, timeout_s=30.0):
+              deadline = time.time() + timeout_s
+              while time.time() < deadline:
+                  try:
+                      ok = insp.eval_js("""(() => {
+                        const toggle = document.querySelector('[data-testid="view-tool-pageView"]')
+                          || Array.from(document.querySelectorAll('button')).find(b => ['쪽 화면', 'Page view'].includes((b.getAttribute('aria-label') || '').trim()));
+                        if (!toggle) return false;
+                        for (const f of document.querySelectorAll('iframe')) {
+                          try {
+                            const txt = (f.contentDocument?.body?.innerText || '').trim();
+                            if (txt.length > 20) return true;
+                          } catch {}
+                        }
+                        return false;
+                      })()""")
+                      if ok:
+                          return True
+                  except Exception:
+                      pass
+                  time.sleep(0.7)
+              return False
+
+          def wait_hwp_page(insp, timeout_s=30.0):
+              deadline = time.time() + timeout_s
+              while time.time() < deadline:
+                  try:
+                      ok = insp.eval_js("""(() => {
+                        const toggle = document.querySelector('[data-testid="view-tool-flowView"]')
+                          || Array.from(document.querySelectorAll('button')).find(b => ['읽기 화면', 'Reading view'].includes((b.getAttribute('aria-label') || '').trim()));
+                        if (!toggle) return false;
+                        for (const f of document.querySelectorAll('iframe')) {
+                          try {
+                            const c = f.contentDocument?.querySelector('canvas');
+                            if (c && c.width > 0 && c.height > 0) return true;
+                          } catch {}
+                        }
+                        return false;
+                      })()""")
+                      if ok:
+                          return True
+                  except Exception:
+                      pass
+                  time.sleep(0.7)
+              return False
+
+          def png_meta(path):
+              try:
+                  raw = Path(path).read_bytes()
+                  if len(raw) >= 26 and raw[:8] == b"\x89PNG\r\n\x1a\n":
+                      w, h, bit_depth, color_type = struct.unpack(">IIBB", raw[16:26])
+                      return w, h, color_type
+              except Exception:
+                  pass
+              return None, None, None
+
+          def take_shot(udid, out_path):
+              last_err = ""
+              for attempt in range(1, 5):
+                  rc, _, err = run_cmd(["xcrun", "simctl", "io", udid, "screenshot", str(out_path)], timeout=45)
+                  if rc == 0 and out_path.exists() and out_path.stat().st_size > 1024:
+                      rc_s, _, err_s = run_cmd([strip_alpha_bin, str(out_path)], timeout=20)
+                      if rc_s != 0:
+                          trace(f"  [WARN] strip-png-alpha failed on {out_path.name}: {err_s.strip()}")
+                      w, h, ct = png_meta(out_path)
+                      return {
+                          "file": out_path.name,
+                          "ok": True,
+                          "width": w,
+                          "height": h,
+                          "color_type": ct,
+                          "error": "",
+                      }
+                  last_err = err.strip()
+                  trace(f"  screenshot {out_path.name} attempt {attempt} failed (rc={rc}): {last_err[:120]}")
+                  time.sleep(2.5)
+              return {"file": out_path.name, "ok": False, "width": None, "height": None, "color_type": None, "error": last_err}
+
+          def describe_ax_nodes(udid):
+              if not axe_ready:
+                  return []
+              rc, out, _ = run_cmd(["axe", "describe-ui", "--udid", udid], timeout=15)
+              if rc != 0 or not out.strip():
+                  return []
+              try:
+                  tree = json.loads(out)
+              except Exception:
+                  return []
+              nodes = []
+              def walk(node):
+                  if isinstance(node, list):
+                      for item in node:
+                          walk(item)
+                  elif isinstance(node, dict):
+                      frame = node.get("frame") or {}
+                      w = float(frame.get("width") or 0)
+                      h = float(frame.get("height") or 0)
+                      x = float(frame.get("x") or 0)
+                      y = float(frame.get("y") or 0)
+                      nodes.append({
+                          "label": str(node.get("AXLabel") or ""),
+                          "title": str(node.get("AXTitle") or ""),
+                          "uid": str(node.get("AXUniqueId") or ""),
+                          "type": str(node.get("type") or node.get("role") or ""),
+                          "enabled": node.get("enabled", node.get("AXEnabled", True)) is not False,
+                          "w": w, "h": h,
+                          "cx": int(round(x + w / 2.0)),
+                          "cy": int(round(y + h / 2.0)),
+                      })
+                      for ch in (node.get("children") or []):
+                          walk(ch)
+              walk(tree)
+              return nodes
+
+          def find_ax_button(nodes, keywords):
+              for kw in keywords:
+                  kw_l = kw.lower()
+                  for n in nodes:
+                      if not n["enabled"] or n["w"] <= 0 or n["h"] <= 0:
+                          continue
+                      texts = [n["label"].strip().lower(), n["title"].strip().lower(), n["uid"].strip().lower()]
+                      if kw_l in texts:
+                          return n
+              for kw in keywords:
+                  kw_l = kw.lower()
+                  for n in nodes:
+                      if not n["enabled"] or n["w"] <= 0 or n["h"] <= 0:
+                          continue
+                      hay = f"{n['label']} {n['title']} {n['uid']}".lower()
+                      if kw_l in hay:
+                          return n
+              return None
+
+          # --- Synthetic clean sample file builders (no PII, no third-party brands) ---
+
+          def make_rgb_png(width, height, pixels_rgb):
+              def chunk(tag, data):
+                  return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+              raw_rows = bytearray()
+              stride = width * 3
+              for y in range(height):
+                  raw_rows.append(0)
+                  raw_rows.extend(pixels_rgb[y * stride : (y + 1) * stride])
+              ihdr = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
+              return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(bytes(raw_rows), 6)) + chunk(b"IEND", b"")
+
+          def build_spreadsheet_thumb_png():
+              w, h = 240, 180
+              buf = bytearray([255, 255, 255] * (w * h))
+              def fill(x0, y0, x1, y1, rgb):
+                  r, g, b = rgb
+                  for y in range(max(0, y0), min(h, y1)):
+                      off = (y * w + max(0, x0)) * 3
+                      for _ in range(max(0, x0), min(w, x1)):
+                          buf[off] = r
+                          buf[off + 1] = g
+                          buf[off + 2] = b
+                          off += 3
+              # Clean spreadsheet top banner + header row + grid + chart bars
+              fill(0, 0, w, 26, (22, 163, 74))
+              fill(14, 9, 108, 17, (255, 255, 255))
+              fill(12, 34, 228, 50, (240, 253, 244))
+              for row in range(6):
+                  ry = 50 + row * 16
+                  fill(12, ry, 228, ry + 1, (226, 232, 240))
+                  if row < 5:
+                      fill(18, ry + 5, 74, ry + 11, (100, 116, 139))
+                      fill(96, ry + 5, 136 + (row * 9) % 24, ry + 11, (71, 85, 105))
+                      fill(176, ry + 5, 218, ry + 11, (22, 163, 74))
+              for cx in (12, 86, 162, 228):
+                  fill(cx, 34, cx + 1, 130, (226, 232, 240))
+              # Mini summary bars at bottom
+              bar_heights = (20, 30, 24, 34, 28, 38)
+              for idx, bh in enumerate(bar_heights):
+                  bx = 22 + idx * 32
+                  fill(bx, 170 - bh, bx + 18, 170, (34, 197, 94) if idx % 2 == 0 else (16, 185, 129))
+              return make_rgb_png(w, h, bytes(buf))
+
+          def build_clean_pdf(title_ascii, subtitle_ascii, rows):
+              # Build a clean single-page PDF 1.4 with vector header, table, and chart
+              # so iOS PDFKit renders a crisp visual thumbnail on Home.
+              cmds = [
+                  "q",
+                  "0.11 0.31 0.62 rg",
+                  "0 740 595 102 re f",
+                  "1 1 1 rg",
+                  "BT /F2 22 Tf 44 794 Td (" + title_ascii + ") Tj ET",
+                  "0.84 0.91 0.99 rg",
+                  "BT /F1 11 Tf 44 766 Td (" + subtitle_ascii + ") Tj ET",
+                  "0.95 0.97 1.00 rg",
+                  "44 646 507 66 re f",
+                  "0.12 0.16 0.23 rg",
+                  "BT /F2 13 Tf 60 686 Td (Executive Summary) Tj ET",
+                  "0.30 0.35 0.44 rg",
+                  "BT /F1 10.5 Tf 60 666 Td (Unified mobile office workspace for documents, spreadsheets, PDFs, and notes.) Tj ET",
+                  "0.11 0.31 0.62 rg",
+                  "44 596 507 26 re f",
+                  "1 1 1 rg",
+                  "BT /F2 10.5 Tf 58 605 Td (Category) Tj 210 0 Td (Status) Tj 130 0 Td (Progress) Tj ET",
+              ]
+              y = 568
+              for i, (col1, col2, col3) in enumerate(rows):
+                  if i % 2 == 0:
+                      cmds.append(f"0.97 0.98 0.99 rg 44 {y - 8} 507 26 re f")
+                  cmds.append("0.15 0.20 0.28 rg")
+                  cmds.append(f"BT /F1 10.5 Tf 58 {y} Td ({col1}) Tj 210 0 Td ({col2}) Tj 130 0 Td ({col3}) Tj ET")
+                  cmds.append(f"0.86 0.89 0.93 RG 0.6 w 44 {y - 8} m 551 {y - 8} l S")
+                  y -= 28
+              # Clean bar chart block
+              cmds.append("0.12 0.16 0.23 rg BT /F2 13 Tf 44 398 Td (Quarterly Highlights) Tj ET")
+              bars = [(70, 95), (140, 130), (210, 112), (280, 152), (350, 138), (420, 168)]
+              for idx, (bx, bh) in enumerate(bars):
+                  color = "0.15 0.39 0.92 rg" if idx % 2 == 0 else "0.23 0.51 0.96 rg"
+                  cmds.append(f"{color} {bx} 186 40 {bh} re f")
+              cmds.append("0.80 0.84 0.90 RG 1 w 44 186 m 520 186 l S")
+              cmds.append("Q")
+              stream = "\n".join(cmds).encode("ascii")
+
+              objs = [
+                  b"1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n",
+                  b"2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n",
+                  b"3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >> endobj\n",
+                  b"4 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n",
+                  b"5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >> endobj\n",
+                  b"6 0 obj << /Length " + str(len(stream)).encode("ascii") + b" >> stream\n" + stream + b"\nendstream endobj\n",
+              ]
+              out = bytearray(b"%PDF-1.4\n")
+              offsets = [0]
+              for obj in objs:
+                  offsets.append(len(out))
+                  out.extend(obj)
+              xref_pos = len(out)
+              out.extend(f"xref\n0 {len(offsets)}\n0000000000 65535 f \n".encode("ascii"))
+              for off in offsets[1:]:
+                  out.extend(f"{off:010d} 00000 n \n".encode("ascii"))
+              out.extend(f"trailer << /Size {len(offsets)} /Root 1 0 R >>\nstartxref\n{xref_pos}\n%%EOF\n".encode("ascii"))
+              return bytes(out)
+
+          def build_clean_xlsx(dest_path):
+              thumb_png = build_spreadsheet_thumb_png()
+              with zipfile.ZipFile(dest_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+                  zf.writestr(
+                      "[Content_Types].xml",
+                      '<?xml version="1.0" encoding="UTF-8"?>'
+                      '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+                      '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+                      '<Default Extension="xml" ContentType="application/xml"/>'
+                      '<Default Extension="png" ContentType="image/png"/>'
+                      '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+                      '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+                      '</Types>',
+                  )
+                  zf.writestr(
+                      "_rels/.rels",
+                      '<?xml version="1.0" encoding="UTF-8"?>'
+                      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+                      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'
+                      '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/thumbnail" Target="docProps/thumbnail.png"/>'
+                      '</Relationships>',
+                  )
+                  zf.writestr(
+                      "xl/workbook.xml",
+                      '<?xml version="1.0" encoding="UTF-8"?>'
+                      '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+                      'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+                      '<sheets><sheet name="Summary" sheetId="1" r:id="rId1"/></sheets></workbook>',
+                  )
+                  zf.writestr(
+                      "xl/_rels/workbook.xml.rels",
+                      '<?xml version="1.0" encoding="UTF-8"?>'
+                      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+                      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
+                      '</Relationships>',
+                  )
+                  zf.writestr(
+                      "xl/worksheets/sheet1.xml",
+                      '<?xml version="1.0" encoding="UTF-8"?>'
+                      '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+                      '<sheetData>'
+                      '<row r="1"><c r="A1" t="inlineStr"><is><t>Item</t></is></c><c r="B1" t="inlineStr"><is><t>Amount</t></is></c></row>'
+                      '<row r="2"><c r="A2" t="inlineStr"><is><t>Design</t></is></c><c r="B2"><v>420</v></c></row>'
+                      '<row r="3"><c r="A3" t="inlineStr"><is><t>Engineering</t></is></c><c r="B3"><v>860</v></c></row>'
+                      '<row r="4"><c r="A4" t="inlineStr"><is><t>QA</t></is></c><c r="B4"><v>310</v></c></row>'
+                      '</sheetData></worksheet>',
+                  )
+                  zf.writestr("docProps/thumbnail.png", thumb_png)
+
+          def copy_hwpx_with_preview(src_hwpx, dest_hwpx, preview_text):
+              with zipfile.ZipFile(src_hwpx, "r") as zin, zipfile.ZipFile(dest_hwpx, "w", compression=zipfile.ZIP_DEFLATED) as zout:
+                  wrote_txt = False
+                  for item in zin.infolist():
+                      if item.filename == "Preview/PrvText.txt":
+                          zout.writestr("Preview/PrvText.txt", preview_text.encode("utf-8"))
+                          wrote_txt = True
+                      else:
+                          zout.writestr(item, zin.read(item.filename))
+                  if not wrote_txt:
+                      zout.writestr("Preview/PrvText.txt", preview_text.encode("utf-8"))
+
+          MD_SAMPLE = {
+              "ko-KR": (
+                  "# 주간 프로젝트 메모\n\n"
+                  "## 이번 주 핵심 안건\n"
+                  "- 모바일 1판 iOS · Android 출시 최종 점검\n"
+                  "- 한글(HWP·HWPX) 읽기 화면 표 조판 개선\n"
+                  "- PDF 인쇄 및 문서 썸네일 미리보기 적용\n\n"
+                  "## 다음 일정\n"
+                  "1. 스토어 스크린샷 및 메타데이터 검수\n"
+                  "2. 내부 테스트 배포 및 피드백 반영\n"
+              ),
+              "en-US": (
+                  "# Weekly Project Notes\n\n"
+                  "## Key Highlights\n"
+                  "- Mobile v1 release readiness for iOS and Android\n"
+                  "- Improved reading view layout for Hangul documents\n"
+                  "- Unified PDF export, print, and document thumbnails\n\n"
+                  "## Next Steps\n"
+                  "1. Finalize App Store screenshots and metadata\n"
+                  "2. Roll out beta build and gather feedback\n"
+              ),
+          }
+
+          HWPX_PREVIEW_TEXT = {
+              "ko-KR": (
+                  "이음오피스 모바일 안내\n"
+                  "한글(HWP·HWPX), 워드, 엑셀, 파워포인트, PDF, 마크다운 문서를 한 앱에서 열고 편집합니다.\n"
+                  "작은 화면에서는 읽기 화면으로 편하게 보고, 필요할 때 쪽 화면으로 바로 전환하세요."
+              ),
+              "en-US": (
+                  "Welcome to IeumOffice Mobile\n"
+                  "Open and edit Hangul (HWP/HWPX), Word, Excel, PowerPoint, PDF, and Markdown in one app.\n"
+                  "Read comfortably in Reading view and switch directly to Page view whenever needed."
+              ),
+          }
+
+          def seed_app_container(udid, loc_tag, short_lang):
+              rc, out, err = -1, "", ""
+              for attempt in range(1, 5):
+                  rc, out, err = run_cmd(["xcrun", "simctl", "get_app_container", udid, bundle_id, "data"], timeout=60)
+                  if rc == 0 and out.strip():
+                      break
+                  trace(f"  get_app_container attempt {attempt} failed (rc={rc}): {err.strip()[:120]}")
+                  time.sleep(3.0)
+              if rc != 0 or not out.strip():
+                  raise RuntimeError(f"get_app_container failed after retries (rc={rc}): {err}")
+              data_dir = Path(out.strip())
+              samples_dir = data_dir / "Documents" / "Samples"
+              samples_dir.mkdir(parents=True, exist_ok=True)
+
+              src_hwpx = repo_root / "apps/mobile/tests/fixtures/flow-fidelity-repro.hwpx"
+              if short_lang == "ko":
+                  names = tuple(
+                      unicodedata.normalize("NFC", s)
+                      for s in (
+                          "이음오피스 시작하기.hwpx",
+                          "2026년 2분기 업무 보고서.pdf",
+                          "주간 프로젝트 메모.md",
+                          "월간 예산 정리표.xlsx",
+                      )
+                  )
+              else:
+                  names = (
+                      "Welcome to IeumOffice.hwpx",
+                      "Q2 Operations Report.pdf",
+                      "Weekly Project Notes.md",
+                      "Monthly Budget Sheet.xlsx",
+                  )
+
+              hwpx_path = samples_dir / names[0]
+              pdf_path = samples_dir / names[1]
+              md_path = samples_dir / names[2]
+              xlsx_path = samples_dir / names[3]
+
+              copy_hwpx_with_preview(src_hwpx, hwpx_path, HWPX_PREVIEW_TEXT[loc_tag])
+              pdf_bytes = build_clean_pdf(
+                  "Q2 Operations Report" if short_lang == "en" else "2026 Q2 Project Brief",
+                  "IeumOffice Mobile  |  Document Overview",
+                  [
+                      ("Hangul & Office Readers", "Ready", "100%"),
+                      ("PDF Export & AirPrint", "Ready", "100%"),
+                      ("Offline Document Storage", "Verified", "100%"),
+                      ("Tablet Reading Layout", "Verified", "100%"),
+                  ],
+              )
+              pdf_path.write_bytes(pdf_bytes)
+              md_path.write_text(MD_SAMPLE[loc_tag], encoding="utf-8")
+              build_clean_xlsx(xlsx_path)
+
+              now_ms = int(time.time() * 1000)
+
+              recent_entries = [
+                  {
+                      "id": "demo-hwpx",
+                      "doc_key": "demo-hwpx",
+                      "uri": hwpx_path.as_uri(),
+                      "name": names[0],
+                      "format": "hwpx",
+                      "opened_at": now_ms - 180_000,
+                  },
+                  {
+                      "id": "demo-pdf",
+                      "doc_key": "demo-pdf",
+                      "uri": pdf_path.as_uri(),
+                      "name": names[1],
+                      "format": "pdf",
+                      "opened_at": now_ms - 1_500_000,
+                  },
+                  {
+                      "id": "demo-md",
+                      "doc_key": "demo-md",
+                      "uri": md_path.as_uri(),
+                      "name": names[2],
+                      "format": "md",
+                      "opened_at": now_ms - 5_400_000,
+                  },
+                  {
+                      "id": "demo-xlsx",
+                      "doc_key": "demo-xlsx",
+                      "uri": xlsx_path.as_uri(),
+                      "name": names[3],
+                      "format": "xlsx",
+                      "opened_at": now_ms - 86_400_000,
+                  },
+              ]
+
+              prefs = {
+                  "lang": short_lang,
+                  "theme": "system",
+                  "hwpDefaultFormat": "hwpx",
+                  "aiEnabled": False,
+                  "editorsOff": [],
+                  "homeKindsHidden": [],
+                  "homeKindsOrder": [],
+                  "keepScreenOnWhileReading": True,
+                  "firstRunDone": True,
+                  "tipsSeen": ["editButton", "flowView", "firstEdit", "firstKeyboard"],
+                  "lastSeenVersion": "0.1.0",
+              }
+
+              # Write to both Application Support/<bundle_id> (Tauri iOS app_data_dir)
+              # and Application Support root so lookup succeeds regardless of layout.
+              for target_dir in (
+                  data_dir / "Library" / "Application Support" / bundle_id,
+                  data_dir / "Library" / "Application Support",
+              ):
+                  target_dir.mkdir(parents=True, exist_ok=True)
+                  (target_dir / "prefs.json").write_text(json.dumps(prefs, ensure_ascii=False, indent=2), encoding="utf-8")
+                  (target_dir / "recent.json").write_text(json.dumps(recent_entries, ensure_ascii=False, indent=2), encoding="utf-8")
+
+              trace(f"  Seeded container {data_dir} with 4 samples + prefs.json + recent.json")
+              return data_dir
+
+          DEVICES = [
+              ("iphone-medium", ["iPhone 17 Pro", "iPhone 17", "iPhone 16 Pro", "iPhone 16", "iPhone 15 Pro", "iPhone 15", "iPhone 14 Pro"]),
+              ("ipad-13", ["iPad Pro 13-inch (M5)", "iPad Pro 13-inch", "13-inch"]),
+          ]
+          LOCALES = [
+              ("ko-KR", "ko_KR", ["ko-KR", "ko", "en"], "ko"),
+              ("en-US", "en_US", ["en-US", "en"], "en"),
+          ]
+
+          report = {"runs": []}
+
+          for dev_key, dev_prefs in DEVICES:
+              is_ipad = dev_key.startswith("ipad")
+              rt, dev_name, udid = pick_sim_device(dev_prefs, exact_match=not is_ipad)
+              trace(f"=== Store Shots Device: {dev_key} -> {dev_name} ({rt}) [{udid}] ===")
+              run_cmd(["xcrun", "simctl", "boot", udid], timeout=45)
+              run_cmd(["xcrun", "simctl", "bootstatus", udid, "-b"], timeout=180)
+              time.sleep(6.0)
+              apply_clean_status_bar(udid)
+
+              try:
+                  for loc_tag, apple_locale, apple_langs, short_lang in LOCALES:
+                      out_dir = shots_root / dev_key / loc_tag
+                      out_dir.mkdir(parents=True, exist_ok=True)
+                      run_info = {
+                          "device_key": dev_key,
+                          "device_name": dev_name,
+                          "runtime": rt,
+                          "udid": udid,
+                          "locale": loc_tag,
+                          "shots": [],
+                          "checks": {},
+                          "errors": [],
+                      }
+                      trace(f"--- Capturing {dev_key} / {loc_tag} ---")
+
+                      run_cmd(["xcrun", "simctl", "terminate", udid, bundle_id], timeout=15)
+                      run_cmd(["xcrun", "simctl", "uninstall", udid, bundle_id], timeout=30)
+                      run_cmd(["xcrun", "simctl", "install", udid, app_path], timeout=60)
+
+                      run_cmd(["xcrun", "simctl", "spawn", udid, "defaults", "write", "-g", "AppleLanguages", "-array", *apple_langs], timeout=15)
+                      run_cmd(["xcrun", "simctl", "spawn", udid, "defaults", "write", "-g", "AppleLocale", "-string", apple_locale], timeout=15)
+                      # Restart remote sheet daemons so Print/Share UI matches the newly written locale.
+                      run_cmd(["xcrun", "simctl", "spawn", udid, "killall", "-9", "sharinguiservice", "PrintCenter"], timeout=10)
+                      run_cmd(["xcrun", "simctl", "ui", udid, "appearance", "light"], timeout=15)
+                      apply_clean_status_bar(udid)
+
+                      seed_app_container(udid, loc_tag, short_lang)
+
+                      def launch_app_once():
+                          for launch_try in range(1, 3):
+                              rc_l, out_l, err_l = run_cmd([
+                                  "xcrun", "simctl", "launch", udid, bundle_id,
+                                  "-AppleLanguages", f"({loc_tag})",
+                                  "-AppleLocale", apple_locale,
+                              ], timeout=90)
+                              if rc_l == 0:
+                                  return True, out_l
+                              trace(f"  launch attempt {launch_try} failed (rc={rc_l}): {err_l[:120]}")
+                              time.sleep(5.0)
+                          return False, err_l
+
+                      ok_l, info_l = launch_app_once()
+                      if not ok_l:
+                          msg = f"launch failed: {info_l}"
+                          trace(f"  [ERROR] {msg}")
+                          run_info["errors"].append(msg)
+                          report["runs"].append(run_info)
+                          continue
+
+                      time.sleep(3.5)
+                      insp = connect_inspector(udid)
+                      if not insp:
+                          msg = "WebInspector failed to connect"
+                          trace(f"  [ERROR] {msg}")
+                          run_info["errors"].append(msg)
+                          report["runs"].append(run_info)
+                          continue
+
+                      # Re-apply 9:41 status bar AFTER SpringBoard and the app are awake
+                      # so iPad ko-KR never falls back to system clock time.
+                      apply_clean_status_bar(udid)
+                      time.sleep(1.5)
+
+                      try:
+                          # Ensure Home screen is ready (and skip FirstRun if somehow shown)
+                          if wait_visible(insp, ['[data-testid="home-run-first-start"]'], timeout_s=3.0, poll_s=0.4):
+                              trace("  FirstRun overlay appeared unexpectedly; clicking Start")
+                              click_ui(insp, ['[data-testid="home-run-first-start"]'])
+                          if not wait_visible(insp, ['[data-testid="home-recent-list"]', '[data-testid="home-empty-sample"]'], timeout_s=20.0):
+                              run_info["errors"].append("Home list not visible after launch")
+
+                          # Verify active UI language matches requested locale
+                          doc_lang = str(insp.eval_js("document.documentElement.lang || ''") or "")
+                          trace(f"  Active document.documentElement.lang = {doc_lang!r} (want {short_lang!r})")
+                          if not doc_lang.lower().startswith(short_lang):
+                              trace(f"  Switching app language to {short_lang} via Settings...")
+                              click_ui(insp, ['[data-testid="home-tab-settings"]', '[data-testid="home-settings-btn"]'])
+                              if wait_visible(insp, ['[data-testid="settings-lang-select"]'], timeout_s=10.0):
+                                  insp.eval_js(f"""(() => {{
+                                    const sel = document.querySelector('[data-testid="settings-lang-select"]');
+                                    if (!sel) return false;
+                                    const setter = Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, 'value').set;
+                                    setter.call(sel, {json.dumps(short_lang)});
+                                    sel.dispatchEvent(new Event('change', {{ bubbles: true }}));
+                                    return true;
+                                  }})()""")
+                                  time.sleep(1.0)
+                              click_ui(insp, ['[data-testid="settings-back-btn"]', 'header button'], ["뒤로", "Back"])
+                              wait_visible(insp, ['[data-testid="home-recent-list"]', '[data-testid="home-empty-sample"]'], timeout_s=12.0)
+
+                          # Install lightweight read-only diagnostics hook for toasts, console errors,
+                          # and print/share IPC lifecycles.
+                          def install_shot_diag(client):
+                              try:
+                                  client.eval_js("""(() => {
+                                    if (window.__ieumShotDiag) return true;
+                                    const d = { toasts: [], errors: [], ipc: [], inFlight: {} };
+                                    window.__ieumShotDiag = d;
+                                    const origErr = console.error.bind(console);
+                                    console.error = (...args) => {
+                                      try { d.errors.push(args.map(a => String(a)).join(' ').slice(0, 300)); } catch {}
+                                      return origErr(...args);
+                                    };
+                                    window.addEventListener('unhandledrejection', (e) => {
+                                      try { d.errors.push('unhandledrejection: ' + String(e.reason).slice(0, 300)); } catch {}
+                                    });
+                                    const obs = new MutationObserver(() => {
+                                      const el = document.querySelector('[data-testid="mobile-toast"]');
+                                      if (el) {
+                                        const txt = (el.innerText || '').trim();
+                                        if (txt && d.toasts[d.toasts.length - 1] !== txt) d.toasts.push(txt);
+                                      }
+                                    });
+                                    obs.observe(document.body, { childList: true, subtree: true, characterData: true });
+                                    const ti = window.__TAURI_INTERNALS__;
+                                    if (ti && typeof ti.invoke === 'function' && !ti.__ieumWrapped) {
+                                      const origInvoke = ti.invoke.bind(ti);
+                                      ti.__ieumWrapped = true;
+                                      ti.invoke = function(cmd, args, options) {
+                                        const track = typeof cmd === 'string' && (cmd.includes('print') || cmd.includes('share'));
+                                        const id = track ? (cmd + '#' + (d.ipc.length + 1)) : null;
+                                        if (track) {
+                                          d.inFlight[id] = Date.now();
+                                          d.ipc.push({ id, cmd, state: 'pending' });
+                                        }
+                                        const p = origInvoke(cmd, args, options);
+                                        if (track && p && typeof p.then === 'function') {
+                                          return p.then(
+                                            (val) => {
+                                              delete d.inFlight[id];
+                                              d.ipc.push({ id, cmd, state: 'ok' });
+                                              return val;
+                                            },
+                                            (err) => {
+                                              delete d.inFlight[id];
+                                              d.ipc.push({ id, cmd, state: 'err', err: String(err && (err.message || err.detail || JSON.stringify(err)) || err).slice(0, 300) });
+                                              throw err;
+                                            }
+                                          );
+                                        }
+                                        return p;
+                                      };
+                                    }
+                                    return true;
+                                  })()""")
+                              except Exception as exc:
+                                  trace(f"  install_shot_diag warning: {exc}")
+
+                          install_shot_diag(insp)
+
+                          # Switch Home recent list to Card Grid view so document thumbnails stand out clearly
+                          try:
+                              cur_view = insp.eval_js("document.querySelector('[data-testid=\"home-recent-list\"]')?.getAttribute('data-view') || ''")
+                          except Exception:
+                              cur_view = ""
+                          if cur_view != "grid":
+                              click_ui(insp, ['[data-testid="home-view-mode-btn"]'])
+                              time.sleep(1.0)
+
+                          # Wait up to 20s for lazy document thumbnails (PDFKit + HWPX + MD + XLSX) to render
+                          thumb_info = {}
+                          thumb_deadline = time.time() + 20.0
+                          while time.time() < thumb_deadline:
+                              try:
+                                  thumb_info = insp.eval_js("""(() => {
+                                    const list = document.querySelector('[data-testid="home-recent-list"]');
+                                    const thumbs = Array.from(document.querySelectorAll('[data-testid^="home-file-thumb-"]'));
+                                    const items = thumbs.map(el => {
+                                      const img = el.querySelector('img');
+                                      return {
+                                        id: el.getAttribute('data-testid'),
+                                        kind: el.getAttribute('data-thumb-kind'),
+                                        imgReady: img ? (img.complete && img.naturalWidth > 0) : null,
+                                      };
+                                    });
+                                    const readyCount = items.filter(x => x.kind === 'text' || (x.kind === 'image' && x.imgReady)).length;
+                                    return { view: list ? list.getAttribute('data-view') : null, count: items.length, readyCount, items };
+                                  })()""", timeout_s=25.0) or {}
+                                  if thumb_info.get("count", 0) >= 4 and thumb_info.get("readyCount", 0) >= 4:
+                                      break
+                              except Exception as exc:
+                                  trace(f"  thumbnail poll transient error: {exc}")
+                              time.sleep(1.0)
+                          run_info["checks"]["home_thumbnails"] = thumb_info
+                          trace(f"  Home thumbnails: view={thumb_info.get('view')} ready={thumb_info.get('readyCount')}/{thumb_info.get('count')} items={thumb_info.get('items')}")
+
+                          # Scene 1: Home (recent docs + thumbnails, zero tips/toasts)
+                          clean1 = dismiss_tips_and_check_clean(insp)
+                          run_info["checks"]["01_home_clean"] = clean1
+                          apply_clean_status_bar(udid)
+                          time.sleep(1.2)
+                          s1 = take_shot(udid, out_dir / "01-home.png")
+                          s1["ready"] = (thumb_info.get("readyCount", 0) >= 3) and not clean1.get("tip") and not clean1.get("toast")
+                          run_info["shots"].append(s1)
+                          trace(f"  [SHOT] 01-home.png ok={s1['ok']} ready={s1['ready']} {s1['width']}x{s1['height']} ct={s1['color_type']}")
+
+                          # Scene 2: Sample HWP Reading View (flow view; tablet 40rem centered)
+                          opened_hwpx = click_ui(insp, [
+                              '[data-testid="home-file-row-open-recent:demo-hwpx"]',
+                              '[data-testid="home-empty-sample"]',
+                          ])
+                          trace(f"  Opened HWPX via: {opened_hwpx}")
+                          wait_visible(
+                              insp,
+                              ['[data-testid="view-tool-pageView"]', '[data-testid="view-tool-flowView"]'],
+                              ["쪽 화면", "Page view", "읽기 화면", "Reading view"],
+                              timeout_s=35.0,
+                          )
+                          if wait_visible(insp, ['[data-testid="view-tool-flowView"]'], ["읽기 화면", "Reading view"], timeout_s=1.5, poll_s=0.3):
+                              trace("  HWP opened in Page view (tablet default); switching to Reading view for 02-hwp-reading.png")
+                              click_ui(insp, ['[data-testid="view-tool-flowView"]'], ["읽기 화면", "Reading view"])
+                          flow_ok = wait_hwp_flow(insp, timeout_s=35.0)
+                          clean2 = dismiss_tips_and_check_clean(insp)
+                          flow_metrics = insp.eval_js("""(() => {
+                            const f = document.querySelector('iframe.mobile-hwp-flow-frame');
+                            if (!f || !f.contentDocument) return null;
+                            const body = f.contentDocument.body;
+                            const st = f.contentWindow.getComputedStyle(body);
+                            const main = body.firstElementChild;
+                            const mr = main ? main.getBoundingClientRect() : null;
+                            return {
+                              viewportW: window.innerWidth,
+                              bodyMaxW: st.maxWidth,
+                              mainW: mr ? Math.round(mr.width) : null,
+                              mainLeft: mr ? Math.round(mr.left) : null,
+                            };
+                          })()""")
+                          run_info["checks"]["02_hwp_reading"] = {"clean": clean2, "metrics": flow_metrics}
+                          trace(f"  02-hwp-reading metrics={flow_metrics} clean={clean2}")
+                          time.sleep(1.8)
+                          s2 = take_shot(udid, out_dir / "02-hwp-reading.png")
+                          s2["ready"] = flow_ok and not clean2.get("tip")
+                          run_info["shots"].append(s2)
+                          trace(f"  [SHOT] 02-hwp-reading.png ok={s2['ok']} ready={s2['ready']} {s2['width']}x{s2['height']} ct={s2['color_type']}")
+
+                          # Scene 3: Sample HWP Page View
+                          click_ui(insp, ['[data-testid="view-tool-pageView"]'], ["쪽 화면", "Page view"])
+                          page_ok = wait_hwp_page(insp, timeout_s=35.0)
+                          clean3 = dismiss_tips_and_check_clean(insp)
+                          run_info["checks"]["03_hwp_page_clean"] = clean3
+                          time.sleep(2.2)
+                          s3 = take_shot(udid, out_dir / "03-hwp-page.png")
+                          s3["ready"] = page_ok and not clean3.get("tip")
+                          run_info["shots"].append(s3)
+                          trace(f"  [SHOT] 03-hwp-page.png ok={s3['ok']} ready={s3['ready']} {s3['width']}x{s3['height']} ct={s3['color_type']}")
+
+                          # Scene 5: [...] More sheet (Document + File sections with Print & Share as PDF)
+                          click_ui(insp, ['[data-testid="editor-more-btn"]'])
+                          more_ok = bool(wait_visible(insp, ['[data-testid="editor-more-sheet"]'], timeout_s=10.0))
+                          time.sleep(1.2)
+                          s5 = take_shot(udid, out_dir / "05-more-sheet.png")
+                          s5["ready"] = more_ok
+                          run_info["shots"].append(s5)
+                          trace(f"  [SHOT] 05-more-sheet.png ok={s5['ok']} ready={more_ok} {s5['width']}x{s5['height']} ct={s5['color_type']}")
+
+                          # Scene 6: Print / Share as PDF native iOS system sheet.
+                          # Trigger native AirPrint directly from the seeded PDF document (mobile_print_session_pdf
+                          # -> UIPrintInteractionController) because HWP SVG export currently hangs exportingPdfRef.
+                          def read_shot_diag(client):
+                              try:
+                                  return client.eval_js("window.__ieumShotDiag || null", timeout_s=10.0) or {}
+                              except Exception as exc:
+                                  return {"eval_error": str(exc)}
+
+                          def wait_native_sheet_presented(client, wait_s=15.0):
+                              deadline = time.time() + wait_s
+                              last_diag = {}
+                              last_ax = []
+                              while time.time() < deadline:
+                                  time.sleep(1.5)
+                                  last_diag = read_shot_diag(client)
+                                  in_flight = last_diag.get("inFlight") or {}
+                                  ipc = last_diag.get("ipc") or []
+                                  pending_native = [
+                                      k for k in in_flight
+                                      if "print_stage_finish" in k or "print_session_pdf" in k or "share_file" in k
+                                  ]
+                                  if pending_native:
+                                      time.sleep(3.0)
+                                      return "ipc_pending:" + pending_native[0], last_diag, describe_ax_nodes(udid)
+                                  if last_diag.get("eval_error"):
+                                      time.sleep(2.5)
+                                      return "webview_paused_modal", last_diag, describe_ax_nodes(udid)
+                                  last_ax = describe_ax_nodes(udid)
+                                  hit = find_ax_button(last_ax, [
+                                      "프린트 옵션", "Print Options", "프린터", "Printer",
+                                      "프린트", "Print", "매수", "Copies", "AirDrop",
+                                  ])
+                                  if hit:
+                                      time.sleep(2.5)
+                                      return f"ax:{hit['label'] or hit['title']}", last_diag, last_ax
+                                  errs = [x for x in ipc if x.get("state") == "err"]
+                                  toasts = last_diag.get("toasts") or []
+                                  if errs or any(("실패" in t or "못" in t or "could not" in t.lower() or "failed" in t.lower()) for t in toasts):
+                                      return None, last_diag, last_ax
+                              return None, last_diag, last_ax
+
+                          # Close [...] More sheet on HWP and return to Home first
+                          click_ui(insp, ['[data-testid="editor-more-sheet"] header button'])
+                          time.sleep(0.6)
+                          click_ui(insp, ['[data-testid="editor-back-btn"]'])
+                          wait_visible(insp, ['[data-testid="home-recent-list"]'], timeout_s=15.0)
+                          time.sleep(0.8)
+
+                          # Open seeded PDF document and invoke [⋯] -> Print (native iOS Print sheet),
+                          # falling back to Share sheet only if Print rejects on simulator.
+                          print_sheet_kind = None
+                          pdf_print_diag = None
+                          share_diag = None
+                          ax_nodes_print = []
+                          if click_ui(insp, ['[data-testid="home-file-row-open-recent:demo-pdf"]']):
+                              if wait_visible(insp, ['[data-testid="editor-more-btn"]'], timeout_s=15.0):
+                                  time.sleep(2.0)
+                                  click_ui(insp, ['[data-testid="editor-more-btn"]'])
+                                  if wait_visible(insp, ['[data-testid="editor-print-btn"]'], timeout_s=8.0):
+                                      try:
+                                          insp.eval_js("if (window.__ieumShotDiag) { window.__ieumShotDiag.toasts = []; window.__ieumShotDiag.ipc = []; window.__ieumShotDiag.inFlight = {}; }", timeout_s=10.0)
+                                      except Exception:
+                                          pass
+                                      click_ui(insp, ['[data-testid="editor-print-btn"]'])
+                                      print_sheet_kind, pdf_print_diag, ax_nodes_print = wait_native_sheet_presented(insp, wait_s=15.0)
+                                      trace(f"  PDF print result={print_sheet_kind} diag={pdf_print_diag}")
+                              if not print_sheet_kind and wait_visible(insp, ['[data-testid="editor-more-btn"]'], timeout_s=4.0):
+                                  click_ui(insp, ['[data-testid="editor-more-btn"]'])
+                                  if wait_visible(insp, ['[data-testid="editor-sheet-share-btn"]'], timeout_s=6.0):
+                                      click_ui(insp, ['[data-testid="editor-sheet-share-btn"]'])
+                                      print_sheet_kind, share_diag, ax_nodes_print = wait_native_sheet_presented(insp, wait_s=12.0)
+                                      trace(f"  PDF share fallback result={print_sheet_kind} diag={share_diag}")
+                                      if not print_sheet_kind:
+                                          time.sleep(2.5)
+                                          print_sheet_kind = "share_sheet_timed"
+
+                          s6 = take_shot(udid, out_dir / "06-print-share.png")
+                          s6["ready"] = bool(print_sheet_kind)
+                          run_info["checks"]["06_print_share"] = {
+                              "kind": print_sheet_kind or "not_presented",
+                              "pdf_print_diag": pdf_print_diag,
+                              "share_diag": share_diag,
+                              "ax_sample": [
+                                  f"{n['type']}[{n['label'] or n['title']!r} @({n['cx']},{n['cy']})]"
+                                  for n in ax_nodes_print if (n["label"] or n["title"]) and n["w"] > 0
+                              ][:25],
+                          }
+                          run_info["shots"].append(s6)
+                          trace(f"  [SHOT] 06-print-share.png ok={s6['ok']} kind={print_sheet_kind} {s6['width']}x{s6['height']} ct={s6['color_type']}")
+
+                          # Always relaunch the app cleanly after capturing a native iOS modal sheet
+                          # so no remote Share/Print sheet can ever linger over scenes 04, 07, and 08.
+                          trace("  Relaunching app cleanly after native Print/Share sheet capture...")
+                          try:
+                              insp.close()
+                          except Exception:
+                              pass
+                          run_cmd(["xcrun", "simctl", "terminate", udid, bundle_id], timeout=15)
+                          time.sleep(1.5)
+                          ok_rl, err_rl = launch_app_once()
+                          if not ok_rl:
+                              raise RuntimeError(f"relaunch after print sheet failed: {err_rl}")
+                          time.sleep(3.5)
+                          insp = connect_inspector(udid)
+                          if not insp:
+                              raise RuntimeError("WebInspector failed to reconnect after relaunch")
+                          install_shot_diag(insp)
+                          apply_clean_status_bar(udid)
+                          wait_visible(insp, ['[data-testid="home-fab"]'], timeout_s=20.0)
+                          try:
+                              if insp.eval_js("document.querySelector('[data-testid=\"home-recent-list\"]')?.getAttribute('data-view') || ''") != "grid":
+                                  click_ui(insp, ['[data-testid="home-view-mode-btn"]'])
+                                  time.sleep(1.0)
+                          except Exception:
+                              pass
+
+                          dismiss_tips_and_check_clean(insp, wait_toast_s=5.0)
+                          time.sleep(0.8)
+
+                          # Scene 4: [+] Create sheet (verify last button is not clipped)
+                          click_ui(insp, ['[data-testid="home-fab"]'])
+                          create_ok = bool(wait_visible(insp, ['[data-testid="home-create-sheet"]'], timeout_s=10.0))
+                          time.sleep(1.2)
+                          sheet_metrics = insp.eval_js("""(() => {
+                            const sheet = document.querySelector('[data-testid="home-create-sheet"]');
+                            const lastBtn = document.querySelector('[data-testid="home-create-add-folder"]')
+                              || Array.from(document.querySelectorAll('.home-frame-create-action')).slice(-1)[0];
+                            const sr = sheet ? sheet.getBoundingClientRect() : null;
+                            const lr = lastBtn ? lastBtn.getBoundingClientRect() : null;
+                            return {
+                              innerH: window.innerHeight,
+                              sheetTop: sr ? Math.round(sr.top) : null,
+                              sheetBottom: sr ? Math.round(sr.bottom) : null,
+                              lastBtnId: lastBtn ? lastBtn.getAttribute('data-testid') : null,
+                              lastBtnBottom: lr ? Math.round(lr.bottom) : null,
+                              clipped: lr ? lr.bottom > window.innerHeight - 2 : null,
+                            };
+                          })()""")
+                          run_info["checks"]["04_create_sheet"] = sheet_metrics
+                          trace(f"  04-create-sheet metrics={sheet_metrics}")
+                          s4 = take_shot(udid, out_dir / "04-create-sheet.png")
+                          s4["ready"] = create_ok and not (sheet_metrics or {}).get("clipped")
+                          run_info["shots"].append(s4)
+                          trace(f"  [SHOT] 04-create-sheet.png ok={s4['ok']} ready={s4['ready']} {s4['width']}x{s4['height']} ct={s4['color_type']}")
+
+                          # Close [+] Create sheet before opening seeded Markdown note
+                          click_ui(insp, ['[data-testid="home-create-sheet"] header button'])
+                          time.sleep(0.8)
+
+                          # Scene 7: Markdown Editing (open seeded localized note -> Edit mode, zero tip bubbles)
+                          opened_md = click_ui(insp, ['[data-testid="home-file-row-open-recent:demo-md"]'])
+                          trace(f"  Opened seeded MD via: {opened_md}")
+                          md_ok = False
+                          if opened_md and wait_visible(insp, ['[data-testid="editor-mode-toggle"]'], timeout_s=15.0):
+                              click_ui(insp, ['[data-testid="editor-mode-toggle"]'])
+                              md_ok = bool(wait_visible(insp, ['[data-testid="markdown-editor-textarea"]'], timeout_s=15.0))
+                          if not md_ok:
+                              # Fallback via [+] -> New Markdown
+                              click_ui(insp, ['[data-testid="home-fab"]'])
+                              if wait_visible(insp, ['[data-testid="home-create-md"]'], timeout_s=8.0):
+                                  click_ui(insp, ['[data-testid="home-create-md"]'])
+                                  md_ok = bool(wait_visible(insp, ['[data-testid="markdown-editor-textarea"]'], timeout_s=15.0))
+                                  if md_ok:
+                                      sample_md = MD_SAMPLE[loc_tag]
+                                      insp.eval_js(f"""(() => {{
+                                        const ta = document.querySelector('[data-testid="markdown-editor-textarea"]');
+                                        if (!ta) return false;
+                                        const setter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value').set;
+                                        setter.call(ta, {json.dumps(sample_md, ensure_ascii=False)});
+                                        ta.dispatchEvent(new Event('input', {{ bubbles: true }}));
+                                        return true;
+                                      }})()""")
+                          if md_ok:
+                              insp.eval_js("document.querySelector('[data-testid=\"markdown-editor-textarea\"]')?.blur();")
+                          clean7 = dismiss_tips_and_check_clean(insp)
+                          run_info["checks"]["07_markdown_clean"] = clean7
+                          time.sleep(1.8)
+                          s7 = take_shot(udid, out_dir / "07-markdown-edit.png")
+                          s7["ready"] = md_ok and not clean7.get("tip")
+                          run_info["shots"].append(s7)
+                          trace(f"  [SHOT] 07-markdown-edit.png ok={s7['ok']} ready={s7['ready']} {s7['width']}x{s7['height']} ct={s7['color_type']}")
+
+                          # Return to Home from Markdown editor
+                          click_ui(insp, ['[data-testid="editor-back-btn"]'])
+                          time.sleep(0.8)
+                          if wait_visible(insp, [], ["저장 안 함", "Discard"], timeout_s=2.5, poll_s=0.4):
+                              click_ui(insp, [], ["저장 안 함", "Discard"])
+                          wait_visible(insp, ['[data-testid="home-recent-list"]', '[data-testid="home-fab"]'], timeout_s=12.0)
+
+                          # Scene 8: Dark Mode Home (recent docs + thumbnails in dark theme, clean 9:41)
+                          run_cmd(["xcrun", "simctl", "ui", udid, "appearance", "dark"], timeout=15)
+                          apply_clean_status_bar(udid)
+                          time.sleep(2.2)
+                          bg_dark = str(insp.eval_js("window.getComputedStyle(document.body).backgroundColor || ''") or "")
+                          trace(f"  Dark Home body backgroundColor = {bg_dark}")
+                          if "255, 255, 255" in bg_dark or "248, 250, 252" in bg_dark:
+                              trace("  Switching theme to dark explicitly via Settings...")
+                              click_ui(insp, ['[data-testid="home-tab-settings"]', '[data-testid="home-settings-btn"]'])
+                              if wait_visible(insp, ['[data-testid="settings-theme-select"]'], timeout_s=10.0):
+                                  insp.eval_js("""(() => {
+                                    const sel = document.querySelector('[data-testid="settings-theme-select"]');
+                                    if (!sel) return false;
+                                    const setter = Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, 'value').set;
+                                    setter.call(sel, 'dark');
+                                    sel.dispatchEvent(new Event('change', { bubbles: true }));
+                                    return true;
+                                  })()""")
+                                  time.sleep(1.0)
+                              click_ui(insp, ['[data-testid="settings-back-btn"]', 'header button'], ["뒤로", "Back"])
+                              wait_visible(insp, ['[data-testid="home-recent-list"]'], timeout_s=12.0)
+                              bg_dark = str(insp.eval_js("window.getComputedStyle(document.body).backgroundColor || ''") or "")
+                          if insp.eval_js("document.querySelector('[data-testid=\"home-recent-list\"]')?.getAttribute('data-view') || ''") != "grid":
+                              click_ui(insp, ['[data-testid="home-view-mode-btn"]'])
+                              time.sleep(1.0)
+                          clean8 = dismiss_tips_and_check_clean(insp)
+                          apply_clean_status_bar(udid)
+                          time.sleep(1.5)
+                          run_info["checks"]["08_dark_home"] = {"bg": bg_dark, "clean": clean8}
+                          s8 = take_shot(udid, out_dir / "08-dark-home.png")
+                          s8["ready"] = ("255, 255, 255" not in bg_dark) and not clean8.get("tip") and not clean8.get("toast")
+                          run_info["shots"].append(s8)
+                          trace(f"  [SHOT] 08-dark-home.png ok={s8['ok']} ready={s8['ready']} {s8['width']}x{s8['height']} ct={s8['color_type']} bg={bg_dark}")
+                      except Exception as exc:
+                          trace(f"  [ERROR] Exception during capture: {exc}")
+                          run_info["errors"].append(str(exc))
+                      finally:
+                          # Capture native iOS app logs for this locale (Print/Share/Thumbnail diagnostics)
+                          _, log_out, _ = run_cmd([
+                              "xcrun", "simctl", "spawn", udid, "log", "show", "--last", "4m", "--style", "compact",
+                              "--predicate", 'processImagePath CONTAINS "IeumOffice" OR subsystem BEGINSWITH "com.ieumoffice"',
+                          ], timeout=25)
+                          if log_out:
+                              (logs_dir / f"store-sim-{dev_key}-{loc_tag}.txt").write_text(log_out[-120000:], encoding="utf-8")
+                          try:
+                              insp.close()
+                          except Exception:
+                              pass
+                          run_cmd(["xcrun", "simctl", "terminate", udid, bundle_id], timeout=15)
+
+                      # Order shots 01..08 in summary
+                      run_info["shots"].sort(key=lambda x: x["file"])
+                      report["runs"].append(run_info)
+              finally:
+                  run_cmd(["xcrun", "simctl", "status_bar", udid, "clear"], timeout=15)
+                  run_cmd(["xcrun", "simctl", "shutdown", udid], timeout=30)
+
+          (shots_root / "summary.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+          (logs_dir / "store-shots-trace.txt").write_text("\n".join(trace_lines) + "\n", encoding="utf-8")
+          summary_lines = []
+          for r in report["runs"]:
+              summary_lines.append(f"=== {r['device_key']} ({r['device_name']}, {r['runtime']}) / {r['locale']} ===")
+              for s in r["shots"]:
+                  summary_lines.append(
+                      f"  - {s['file']}: ok={s['ok']} ready={s.get('ready', True)} dims={s['width']}x{s['height']} colorType={s.get('color_type')}"
+                  )
+              if r["errors"]:
+                  summary_lines.append(f"  ERRORS: {r['errors']}")
+          (shots_root / "summary.txt").write_text("\n".join(summary_lines) + "\n", encoding="utf-8")
+          print("\n".join(summary_lines), flush=True)
+          PY
+
+      - name: Upload iOS Store screenshots
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: ieumoffice-mobile-ios-store-shots
+          path: ${{ runner.temp }}/ios-sim-artifacts/store-shots
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Upload iOS Simulator artifacts (screenshots, logs, .app zip)
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: ieumoffice-mobile-ios-sim
+          path: ${{ runner.temp }}/ios-sim-artifacts
+          retention-days: 7
+          if-no-files-found: warn
+
+      - name: Surface a failed mobile unit test run
+        if: ${{ !cancelled() && steps.mobile_unit.outcome == 'failure' }}
+        run: |
+          echo "::error::Mobile unit tests failed; see mobile-unit.log in the Simulator artifact."
+          exit 1

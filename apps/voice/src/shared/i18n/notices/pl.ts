@@ -1,0 +1,32 @@
+import type { zh } from './zh'
+
+export const pl = {
+  noticeAskBreak: 'Nagrywanie trwa dalej po przerwie ({minutes} min)',
+  noticeAskBreakBody: 'Zachować to, co nagrano od tego czasu, czy odrzucić i zakończyć?',
+  noticeAskSleep: 'Nagrywanie zatrzymało się, gdy komputer był uśpiony',
+  noticeAskSleepBody: 'Nagrywać dalej czy zakończyć tutaj?',
+  noticeSwitched: 'Nagrywanie odbywa się teraz innym mikrofonem',
+  noticeNoMicrophone: 'Żaden mikrofon nie działa',
+  noticeNoMicrophoneBody: 'Nagrywanie ruszy dalej, gdy podłączysz mikrofon.',
+  noticeNotAllowed: 'GenOffice nie może używać mikrofonu',
+  noticeNotAllowedBody: 'Zezwól na to w ustawieniach systemu, a nagrywanie ruszy dalej.',
+  noticeNotRecording: 'W tej chwili nic nie jest nagrywane',
+  noticeNotRecordingBody: 'Inny program lub system zajmuje mikrofon.',
+  noticeNoSound: 'Z mikrofonu nie dociera dźwięk',
+  noticeNoSoundBody: 'Sprawdź, czy nie jest wyciszony. Nagrywanie trwa.',
+  noticeNoSpeech: 'Od 30 minut nikt nic nie powiedział',
+  noticeNoSpeechBody: 'Czy nadal nagrywasz?',
+  noticePausedLong: 'Nagrywanie jest wstrzymane od 30 minut',
+  noticePausedLongBody: 'Nagrywać dalej czy zakończyć?',
+  noticeDiskLow: 'Dysk jest prawie pełny',
+  noticeDiskLowBody: 'Gdy zabraknie miejsca, nagranie zostanie zapisane i zakończone.',
+  noticeCannotWrite: 'Nie można zapisać nagrania na dysku',
+  noticeCannotWriteBody: 'Pozostaje w pamięci, a zapis jest ponawiany.',
+  noticeMaySleep: 'Nie udało się zapobiec uśpieniu komputera',
+  noticeMaySleepBody:
+    'Jeśli komputer się uśpi, nagrywanie się zatrzyma. Podczas nagrywania używaj go od czasu do czasu.',
+  noticeLost: 'Nagrywanie zatrzymało się i nie udało się go wznowić',
+  noticeLostBody: 'To, co dotąd nagrano, pozostało. Otwórz nagranie.',
+  noticeEndedDisk: 'Nagrywanie zakończyło się, bo dysk jest pełny',
+  noticeEndedBody: 'To, co nagrano do tej chwili, pozostało.',
+} satisfies Record<keyof typeof zh, string>

@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ieum_voice_channel_recording">التسجيل</string>
+    <string name="ieum_voice_channel_alerts">تنبيهات التسجيل</string>
+    <string name="ieum_voice_recording">جارٍ التسجيل</string>
+    <string name="ieum_voice_paused">متوقف مؤقتًا</string>
+    <string name="ieum_voice_waiting">في انتظار ميكروفون</string>
+    <string name="ieum_voice_waiting_call">يتابع بعد المكالمة أو الصوت الآخر</string>
+    <string name="ieum_voice_saving">جارٍ حفظ التسجيل</string>
+    <string name="ieum_voice_so_far">المسجَّل حتى الآن: %1$s</string>
+    <string name="ieum_voice_finish">إنهاء</string>
+    <string name="ieum_voice_mic_phone">ميكروفون الهاتف</string>
+    <string name="ieum_voice_mic_headset">ميكروفون السماعة</string>
+    <string name="ieum_voice_mic_usb">ميكروفون USB</string>
+
+    <string name="ieum_voice_ask_break">هل تحتفظ بالجزء الذي بعد الانقطاع؟</string>
+    <string name="ieum_voice_ask_break_text">انقطع التسجيل لمدة %1$s وعاد يعمل. المس للاختيار. يستمر التسجيل حتى تختار.</string>
+    <string name="ieum_voice_not_recording">لا يجري أي تسجيل الآن</string>
+    <string name="ieum_voice_not_recording_text">انقطع التسجيل قبل %1$s. يتابع عندما يتوفر الميكروفون.</string>
+    <string name="ieum_voice_no_microphone">لا يعمل أي ميكروفون</string>
+    <string name="ieum_voice_no_microphone_text">يتابع التسجيل فور توفر ميكروفون يعمل.</string>
+    <string name="ieum_voice_not_allowed">الميكروفون غير مسموح به</string>
+    <string name="ieum_voice_not_allowed_text">اسمح به في الإعدادات لمتابعة التسجيل.</string>
+    <string name="ieum_voice_open_app">توقف التسجيل</string>
+    <string name="ieum_voice_open_app_text">المس للمتابعة. ما سُجّل محفوظ.</string>
+    <string name="ieum_voice_no_sound">لا يصل صوت من الميكروفون</string>
+    <string name="ieum_voice_no_sound_text">التسجيل ما زال جاريًا.</string>
+    <string name="ieum_voice_no_speech">ما زال التسجيل جاريًا</string>
+    <string name="ieum_voice_no_speech_text">لم يتكلم أحد منذ 30 دقيقة.</string>
+    <string name="ieum_voice_paused_long">التسجيل ما زال متوقفًا مؤقتًا</string>
+    <string name="ieum_voice_paused_long_text">إنه متوقف مؤقتًا منذ 30 دقيقة.</string>
+    <string name="ieum_voice_disk_low">بقيت مساحة قليلة</string>
+    <string name="ieum_voice_disk_low_text">عند نفادها يُحفظ التسجيل وينتهي.</string>
+    <string name="ieum_voice_cannot_write">لا يمكن حفظ التسجيل</string>
+    <string name="ieum_voice_cannot_write_text">أخلِ بعض المساحة. حتى ذلك الحين يبقى الصوت في الذاكرة.</string>
+    <string name="ieum_voice_switched">تغيّر الميكروفون</string>
+    <string name="ieum_voice_switched_text">يستمر التسجيل عبر: %1$s</string>
+    <string name="ieum_voice_ended">انتهى التسجيل</string>
+    <string name="ieum_voice_ended_text">المس لحفظه.</string>
+    <string name="ieum_voice_ended_disk">انتهى التسجيل: نفدت المساحة</string>
+    <string name="ieum_voice_ended_disk_text">كل ما سبق محفوظ. المس لحفظه في ملف.</string>
+
+    <string name="ieum_voice_channel_hearing">التحويل إلى نص</string>
+    <string name="ieum_voice_hearing">جارٍ التحويل إلى نص</string>
+    <string name="ieum_voice_hearing_voices">تمييز المتحدثين</string>
+    <string name="ieum_voice_hearing_resting">يتابع بعد التسجيل</string>
+    <string name="ieum_voice_hearing_stop">إيقاف</string>
+    <string name="ieum_voice_fetching">جارٍ تنزيل نماذج الكلام</string>
+    <string name="ieum_voice_fetching_wifi">يتابع التنزيل عندما يتصل الهاتف بشبكة Wi‑Fi</string>
+    <string name="ieum_voice_fetching_network">يتابع التنزيل عندما يتصل الهاتف بالإنترنت</string>
+    <string name="ieum_voice_fetching_ended">لم يكتمل التنزيل. يمكنك متابعته في التطبيق.</string>
+    <string name="ieum_voice_fetching_stopped">توقف التنزيل</string>
+    <string name="ieum_voice_fetched">جاهز للتحويل إلى نص</string>
+    <string name="ieum_voice_fetched_text">يمكن الآن تحويل الملاحظات الصوتية إلى نص على هذا الهاتف.</string>
+    <string name="ieum_voice_heard">النص جاهز</string>
+    <string name="ieum_voice_heard_text">المس لعرضه.</string>
+    <string name="ieum_voice_hearing_ended">توقف التحويل إلى نص</string>
+    <string name="ieum_voice_hearing_ended_text">ما أُنجز محفوظ. يمكنك المتابعة في التطبيق.</string>
+    <string name="ieum_voice_hearing_hot">الهاتف ساخن جدًا، لذلك توقف التحويل إلى نص. حاول مجددًا بعد أن يبرد.</string>
+    <string name="ieum_voice_hearing_memory">لم تكفِ الذاكرة للتحويل إلى نص. أغلق التطبيقات الأخرى وحاول مجددًا.</string>
+    <string name="ieum_voice_hearing_disk">لا توجد مساحة كافية على الهاتف.</string>
+</resources>

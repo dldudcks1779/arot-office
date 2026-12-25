@@ -1,0 +1,54 @@
+[package]
+name = "ieum-voice-recorder"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+# A sound file in place of the microphone, and commands that unplug it, send the
+# computer to sleep and fill the disk. Never in a program that ships.
+test-input = []
+
+[lints]
+workspace = true
+
+[dependencies]
+getrandom = "0.3"
+ieum-voice-core = { path = "../core" }
+rtrb = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# cpal's `realtime` feature is MPL-2.0, and `pipewire` needs a library that is
+# not on every computer: neither is ever turned on.
+[target.'cfg(not(target_os = "linux"))'.dependencies]
+cpal = "=0.18.2"
+
+# cpal 0.18.2 loses sound with PulseAudio and a fixed buffer. This is the same
+# release with that one line mended; back to cpal when it has a newer one.
+[target.'cfg(target_os = "linux")'.dependencies]
+cpal = { package = "handy-cpal", version = "=0.18.2", features = ["pulseaudio"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_Graphics_Gdi",
+  "Win32_Security",
+  "Win32_Security_Authorization",
+  "Win32_Storage_FileSystem",
+  "Win32_System_IO",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Pipes",
+  "Win32_System_Power",
+  "Win32_System_SystemServices",
+  "Win32_System_Threading",
+  "Win32_System_WindowsProgramming",
+  "Win32_UI_WindowsAndMessaging",
+] }
+
+[dev-dependencies]
+tempfile = "3"

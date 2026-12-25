@@ -1,0 +1,8 @@
+/* Mobile PDF edit frame (track T2): the Save As sheet.
+   Colors come from the design tokens only. */
+
+.m-pdf-edit-hint {
+  margin: 0;
+  font-size: var(--m-text-body-s);
+  color: var(--text-secondary);
+}

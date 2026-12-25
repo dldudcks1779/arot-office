@@ -1,0 +1,27 @@
+export const zh = {
+  sectionDesc:
+    '关闭的编辑器会从新建文档列表中消失，打开该格式的文件时会询问是否开启。已打开的文档不会被关闭。',
+  aiOffKeeps:
+    '关闭 AI 不会删除登录、密钥、技能和设置，重新开启后一切照旧。终端命令和 MCP 在 AI 关闭时仍照常工作。',
+  aiOffAsk: '有 {count} 个 AI 任务正在运行。要停止它们并关闭 AI 吗？',
+  aiOffStop: '停止并关闭',
+  aiOffCancel: '取消',
+  saveFailed: '未能更改，请重试。',
+  videoName: '视频编辑器',
+  videoNone: '剪辑视频、添加字幕并保存为 MP4。需要时再添加（下载约 {size} MB）。',
+  videoOutdated: '此版本需要重新下载（约 {size} MB）。已制作的视频会保留。',
+  videoAdd: '添加',
+  videoAddFile: '从文件添加…',
+  videoUpdate: '更新',
+  videoGetting: '正在下载 {percent}%',
+  videoUnpacking: '正在安装 {percent}%',
+  videoReady: '已添加。点击标签栏上的 + 新建视频（占用 {size} MB）。',
+  videoRemove: '删除',
+  videoRemoving: '正在删除…',
+  videoRemoveAsk: '要删除视频编辑器吗？已制作的视频会保留。',
+  videoFailedDownload: '下载失败。请检查网络连接后重试。',
+  videoFailedFile: '此文件不适用于当前版本。',
+  videoFailedDisk: '无法保存。请检查磁盘剩余空间。',
+  videoFailedOpen: '请先关闭所有打开的视频标签页，然后再删除。',
+  videoFailedRemove: '部分文件无法删除。请重启应用后再试。',
+}

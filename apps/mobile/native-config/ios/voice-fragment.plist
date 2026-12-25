@@ -1,0 +1,36 @@
+<!-- IEUM_MOBILE_IOS_VOICE_START -->
+  <!-- Only in builds with voice notes (voice-release.json): asking for the microphone without a reason
+       here ends the app, and the App Store refuses a background mode that nothing uses. -->
+  <key>NSMicrophoneUsageDescription</key>
+  <string>The microphone is used to record voice notes and to show the sound level before you start. The app does not send recordings anywhere by itself.</string>
+  <key>UIBackgroundModes</key>
+  <array>
+    <string>audio</string>
+  </array>
+  <!-- The type is our own: a ZIP file that other apps take for no archive. -->
+  <key>UTExportedTypeDeclarations</key>
+  <array>
+    <dict>
+      <key>UTTypeIdentifier</key>
+      <string>com.ieumoffice.voicenote</string>
+      <key>UTTypeDescription</key>
+      <string>Voice Note</string>
+      <key>UTTypeConformsTo</key>
+      <array>
+        <string>public.data</string>
+        <string>public.content</string>
+      </array>
+      <key>UTTypeTagSpecification</key>
+      <dict>
+        <key>public.filename-extension</key>
+        <array>
+          <string>voicenote</string>
+        </array>
+        <key>public.mime-type</key>
+        <array>
+          <string>application/x-voicenote</string>
+        </array>
+      </dict>
+    </dict>
+  </array>
+<!-- IEUM_MOBILE_IOS_VOICE_END -->

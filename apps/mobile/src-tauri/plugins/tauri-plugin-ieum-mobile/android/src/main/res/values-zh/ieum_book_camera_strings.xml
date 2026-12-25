@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ieum_book_camera_title">书籍扫描</string>
+    <string name="ieum_book_camera_close">关闭</string>
+    <string name="ieum_book_camera_done">完成</string>
+    <string name="ieum_book_camera_captured_count">已拍 %1$d 张</string>
+    <string name="ieum_book_camera_shutter">拍摄</string>
+    <string name="ieum_book_camera_guide_place_book">请将书页放入取景框内</string>
+    <string name="ieum_book_camera_guide_move_farther">请稍微拿远一点</string>
+    <string name="ieum_book_camera_guide_move_closer">请稍微拿近一点</string>
+    <string name="ieum_book_camera_guide_hold_steady">画面正在晃动，请拿稳</string>
+    <string name="ieum_book_camera_guide_ready">可以拍摄</string>
+    <string name="ieum_book_camera_guide_turn_page">请翻到下一页</string>
+    <string name="ieum_book_camera_layout_label">页面布局</string>
+    <string name="ieum_book_camera_layout_single">单页</string>
+    <string name="ieum_book_camera_layout_spread">双页展开</string>
+    <string name="ieum_book_camera_layout_auto">自动判断</string>
+    <string name="ieum_book_camera_mode_label">拍摄方式</string>
+    <string name="ieum_book_camera_mode_page_turn">翻页自动拍</string>
+    <string name="ieum_book_camera_mode_interval">定时连拍</string>
+    <string name="ieum_book_camera_mode_manual">手动拍摄</string>
+    <string name="ieum_book_camera_interval_label">间隔</string>
+    <string name="ieum_book_camera_interval_seconds">%1$d秒</string>
+    <string name="ieum_book_camera_interval_start">开始</string>
+    <string name="ieum_book_camera_interval_pause">暂停</string>
+    <string name="ieum_book_camera_interval_resume">继续</string>
+    <string name="ieum_book_camera_interval_countdown">%1$d秒后拍摄</string>
+    <string name="ieum_book_camera_finger_label">去除手指</string>
+    <string name="ieum_book_camera_on">开</string>
+    <string name="ieum_book_camera_off">关</string>
+    <string name="ieum_book_camera_order_label">双页顺序</string>
+    <string name="ieum_book_camera_order_left_first">先左后右</string>
+    <string name="ieum_book_camera_order_right_first">先右后左</string>
+    <string name="ieum_book_camera_flash_label">闪光灯</string>
+    <string name="ieum_book_camera_settings">拍摄设置</string>
+    <string name="ieum_book_camera_permission_title">需要相机权限</string>
+    <string name="ieum_book_camera_permission_body">扫描书籍需要允许访问相机。拍摄的照片不会离开您的设备。</string>
+    <string name="ieum_book_camera_open_settings">打开设置</string>
+    <string name="ieum_book_camera_import_photos">从照片导入</string>
+    <string name="ieum_book_camera_low_storage_title">存储空间不足</string>
+    <string name="ieum_book_camera_low_storage_body">剩余空间不足以保存下一张，已停止拍摄。此前已拍的页面会保留。</string>
+    <string name="ieum_book_camera_init_error">无法打开相机</string>
+</resources>

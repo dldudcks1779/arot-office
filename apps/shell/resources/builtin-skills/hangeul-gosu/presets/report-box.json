@@ -1,0 +1,58 @@
+{
+ "extends": "formal",
+ "name": "report-box",
+ "설명": "개조식 보고서(요약 상자형): 표지 없이 첫 쪽 맨 위에 가운데 큰 헤드라인 제목(핵심 낱말만 파랑) + 겹밑줄, 한 문장 요약 상자, 남색 로마 숫자 칸 + 그러데이션 띠 장 제목, ❑ ○ - ※ 개조식, 휴먼명조 14pt 160%. 지자체·기관의 추진계획·검토 보고.",
+ "margins": [18, 15, 20, 20],
+ "color": {
+  "ink": "#111111",
+  "text": "#222222",
+  "muted": "#555555",
+  "accent": "#2B3A67",
+  "accent2": "#1F5FAF",
+  "line": "#8C96A8",
+  "head_fill": "#E5E5E5",
+  "label_fill": null,
+  "tint": "#F2F4F8",
+  "plate": "#EAF2FB",
+  "grad": "#9FB3D6",
+  "bullet": "#222222"
+ },
+ "size": {
+  "body": 14.0,
+  "table": 13.0,
+  "chapter": 16.0,
+  "section": 15.0,
+  "sub": 14.0
+ },
+ "line": {
+  "body": 160,
+  "bullet": 160,
+  "table": 150
+ },
+ "rule": {
+  "thin": 0.12
+ },
+ "gap": {
+  "section": 3.5
+ },
+ "indent": 0.0,
+ "chapter": "strip",
+ "section": "numline",
+ "sub_mark": "",
+ "bullet": "-",
+ "font": {
+  "body": "휴먼명조",
+  "head": "HY헤드라인M",
+  "display": "HY헤드라인M",
+  "num": "HY헤드라인M",
+  "table": "휴먼명조"
+ },
+ "palette": ["#2B3A67", "#1F5FAF", "#8C96A8"],
+ "pop": "#D7262E",
+ "outline_marks": ["❑", "○", "-", "·"],
+ "outline_bold_top": false,
+ "outline_color": "#222222",
+ "note_indent": 4.0,
+ "theme": null,
+ "tabs": false
+}

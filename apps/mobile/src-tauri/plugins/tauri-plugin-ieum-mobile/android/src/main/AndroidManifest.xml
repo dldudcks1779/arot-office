@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- V2 scan permissions -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.camera.autofocus"
+        android:required="false" />
+    <!-- Optional "All files access" (Android 11+, decision 0218): lets the Folders tab list every
+         document on this device. The app asks only when the person taps the allow button and
+         works the same without it. -->
+    <uses-permission
+        android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage" />
+    <application>
+        <activity
+            android:name="com.ieumoffice.mobile.plugin.BookCameraActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"
+            android:exported="false"
+            android:theme="@style/IeumBookCameraTheme" />
+        <!-- Transparent trampoline for the static app-icon Scan shortcut: runs in its own empty
+             task affinity so the launcher's FLAG_ACTIVITY_CLEAR_TASK never destroys MainActivity
+             or an open document WebView. -->
+        <activity
+            android:name="com.ieumoffice.mobile.plugin.ScanShortcutActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <!-- Photo picker pictures for the web view, as copies (PickedPictures.kt) -->
+        <provider
+            android:name="com.ieumoffice.mobile.plugin.PickedPictureProvider"
+            android:authorities="${applicationId}.picked"
+            android:exported="false" />
+        <!-- Remove ML Kit auto-init provider so ML Kit is never initialized at app startup;
+             MlKitScanRuntime calls MlKit.initialize(applicationContext) lazily on first scan/OCR. -->
+        <provider
+            android:name="com.google.mlkit.common.internal.MlKitInitProvider"
+            android:authorities="${applicationId}.mlkitinitprovider"
+            tools:node="remove" />
+    </application>
+</manifest>

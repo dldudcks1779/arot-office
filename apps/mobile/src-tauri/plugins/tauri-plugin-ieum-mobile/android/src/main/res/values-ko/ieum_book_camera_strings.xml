@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ieum_book_camera_title">책 스캔</string>
+    <string name="ieum_book_camera_close">닫기</string>
+    <string name="ieum_book_camera_done">끝내기</string>
+    <string name="ieum_book_camera_captured_count">%1$d장</string>
+    <string name="ieum_book_camera_shutter">찍기</string>
+    <string name="ieum_book_camera_guide_place_book">책을 화면 안에 넣어 주세요</string>
+    <string name="ieum_book_camera_guide_move_farther">조금 더 멀리</string>
+    <string name="ieum_book_camera_guide_move_closer">조금 더 가까이</string>
+    <string name="ieum_book_camera_guide_hold_steady">흔들리고 있어요</string>
+    <string name="ieum_book_camera_guide_ready">찍을 준비가 됐어요</string>
+    <string name="ieum_book_camera_guide_turn_page">다음 쪽을 넘겨 주세요</string>
+    <string name="ieum_book_camera_layout_label">쪽 배치</string>
+    <string name="ieum_book_camera_layout_single">한 쪽</string>
+    <string name="ieum_book_camera_layout_spread">펼친 두 쪽</string>
+    <string name="ieum_book_camera_layout_auto">저절로 판단</string>
+    <string name="ieum_book_camera_mode_label">찍기 방식</string>
+    <string name="ieum_book_camera_mode_page_turn">쪽 넘기면 찍기</string>
+    <string name="ieum_book_camera_mode_interval">일정 간격마다 찍기</string>
+    <string name="ieum_book_camera_mode_manual">누를 때만</string>
+    <string name="ieum_book_camera_interval_label">간격</string>
+    <string name="ieum_book_camera_interval_seconds">%1$d초</string>
+    <string name="ieum_book_camera_interval_start">시작</string>
+    <string name="ieum_book_camera_interval_pause">잠깐 멈춤</string>
+    <string name="ieum_book_camera_interval_resume">다시 시작</string>
+    <string name="ieum_book_camera_interval_countdown">%1$d초 뒤 찍기</string>
+    <string name="ieum_book_camera_finger_label">손가락 지우기</string>
+    <string name="ieum_book_camera_on">켬</string>
+    <string name="ieum_book_camera_off">끔</string>
+    <string name="ieum_book_camera_order_label">두 쪽 순서</string>
+    <string name="ieum_book_camera_order_left_first">왼쪽 먼저</string>
+    <string name="ieum_book_camera_order_right_first">오른쪽 먼저</string>
+    <string name="ieum_book_camera_flash_label">플래시</string>
+    <string name="ieum_book_camera_settings">촬영 설정</string>
+    <string name="ieum_book_camera_permission_title">카메라 권한이 필요해요</string>
+    <string name="ieum_book_camera_permission_body">책을 찍으려면 카메라 접근을 허용해 주세요. 찍은 사진은 기기 밖으로 나가지 않아요.</string>
+    <string name="ieum_book_camera_open_settings">설정 열기</string>
+    <string name="ieum_book_camera_import_photos">사진에서 가져오기</string>
+    <string name="ieum_book_camera_low_storage_title">저장 공간이 부족해요</string>
+    <string name="ieum_book_camera_low_storage_body">다음 장을 저장할 공간이 모자라 찍기를 멈췄어요. 지금까지 찍은 장은 그대로 남아요.</string>
+    <string name="ieum_book_camera_init_error">카메라를 열지 못했어요</string>
+</resources>

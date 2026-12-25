@@ -1,0 +1,355 @@
+/* Markdown and HWP editor hosts.
+ * Moved verbatim from mobile-tokens.css (design system split); the import order there
+ * keeps the original cascade. Colors only reference @genoffice/ui/tokens.css variables. */
+
+/* ── Markdown & HWP Editors ────────────────────────────────────────────── */
+
+.mobile-md-viewport {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+}
+
+.mobile-md-viewport[data-mode='edit'] {
+  position: relative;
+  overflow: hidden;
+  overflow: clip;
+}
+
+.mobile-markdown-preview {
+  max-width: min(100%, calc(var(--m-measure) + 2 * var(--m-space-5)));
+  width: 100%;
+  margin: 0 auto;
+  padding: var(--m-space-5);
+  /* room after the text for the floating row */
+  padding-bottom: calc(
+    var(--m-space-5) + max(var(--m-safe-bottom), var(--ds-floating-reserved, 0px))
+  );
+  font-family: var(--gs-font-sans);
+  font-size: var(--m-text-body);
+  line-height: 1.72;
+  color: var(--text-primary);
+}
+
+/* an empty file says so instead of leaving a bare page */
+.mobile-md-empty {
+  margin: var(--m-space-6) 0 0;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+.mobile-markdown-preview h1,
+.mobile-markdown-preview .ai-md-h1 {
+  margin: 0 0 var(--m-space-4);
+  font-size: var(--m-text-title-l);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  padding-bottom: var(--m-space-2);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.mobile-markdown-preview h2,
+.mobile-markdown-preview .ai-md-h2 {
+  margin: var(--m-space-6) 0 var(--m-space-3);
+  font-size: var(--m-text-title-m);
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.mobile-markdown-preview h3,
+.mobile-markdown-preview .ai-md-h3 {
+  margin: var(--m-space-5) 0 var(--m-space-2);
+  font-size: var(--m-text-body);
+  font-weight: 600;
+}
+
+.mobile-markdown-preview p {
+  margin: 0 0 var(--m-space-3);
+}
+
+.mobile-markdown-preview ul,
+.mobile-markdown-preview ol {
+  margin: 0 0 var(--m-space-4);
+  padding-left: var(--m-space-6);
+}
+
+.mobile-markdown-preview li + li {
+  margin-top: var(--m-space-1);
+}
+
+.mobile-markdown-preview blockquote {
+  margin: var(--m-space-3) 0;
+  padding: var(--m-space-2) var(--m-space-4);
+  border-inline-start: 3px solid var(--border-strong);
+  background: var(--surface-subtle);
+  color: var(--text-secondary);
+  border-start-end-radius: var(--radius-8);
+  border-end-end-radius: var(--radius-8);
+}
+
+.mobile-markdown-preview blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+.mobile-markdown-preview .ai-md-document-task {
+  list-style: none;
+}
+
+.mobile-markdown-preview .ai-md-document-task label {
+  display: flex;
+  align-items: baseline;
+  gap: var(--m-space-2);
+}
+
+.mobile-markdown-preview .ai-md-document-task input {
+  margin: 0;
+  flex: none;
+}
+
+.mobile-markdown-preview .ai-md-document-link {
+  color: var(--m-accent);
+  text-decoration: underline;
+}
+
+.mobile-markdown-preview hr {
+  margin: var(--m-space-4) 0;
+  border: 0;
+  border-block-start: 1px solid var(--border-strong);
+}
+
+.mobile-markdown-preview .ai-md-table-wrap {
+  overflow-x: auto;
+  margin: 0 0 var(--m-space-4);
+}
+
+.mobile-markdown-preview .ai-md-table {
+  border-collapse: collapse;
+}
+
+.mobile-markdown-preview .ai-md-table :is(th, td) {
+  padding: var(--m-space-1) var(--m-space-3);
+  border: 1px solid var(--border-strong);
+  text-align: start;
+}
+
+.mobile-markdown-preview .ai-md-table th {
+  background: var(--surface-subtle);
+}
+
+.mobile-markdown-preview pre {
+  margin: var(--m-space-3) 0;
+  padding: var(--m-space-3) var(--m-space-4);
+  border-radius: var(--radius-8);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-subtle);
+  overflow-x: auto;
+  font-size: var(--m-text-body-s);
+  line-height: 1.55;
+}
+
+.mobile-markdown-preview code {
+  padding: var(--m-space-half) var(--m-space-1);
+  border-radius: var(--radius-6);
+  background: var(--surface-subtle);
+  font-size: 0.9em;
+}
+
+.mobile-markdown-preview pre code {
+  padding: 0;
+  background: transparent;
+}
+
+.mobile-markdown-preview img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-8);
+}
+
+.mobile-plain-text-view {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  font-family: var(--gs-font-sans);
+  font-size: var(--m-text-body);
+  line-height: 1.65;
+  color: var(--text-primary);
+}
+
+.mobile-chunked-surface {
+  width: 100%;
+}
+
+.mobile-chunked-canvas {
+  position: relative;
+  width: 100%;
+}
+
+.mobile-chunked-window {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  will-change: transform;
+}
+
+.mobile-chunked-slice {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  color: inherit;
+}
+
+.mobile-chunked-slice-placeholder {
+  min-height: var(--m-row-h);
+  color: var(--text-muted);
+}
+
+.mobile-chunked-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--m-space-3);
+  padding: var(--m-space-3) var(--m-space-4);
+  margin: var(--m-space-2) 0;
+  border-radius: var(--m-radius-m);
+  border: 1px solid var(--border);
+  background: var(--surface-secondary);
+  color: var(--text-secondary);
+  font-size: var(--m-text-caption);
+}
+
+.mobile-markdown-textarea {
+  flex: 1;
+  width: 100%;
+  max-width: min(100%, calc(var(--m-measure) + 2 * var(--m-space-5)));
+  margin: 0 auto;
+  min-height: 0;
+  height: 100%;
+  border: 0;
+  outline: none;
+  padding: var(--m-space-5) var(--m-space-5) var(--m-space-10);
+  /* over the marks; the viewport paints the page */
+  position: relative;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--gs-font-sans);
+  font-size: var(--m-text-body);
+  line-height: 1.7;
+  resize: none;
+}
+
+/* a place of the source shown without the focus, behind the text */
+.mobile-md-marks {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+.mobile-md-marks > span {
+  position: absolute;
+  background: var(--search-hit-bg);
+}
+
+.mobile-markdown-textarea:focus,
+.mobile-markdown-textarea:focus-visible {
+  outline: none;
+}
+
+.mobile-hwp-viewport {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--canvas);
+}
+
+.mobile-hwp-frame-host {
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border: 0;
+  background: var(--canvas);
+}
+
+.mobile-hwp-frame-host iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.mobile-hwp-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--canvas);
+  z-index: var(--m-z-page-5);
+}
+
+.mobile-spinner {
+  width: var(--m-icon-xl);
+  height: var(--m-icon-xl);
+  border-radius: var(--m-radius-full);
+  border: 3px solid var(--border-strong);
+  border-top-color: var(--m-accent);
+  animation: mobile-spin 0.8s linear infinite;
+}
+
+@keyframes mobile-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Shown in place of the Markdown/TXT editor area when it failed to render. */
+.mobile-md-error {
+  flex: 1;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--m-space-3);
+  padding: calc(var(--m-safe-top) + var(--m-space-6)) var(--m-space-5)
+    calc(var(--m-safe-bottom) + var(--m-space-6));
+  background: var(--canvas);
+  color: var(--text-primary);
+  text-align: center;
+}
+
+.mobile-md-error-title {
+  margin: 0;
+  max-width: var(--m-measure);
+  font-size: var(--m-text-title-m);
+  line-height: var(--m-line-tight);
+}
+
+.mobile-md-error-detail {
+  margin: 0;
+  max-width: var(--m-measure);
+  font-size: var(--m-text-body-s);
+  color: var(--text-secondary);
+}
+
+.mobile-md-error-detail[data-tone='error'] {
+  color: var(--danger);
+}

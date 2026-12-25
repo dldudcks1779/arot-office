@@ -1,0 +1,272 @@
+/* Home cards, recent list and shared list/card/empty classes.
+ * Moved verbatim from mobile-tokens.css (design system split); the import order there
+ * keeps the original cascade. Colors only reference @genoffice/ui/tokens.css variables. */
+
+/* The extension line under a new-document tile in the create sheet. */
+.mobile-quick-card-sub {
+  font-size: var(--m-text-caption);
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── Home Recent Section ───────────────────────────────────────────────── */
+
+.mobile-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-3);
+}
+
+.mobile-section-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--m-space-3);
+}
+
+.mobile-section-heading-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: var(--m-space-2);
+}
+
+.mobile-section-heading {
+  margin: 0;
+  padding: 0 var(--m-space-half);
+  font-size: var(--m-text-body-s);
+  font-weight: 700;
+  color: var(--text-secondary);
+  letter-spacing: -0.01em;
+}
+
+.mobile-section-count {
+  font-size: var(--m-text-caption);
+  font-weight: 600;
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.mobile-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-3);
+  padding: var(--m-space-4);
+  border-radius: var(--m-radius-card);
+  border: 1px solid var(--border);
+  background: var(--m-surface-raised);
+  box-shadow: var(--m-elev-0);
+}
+
+.mobile-card-subtitle {
+  margin: 0;
+  font-size: var(--m-text-body-s);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.mobile-section-title {
+  margin: 0;
+  font-size: var(--m-text-body);
+  font-weight: 600;
+  line-height: var(--m-line-tight);
+}
+
+.mobile-muted {
+  margin: 0;
+  font-size: var(--m-text-body-s);
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.mobile-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--m-space-3);
+  padding: var(--m-space-8) var(--m-space-5);
+  border-radius: var(--m-radius-card);
+  border: 1px dashed var(--border-strong);
+  background: var(--m-surface-raised);
+  text-align: center;
+}
+
+/* only Korean: Chinese and Japanese have no spaces to break at */
+.mobile-empty-state:lang(ko) {
+  word-break: keep-all;
+}
+
+.mobile-empty-icon {
+  width: var(--m-hit);
+  height: var(--m-hit);
+  border-radius: var(--m-radius-full);
+  background: var(--surface-subtle);
+  color: var(--text-tertiary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mobile-doc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-radius: var(--radius-12);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.mobile-doc-list-item + .mobile-doc-list-item {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.mobile-doc-row-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--m-space-3);
+  min-height: var(--m-list-item-h);
+  padding: var(--m-space-3) var(--m-space-4);
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  text-align: start;
+  cursor: pointer;
+}
+
+.mobile-doc-row-btn:hover {
+  background: var(--bg-hover-subtle);
+}
+
+.mobile-doc-row-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--m-space-2);
+}
+
+.mobile-doc-row-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-half);
+}
+
+.mobile-doc-row-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--m-space-1);
+  font-size: var(--m-text-caption);
+  color: var(--text-muted);
+}
+
+.mobile-doc-inline-alert {
+  margin: 0 var(--m-space-3) var(--m-space-3);
+}
+
+.mobile-chevron {
+  color: var(--text-tertiary);
+  flex-shrink: 0;
+}
+
+.mobile-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-3);
+}
+
+.mobile-list-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--m-space-2);
+}
+
+.mobile-list-item-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-2);
+}
+
+.mobile-list-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--m-space-2);
+  min-width: 0;
+}
+
+.mobile-list-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--m-text-body-s);
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.mobile-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--m-space-half) var(--m-space-2);
+  border-radius: var(--radius-6);
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  color: var(--text-secondary);
+  font-size: var(--m-text-caption);
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.mobile-badge-ok {
+  border-color: var(--success-border);
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+.mobile-row-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--m-space-2);
+}
+
+.mobile-header-spacer {
+  width: var(--m-hit);
+  flex-shrink: 0;
+}
+
+.mobile-inline-info {
+  padding: var(--m-space-3) var(--m-space-3);
+  border-radius: var(--radius-8);
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  color: var(--text-primary);
+  font-size: var(--m-text-body-s);
+}
+
+.mobile-inline-alert {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-2);
+  padding: var(--m-space-3);
+  border-radius: var(--radius-12);
+  border: 1px solid var(--danger-border);
+  background: var(--danger-bg);
+  color: var(--danger);
+  font-size: var(--m-text-body-s);
+}
+
+.mobile-alert-text {
+  margin: 0;
+  line-height: 1.45;
+}

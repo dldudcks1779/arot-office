@@ -1,0 +1,60 @@
+import type { zh } from './zh'
+
+export const nl = {
+  scanAddDocument: 'Verder scannen — Document',
+  scanAddBook: 'Verder scannen — Boek',
+  scanDiscardDraft: 'Bundel verwijderen',
+  scanDiscardDraftConfirm:
+    'Deze bundel en alle gescande pagina’s verwijderen? Dit kan niet ongedaan worden gemaakt.',
+  scanDiscardDraftAction: 'Verwijderen',
+  scanMultiSelect: 'Pagina’s selecteren',
+  scanMultiSelectDone: 'Gereed',
+  scanMultiSelectCount: '{n} geselecteerd',
+  scanSelectAll: 'Alles selecteren',
+  scanDeselectAll: 'Selectie opheffen',
+  scanBatchRotate: '90° draaien',
+  scanBatchLook: 'Weergave',
+  scanBatchDelete: 'Verwijderen',
+  scanEditPage: 'Vergroten en bewerken',
+  scanEditorTitle: 'Pagina {n} van {total}',
+  scanEditorReset: 'Standaard herstellen',
+  scanEditorTabCrop: 'Opnieuw bijsnijden',
+  scanEditorTabRotate: 'Draaien',
+  scanEditorTabLook: 'Weergave',
+  scanCropApply: 'Bijsnijden toepassen',
+  scanCropCornerTopLeft: 'Linkerbovenhoek',
+  scanCropCornerTopRight: 'Rechterbovenhoek',
+  scanCropCornerBottomRight: 'Rechteronderhoek',
+  scanCropCornerBottomLeft: 'Linkeronderhoek',
+  scanFineRotateLabel: 'Fijn draaien',
+  scanFineRotateDecrease: 'Hoek verkleinen',
+  scanFineRotateIncrease: 'Hoek vergroten',
+  scanLookOriginal: 'Origineel',
+  scanLookClear: 'Helder',
+  scanLookGray: 'Grijstinten',
+  scanLookBw: 'Zwart-wit',
+  scanLookApplyAll: 'Op alle pagina’s toepassen',
+  scanLookAppliedAllToast: 'Op alle pagina’s toegepast.',
+  scanFlagDewarpFailedTitle: 'Vlak maken mislukt',
+  scanFlagDewarpFailedDesc:
+    'Er zijn geen tekstregels gevonden, dus alleen het perspectief is gecorrigeerd.',
+  scanFlagSplitFailedTitle: 'Splitsen mislukt',
+  scanFlagSplitFailedDesc:
+    'Kon niet in twee pagina’s worden gesplitst en is als één pagina behouden.',
+  scanFlagFingerOverTextTitle: 'Vinger over tekst',
+  scanFlagFingerOverTextDesc:
+    'Sommige delen konden niet worden verwijderd omdat een vinger tekst bedekt.',
+  scanFlagPossibleDuplicateTitle: 'Mogelijk duplicaat',
+  scanFlagPossibleDuplicateDesc:
+    'Deze pagina lijkt op de vorige. Verwijder deze als u hem niet nodig hebt.',
+  scanFlagBadgeLabel: 'Paginamelding',
+  scanDamagedPagesNotice:
+    'Sommige pagina’s konden niet worden gelezen. U kunt beschadigde pagina’s uit de lijst verwijderen.',
+  scanPageDamagedLabel: 'Onleesbaar',
+  scanErrUnsupportedVersionTitle: 'Kan deze bundel niet openen.',
+  scanErrUnsupportedVersionBody:
+    'Deze bundel gebruikt een onbekende formaatversie. Werk GenOffice bij.',
+  scanErrDraftCorruptTitle: 'Deze bundel is beschadigd.',
+  scanErrDraftCorruptBody: 'Het bestand kon niet worden gelezen.',
+  scanDraftAlreadyOpenToast: 'Overgeschakeld naar de reeds geopende bundel.',
+} as const satisfies Record<keyof typeof zh, string>

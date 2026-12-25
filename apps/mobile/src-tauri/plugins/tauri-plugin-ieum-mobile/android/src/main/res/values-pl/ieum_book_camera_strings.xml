@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ieum_book_camera_title">Skanowanie książki</string>
+    <string name="ieum_book_camera_close">Zamknij</string>
+    <string name="ieum_book_camera_done">Gotowe</string>
+    <string name="ieum_book_camera_captured_count">Zrobiono: %1$d</string>
+    <string name="ieum_book_camera_shutter">Zrób zdjęcie</string>
+    <string name="ieum_book_camera_guide_place_book">Umieść książkę w kadrze</string>
+    <string name="ieum_book_camera_guide_move_farther">Odsuń nieco dalej</string>
+    <string name="ieum_book_camera_guide_move_closer">Przybliż nieco bardziej</string>
+    <string name="ieum_book_camera_guide_hold_steady">Trzymaj stabilnie</string>
+    <string name="ieum_book_camera_guide_ready">Gotowe do zdjęcia</string>
+    <string name="ieum_book_camera_guide_turn_page">Przewróć na następną stronę</string>
+    <string name="ieum_book_camera_layout_label">Układ stron</string>
+    <string name="ieum_book_camera_layout_single">Jedna strona</string>
+    <string name="ieum_book_camera_layout_spread">Dwie strony</string>
+    <string name="ieum_book_camera_layout_auto">Automatycznie</string>
+    <string name="ieum_book_camera_mode_label">Tryb zdjęć</string>
+    <string name="ieum_book_camera_mode_page_turn">Po przewróceniu strony</string>
+    <string name="ieum_book_camera_mode_interval">Co określony czas</string>
+    <string name="ieum_book_camera_mode_manual">Ręcznie</string>
+    <string name="ieum_book_camera_interval_label">Odstęp</string>
+    <string name="ieum_book_camera_interval_seconds">%1$d s</string>
+    <string name="ieum_book_camera_interval_start">Start</string>
+    <string name="ieum_book_camera_interval_pause">Wstrzymaj</string>
+    <string name="ieum_book_camera_interval_resume">Wznów</string>
+    <string name="ieum_book_camera_interval_countdown">Zdjęcie za %1$d s</string>
+    <string name="ieum_book_camera_finger_label">Usuwanie palców</string>
+    <string name="ieum_book_camera_on">Wł.</string>
+    <string name="ieum_book_camera_off">Wył.</string>
+    <string name="ieum_book_camera_order_label">Kolejność stron</string>
+    <string name="ieum_book_camera_order_left_first">Najpierw lewa</string>
+    <string name="ieum_book_camera_order_right_first">Najpierw prawa</string>
+    <string name="ieum_book_camera_flash_label">Lampa błyskowa</string>
+    <string name="ieum_book_camera_settings">Ustawienia zdjęć</string>
+    <string name="ieum_book_camera_permission_title">Wymagany dostęp do aparatu</string>
+    <string name="ieum_book_camera_permission_body">Zezwól na dostęp do aparatu, aby skanować książki. Zrobione zdjęcia pozostają na urządzeniu.</string>
+    <string name="ieum_book_camera_open_settings">Otwórz ustawienia</string>
+    <string name="ieum_book_camera_import_photos">Importuj ze zdjęć</string>
+    <string name="ieum_book_camera_low_storage_title">Za mało miejsca w pamięci</string>
+    <string name="ieum_book_camera_low_storage_body">Zatrzymano robienie zdjęć z powodu braku miejsca. Dotychczas zapisane strony zostały zachowane.</string>
+    <string name="ieum_book_camera_init_error">Nie udało się otworzyć aparatu</string>
+</resources>

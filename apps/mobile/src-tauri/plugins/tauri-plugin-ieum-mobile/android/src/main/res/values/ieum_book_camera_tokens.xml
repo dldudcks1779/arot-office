@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Mobile design system tokens mirrored 1-to-1 from apps/mobile/src/renderer/styles/m-tokens.css
+         and packages/ui/src/tokens.css (light theme). Verified by tests/android-book-camera.test.ts. -->
+    <color name="ieum_token_surface">#FFFFFF</color>
+    <color name="ieum_token_surface_subtle">#F6F7F9</color>
+    <color name="ieum_token_text_primary">#232425</color>
+    <color name="ieum_token_text_secondary">#5C6066</color>
+    <color name="ieum_token_border">#E3E6EA</color>
+    <color name="ieum_token_primary">#232425</color>
+    <color name="ieum_token_on_primary">#FFFFFF</color>
+    <color name="ieum_token_accent">#4338CA</color>
+    <color name="ieum_token_selected_bg">#EEF0FF</color>
+    <color name="ieum_token_danger">#D13438</color>
+    <color name="ieum_token_scrim">#80000000</color>
+    <color name="ieum_token_camera_canvas">#111214</color>
+
+    <!-- Type scale (sp, matching rem scale at 16px root) -->
+    <dimen name="ieum_token_text_title_l">22sp</dimen>
+    <dimen name="ieum_token_text_title_m">17sp</dimen>
+    <dimen name="ieum_token_text_body">16sp</dimen>
+    <dimen name="ieum_token_text_body_s">14sp</dimen>
+    <dimen name="ieum_token_text_caption">12sp</dimen>
+
+    <!-- Spacing (dp, 4dp grid) -->
+    <dimen name="ieum_token_space_half">2dp</dimen>
+    <dimen name="ieum_token_space_1">4dp</dimen>
+    <dimen name="ieum_token_space_2">8dp</dimen>
+    <dimen name="ieum_token_space_3">12dp</dimen>
+    <dimen name="ieum_token_space_4">16dp</dimen>
+    <dimen name="ieum_token_space_5">20dp</dimen>
+    <dimen name="ieum_token_space_6">24dp</dimen>
+    <dimen name="ieum_token_space_8">32dp</dimen>
+
+    <!-- Shape radii -->
+    <dimen name="ieum_token_radius_control">12dp</dimen>
+    <dimen name="ieum_token_radius_card">12dp</dimen>
+    <dimen name="ieum_token_radius_sheet">20dp</dimen>
+    <dimen name="ieum_token_radius_full">999dp</dimen>
+
+    <!-- Touch targets and chrome sizes -->
+    <dimen name="ieum_token_hit">48dp</dimen>
+    <dimen name="ieum_token_appbar_h">56dp</dimen>
+    <dimen name="ieum_token_selected_ring_w">2dp</dimen>
+</resources>

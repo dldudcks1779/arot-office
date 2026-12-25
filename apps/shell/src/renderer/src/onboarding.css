@@ -1,0 +1,398 @@
+/* First-run onboarding: full-window overlay above the home screen.
+ * Layout follows DESIGN.md ("첫 실행 안내"): a 540px card, a picture of the
+ * app at the top of each step (OnboardingArt.tsx, plain boxes, no text), a
+ * title-l heading, 14px description, and a dots-left / Skip-Back-Next-right
+ * footer. The dark filled Next is the only filled button; the current dot,
+ * Skip and the focus ring are the logo indigo (--accent). */
+
+.onb-overlay {
+  /* onboarding tokens, scoped to the overlay (--accent and the surface tokens come from home.css / tokens.css) */
+  --onb-font-sans: var(--gs-font-sans);
+  --onb-btn-primary: #232425;
+  --onb-btn-primary-hover: #393a3b;
+  --onb-btn-primary-text: #fff;
+  --onb-text-primary: #232425;
+  --onb-text-secondary: #606366;
+  --onb-text-tertiary: #6f7378;
+  --onb-bg-subtle: #f6f7f8;
+  --onb-border-default: #eaeaea;
+  --onb-border-strong: #d0d3d8;
+  --onb-transition: 120ms cubic-bezier(0.4, 0, 0.2, 1);
+  /* the one small warm square in the welcome picture (DESIGN.md: amber only in
+   * first-run and empty-state pictures) */
+  --onb-amber: #ffb020;
+
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(35, 36, 37, 0.4);
+  font-family: var(--onb-font-sans);
+}
+
+.onb-card {
+  position: relative;
+  outline: none; /* receives initial focus as the dialog container */
+  display: flex;
+  flex-direction: column;
+  width: 540px;
+  /* 420px is the design-spec height for the anchor languages; longer locales
+   * (de/ru/ar wrap the copy to more lines) grow the card instead of
+   * overflowing the fixed box and eating the bottom padding */
+  min-height: 420px;
+  max-width: calc(100vw - 48px);
+  max-height: calc(100vh - 48px);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  padding: 32px 32px 24px;
+}
+
+/* all slides render stacked in one grid cell; the tallest one sets the card
+ * height for the language, so the footer never moves between steps */
+.onb-stage {
+  flex: 1;
+  display: grid;
+  /* a small window scrolls the step instead of pushing the footer out of the card */
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.onb-slide {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: start;
+}
+
+.onb-slide.active {
+  animation: onb-slide-in 220ms ease-out;
+}
+
+.onb-slide:not(.active) {
+  visibility: hidden;
+}
+
+@keyframes onb-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.onb-art {
+  /* the picture of the app: a quiet panel the window drawing sits in */
+  flex: none;
+  width: 100%;
+  height: 170px;
+  margin-bottom: 24px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--surface-subtle);
+}
+
+.onb-art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* All steps share one grid cell, so the busiest steps (the editor switches,
+ * the connect choices) set the card's height. Their picture is shorter, and
+ * the lighter steps sit centred in the spare height instead of leaving it
+ * empty under the text. */
+.onb-slide[data-step='pick'] .onb-art,
+.onb-slide[data-step='connect'] .onb-art {
+  height: 112px;
+  margin-bottom: 16px;
+}
+
+.onb-slide[data-step='welcome'],
+.onb-slide[data-step='done'] {
+  justify-content: center;
+}
+
+.onb-art-win {
+  fill: var(--surface);
+  stroke: var(--border-strong);
+  stroke-width: 1;
+}
+
+.onb-art-win-fill,
+.onb-art-page {
+  fill: var(--surface);
+}
+
+.onb-art-canvas {
+  fill: var(--canvas);
+}
+
+.onb-art-bar {
+  fill: var(--surface-subtle);
+}
+
+.onb-art-rule {
+  fill: var(--border);
+}
+
+.onb-art-outline {
+  fill: var(--surface);
+  stroke: var(--border-strong);
+  stroke-width: 1;
+}
+
+.onb-art-line {
+  fill: var(--border-strong);
+}
+
+.onb-art-faint {
+  fill: var(--border);
+}
+
+.onb-art-accent {
+  fill: var(--accent);
+}
+
+.onb-art-soft {
+  fill: var(--accent-soft);
+}
+
+.onb-art-amber {
+  fill: var(--onb-amber);
+}
+
+.onb-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  line-height: 1.4;
+  color: var(--onb-text-primary);
+}
+
+/* subtitle and body read as one quiet description under the title: same
+ * size and colour, the body simply follows on the next line */
+.onb-subtitle,
+.onb-body {
+  margin: 0;
+  font-size: 14px;
+  letter-spacing: -0.154px;
+  line-height: 1.6;
+  color: var(--onb-text-secondary);
+}
+
+.onb-subtitle {
+  margin-top: 8px;
+}
+
+/* the pick and connect steps have no subtitle: their lead paragraph sits
+ * right under the title */
+.onb-body-lead {
+  margin-top: 8px;
+}
+
+/* the pick step: the editor and AI switches under the lead paragraph */
+.onb-pick {
+  width: 100%;
+  margin-top: 12px;
+}
+
+/* step 3: one card per subscription provider, then the Codex line */
+.onb-connect {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  margin-top: 12px;
+}
+
+.onb-connect-failed {
+  margin: -2px 2px 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--danger);
+}
+
+/* the free connections, for people without a subscription */
+.onb-free {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.onb-free-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+/* the step can be left without connecting; say so quietly */
+.onb-note {
+  margin: 12px 0 0;
+  font-size: 13px;
+  letter-spacing: -0.154px;
+  line-height: 1.5;
+  color: var(--onb-text-tertiary);
+}
+
+/* footer: progress dots on the start side, Skip / Back / Next grouped on the end side */
+.onb-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 24px;
+}
+
+.onb-dots {
+  display: flex;
+  gap: 6px;
+}
+
+.onb-dot {
+  width: 6px;
+  height: 6px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: var(--border-strong);
+  cursor: pointer;
+  transition:
+    background var(--onb-transition),
+    width var(--onb-transition);
+}
+
+/* the current step: a short indigo pill */
+.onb-dot.active {
+  width: 16px;
+  background: var(--accent);
+}
+
+.onb-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* every footer button is a 32px dialog button */
+.onb-skip,
+.onb-back,
+.onb-next {
+  box-sizing: border-box;
+  height: 32px;
+  border: none;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.154px;
+  text-align: center;
+  cursor: pointer;
+  transition: background var(--onb-transition);
+}
+
+/* Skip is a text button in the indigo, on every step */
+.onb-skip {
+  padding: 0 12px;
+  background: none;
+  color: var(--accent);
+}
+
+.onb-skip:hover {
+  background: var(--accent-soft);
+}
+
+.onb-skip:disabled,
+.onb-back:disabled,
+.onb-next:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.onb-back {
+  min-width: 64px;
+  padding: 0 16px;
+  background: var(--onb-bg-subtle);
+  color: var(--onb-text-primary);
+}
+
+.onb-back:hover {
+  background: var(--onb-border-default);
+}
+
+.onb-next {
+  min-width: 72px;
+  padding: 0 16px;
+  background: var(--onb-btn-primary);
+  color: var(--onb-btn-primary-text);
+}
+
+.onb-next:hover {
+  background: var(--onb-btn-primary-hover);
+}
+
+/* replace the UA default focus ring (tinted by the OS accent color) with the
+ * brand ring, and only for keyboard focus — clicks stay ring-free */
+.onb-next:focus,
+.onb-back:focus,
+.onb-skip:focus,
+.onb-dot:focus {
+  outline: none;
+}
+
+.onb-next:focus-visible,
+.onb-back:focus-visible,
+.onb-skip:focus-visible,
+.onb-dot:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ── Dark mode onboarding overrides ──────────────────────── */
+
+[data-theme='dark'] .onb-overlay {
+  --onb-btn-primary: #e4e4e4;
+  --onb-btn-primary-hover: #ccc;
+  --onb-btn-primary-text: #1a1a1a;
+  --onb-text-primary: #e4e4e4;
+  --onb-text-secondary: #a0a0a0;
+  --onb-text-tertiary: #949494;
+  --onb-bg-subtle: #333;
+  --onb-border-default: #444;
+  --onb-border-strong: #555;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']):not([data-theme='dark']) .onb-overlay {
+    --onb-btn-primary: #e4e4e4;
+    --onb-btn-primary-hover: #ccc;
+    --onb-btn-primary-text: #1a1a1a;
+    --onb-text-primary: #e4e4e4;
+    --onb-text-secondary: #a0a0a0;
+    --onb-text-tertiary: #949494;
+    --onb-bg-subtle: #333;
+    --onb-border-default: #444;
+    --onb-border-strong: #555;
+  }
+}
+/* Motion accessibility: suppress all animation for users who opt out */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

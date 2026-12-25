@@ -1,0 +1,43 @@
+{
+  "name": "@genoffice/mindmap",
+  "productName": "GenOffice Mind Map",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "private": true,
+  "description": "Mind map editor module: opens and saves .xmind files without dropping what it does not model, hosted by shell tabs",
+  "main": "out/main/index.js",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "dev:renderer": "vite --config vite.renderer.config.ts",
+    "build": "electron-vite build",
+    "test": "vitest run --passWithNoTests",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@genoffice/agent-core": "*",
+    "@genoffice/ai-provider": "*",
+    "@genoffice/ai-search": "*",
+    "@genoffice/compound-file": "*",
+    "@genoffice/electron-utils": "*",
+    "@genoffice/file-parse": "*",
+    "@genoffice/i18n": "*",
+    "@genoffice/print-layout": "*",
+    "@genoffice/project-store": "*",
+    "@genoffice/ui": "*",
+    "@genoffice/xmind-engine": "*",
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^5.0.4",
+    "cfb": "^1.2.2",
+    "electron": "^43.8.10",
+    "electron-vite": "^5.0.0",
+    "jsdom": "^28.0.0",
+    "mind-elixir": "5.15.1",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.1",
+    "vitest": "^4.1.11"
+  },
+  "author": "GenOffice"
+}

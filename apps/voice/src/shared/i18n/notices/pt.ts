@@ -1,0 +1,32 @@
+import type { zh } from './zh'
+
+export const pt = {
+  noticeAskBreak: 'A gravação continuou depois de uma interrupção de {minutes} minutos',
+  noticeAskBreakBody: 'Manter o que foi gravado desde então ou descartar e encerrar?',
+  noticeAskSleep: 'A gravação parou enquanto o computador estava suspenso',
+  noticeAskSleepBody: 'Continuar gravando ou encerrar aqui?',
+  noticeSwitched: 'Gravando agora com outro microfone',
+  noticeNoMicrophone: 'Nenhum microfone funciona',
+  noticeNoMicrophoneBody: 'A gravação continua quando você conectar um.',
+  noticeNotAllowed: 'O GenOffice não pode usar o microfone',
+  noticeNotAllowedBody: 'Permita nas configurações do sistema e a gravação continua.',
+  noticeNotRecording: 'Nada está sendo gravado agora',
+  noticeNotRecordingBody: 'Outro programa ou o sistema está usando o microfone.',
+  noticeNoSound: 'Nenhum som vem do microfone',
+  noticeNoSoundBody: 'Verifique se ele está sem som. A gravação continua.',
+  noticeNoSpeech: 'Ninguém fala há 30 minutos',
+  noticeNoSpeechBody: 'Você ainda está gravando?',
+  noticePausedLong: 'A gravação está em pausa há 30 minutos',
+  noticePausedLongBody: 'Continuar gravando ou encerrar?',
+  noticeDiskLow: 'O disco está quase cheio',
+  noticeDiskLowBody: 'Quando o espaço acabar, a gravação será salva e encerrada.',
+  noticeCannotWrite: 'Não é possível gravar o som no disco',
+  noticeCannotWriteBody: 'Ele fica na memória e novas tentativas são feitas.',
+  noticeMaySleep: 'Não foi possível manter o computador ativo',
+  noticeMaySleepBody:
+    'Se ele for suspenso, a gravação para. Mexa no computador de vez em quando durante a gravação.',
+  noticeLost: 'A gravação parou e não pôde ser retomada',
+  noticeLostBody: 'O que foi gravado até agora está guardado. Abra a gravação.',
+  noticeEndedDisk: 'A gravação terminou porque o disco está cheio',
+  noticeEndedBody: 'O que foi gravado até ali está guardado.',
+} satisfies Record<keyof typeof zh, string>

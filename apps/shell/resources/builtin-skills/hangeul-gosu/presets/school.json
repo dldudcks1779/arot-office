@@ -1,0 +1,55 @@
+{
+ "extends": "formal",
+ "name": "school",
+ "설명": "학습지형: 활동지(학습지)·형성평가지. 한컴 윤고딕 한 집안, 남색·파랑 한 벌, 옅은 파랑 바탕, 좁은 여백(위아래 9mm, 좌우 12mm), 장 색인 탭 없음, 쪽 번호는 숫자만.",
+ "margins": [9, 9, 12, 12],
+ "color": {
+  "ink": "#19325F",
+  "text": "#262626",
+  "muted": "#6B6B6B",
+  "accent": "#2E5AAC",
+  "accent2": "#21417C",
+  "deep": "#1E3A68",
+  "tag": "#4E74BC",
+  "line": "#A1B5DA",
+  "head_fill": "#EAF0F8",
+  "label_fill": "#F3F6FB",
+  "tint": "#F0F3F9",
+  "plate": "#EAF0F8",
+  "answer_rule": "#222222",
+  "answer_faint": "#9A9A9A",
+  "step_style": "light"
+ },
+ "size": {
+  "body": 10.0,
+  "table": 10.0,
+  "chapter": 14.0,
+  "section": 11.0,
+  "sub": 10.0
+ },
+ "line": {
+  "body": 162,
+  "bullet": 160,
+  "table": 140
+ },
+ "indent": 0.0,
+ "chapter": "rule",
+ "section": "plain",
+ "sub_mark": "",
+ "bullet": "·",
+ "table": "grid",
+ "callout": "tint",
+ "font": {
+  "body": "한컴 윤고딕 230",
+  "head": "한컴 윤고딕 250",
+  "display": "한컴 윤고딕 250",
+  "num": "한컴 윤고딕 250",
+  "table": "한컴 윤고딕 230"
+ },
+ "palette": ["#2E5AAC", "#1E3A68", "#4E74BC"],
+ "pop": "#2E5AAC",
+ "page_num_side": "",
+ "image_style": "단정한 선 그림, 남색과 파랑 두 가지 색, 흰 바탕, 글자 없음",
+ "tabs": false,
+ "theme": null
+}

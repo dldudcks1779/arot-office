@@ -1,0 +1,90 @@
+import type { zh } from './zh'
+
+export const ru = {
+  pdfRedactTitle: 'Необратимое скрытие',
+  pdfRedactModeGroup: 'Способ скрытия',
+  pdfRedactModeText: 'Текст',
+  pdfRedactModeRect: 'Область',
+  pdfRedactModeFind: 'Поиск',
+  pdfRedactCount: 'Отмечено: {count}',
+  pdfRedactCountEmpty: 'Нет отметок',
+  pdfRedactClearAll: 'Очистить всё',
+  pdfRedactApply: 'Применить',
+  pdfRedactClose: 'Закрыть скрытие',
+  pdfRedactMarkAction: 'Отметить к скрытию',
+  pdfRedactDeleteMark: 'Удалить отметку',
+  pdfRedactMarkLabel: 'Отметка скрытия {index}',
+  pdfRedactResizeCorner: 'Изменить размер области',
+  pdfRedactTooSmall: 'Выделите область чуть большего размера.',
+  pdfRedactNoTextOnPage: 'На этой странице нет выделяемого текста. Обведите область вручную.',
+  pdfRedactCapReached:
+    'За один раз можно применить до 500 областей. Примените первые 500, затем продолжите.',
+  pdfRedactStructureBlocked:
+    'Нельзя менять структуру страниц, пока есть неприменённые отметки скрытия.',
+  pdfRedactFindTitle: 'Найти и скрыть всё',
+  pdfRedactFindPlaceholder: 'Введите текст для скрытия',
+  pdfRedactFindRun: 'Найти',
+  pdfRedactFindMatchCase: 'Учитывать регистр',
+  pdfRedactFindWholeWord: 'Слово целиком',
+  pdfRedactFindScanning: 'Поиск по документу… ({scanned}/{total})',
+  pdfRedactFindStop: 'Остановить',
+  pdfRedactFindEmptyQuery: 'Введите текст для поиска по всему документу.',
+  pdfRedactFindNoHits: 'Совпадений не найдено.',
+  pdfRedactFindNoTextLayer: 'В документе нет текстового слоя. Нарисуйте области скрытия вручную.',
+  pdfRedactFindSwitchRect: 'Скрыть областью',
+  pdfRedactFindPageHeader: 'Страница {page}',
+  pdfRedactFindSelectAll: 'Выбрать всё',
+  pdfRedactFindMarkSelected: 'Отметить выбранные ({count})',
+  pdfRedactFindMarkAll: 'Отметить все ({count})',
+  pdfRedactSaveFirstTitle: 'Сохранить другие правки?',
+  pdfRedactSaveFirstBody: 'Перед необратимым скрытием необходимо сохранить остальные изменения.',
+  pdfRedactSaveFirstConfirm: 'Сохранить и продолжить',
+  pdfRedactConfirmTitle: 'Применить необратимое скрытие',
+  pdfRedactConfirmSummary: 'Будет безвозвратно удалено {count} обл. на {pages} стр.',
+  pdfRedactConfirmIrreversible:
+    'После применения текст, изображения и примечания в отмеченных областях будут удалены из файла без возможности восстановления.',
+  pdfRedactConfirmResidualGeneral:
+    'Свойства документа (название, автор), закладки и вложения не удаляются при скрытии областей.',
+  pdfRedactConfirmResidualFound: 'Внимание: «{term}» всё ещё есть в: {channels}.',
+  pdfRedactConfirmAttachments: 'В документе есть вложения ({count} шт.), они не будут удалены.',
+  pdfRedactConfirmSaveNew:
+    'Исходный файл не изменится. Будет сохранён и открыт новый файл ({name}).',
+  pdfRedactConfirmSaveInPlace: 'Изменения будут внесены прямо в эту копию без возможности отмены.',
+  pdfRedactConfirmApply: 'Применить скрытие',
+  pdfRedactChannelTitle: 'название документа',
+  pdfRedactChannelAuthor: 'автор',
+  pdfRedactChannelSubject: 'тема',
+  pdfRedactChannelKeywords: 'ключевые слова',
+  pdfRedactChannelCreator: 'приложение',
+  pdfRedactChannelProducer: 'генератор PDF',
+  pdfRedactChannelXmp: 'метаданные XMP',
+  pdfRedactChannelOutline: 'закладки',
+  pdfRedactProgressTitle: 'Применение скрытия',
+  pdfRedactStageChecking: 'Проверка файла…',
+  pdfRedactStageApplying: 'Удаление содержимого…',
+  pdfRedactStageSaving: 'Сохранение файла…',
+  pdfRedactAppliedNew: 'Скрытие применено и сохранено в новый файл.',
+  pdfRedactAppliedCopy: 'Скрытие применено к этой копии.',
+  pdfRedactErrFormField:
+    'Нельзя скрывать поверх полей формы. Сначала сделайте копию через [⋯] › Сохранить как › «Свести на страницу».',
+  pdfRedactErrSharedImage:
+    'Скрытие общего изображения, используемого в нескольких местах, заблокировано для безопасности.',
+  pdfRedactErrFormXObject: 'Содержимое особой группы изображений нельзя безопасно удалить.',
+  pdfRedactErrOom:
+    'Недостаточно памяти устройства. Закройте другие приложения или скройте меньше областей за раз.',
+  pdfRedactErrFailed: 'Не удалось применить скрытие. Исходный файл и отметки не изменены.',
+  pdfRedactLeaveTitle: 'Сбросить отметки и выйти?',
+  pdfRedactLeaveBody:
+    'Есть неприменённые отметки ({count}). При выходе исходные данные останутся в файле.',
+  pdfRedactLeaveContinue: 'Продолжить',
+  pdfRedactLeaveDiscard: 'Сбросить и выйти',
+  pdfRedactErrSameTarget: 'Нельзя перезаписать исходный файл. Выберите другое имя файла.',
+  pdfRedactSaveStructureFirst:
+    'Есть несохранённые изменения структуры страниц. Сначала сохраните их, прежде чем начинать необратимое скрытие.',
+  pdfRedactMarksClearedAfterStructureSave:
+    'Структура страниц изменилась, поэтому прежние пометки скрытия очищены. Отметьте области заново.',
+  pdfRedactFindSkipped:
+    '{count} совпадений не удалось покрыть автоматически — они исключены. Скройте их прямоугольником вручную.',
+  pdfRedactPostCheckResidual:
+    'Внимание: помеченный для скрытия текст («{terms}») всё ещё присутствует на странице. Проверьте и скройте прямоугольником.',
+} as const satisfies Record<keyof typeof zh, string>

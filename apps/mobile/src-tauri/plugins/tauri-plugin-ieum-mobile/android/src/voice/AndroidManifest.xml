@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Voice notes. build.gradle.kts merges this file only into builds that have them
+     (apps/mobile/voice-release.json), so no other build asks for the microphone. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- The permission alone would hide the app from devices without a microphone. -->
+    <uses-feature
+        android:name="android.hardware.microphone"
+        android:required="false" />
+    <application>
+        <!-- The app's own activity: here it only learns to open note files from other apps. -->
+        <activity
+            android:name="com.ieumoffice.mobile.MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="application/x-voicenote" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/x-voicenote" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name="com.ieumoffice.mobile.plugin.voice.ResumeActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
+        <!-- A process of its own: recording goes on when the app's process ends, and nothing of
+             the app (web view, transcription) is loaded beside it. -->
+        <service
+            android:name="com.ieumoffice.mobile.plugin.voice.VoiceRecorderService"
+            android:exported="false"
+            android:foregroundServiceType="microphone"
+            android:process=":recorder"
+            android:stopWithTask="false" />
+        <!-- Fetches the models and writes notes down. Its own process, because an engine that fails
+             ends the process it is in. -->
+        <service
+            android:name="com.ieumoffice.mobile.plugin.voice.VoiceHearService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync"
+            android:process=":hearing"
+            android:stopWithTask="false" />
+        <!-- Opens sound files from elsewhere and gives the player stretches of them. In the same process:
+             a file made to do harm must reach neither the app nor the recorder. -->
+        <service
+            android:name="com.ieumoffice.mobile.plugin.voice.VoiceSoundsService"
+            android:exported="false"
+            android:process=":hearing" />
+    </application>
+</manifest>

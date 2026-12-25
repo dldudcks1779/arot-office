@@ -1,0 +1,526 @@
+/* The app layer (track T6): first-use tips, receive screen, first-run guide. */
+
+/* First-use tip: a small bubble beside its element; never blocks touches around it. */
+.home-run-tip {
+  position: fixed;
+  z-index: var(--m-z-modal);
+  max-width: calc(100vw - var(--m-space-8));
+  padding: var(--m-space-2) var(--m-space-3);
+  border-radius: var(--m-radius-control);
+  background: var(--text-primary);
+  color: var(--surface);
+  font-size: var(--m-text-body-s);
+  line-height: var(--m-line-tight);
+  box-shadow: var(--m-elev-2);
+  pointer-events: none;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.home-run-tip[data-side='above'] {
+  transform: translateY(-100%);
+}
+
+/* Receive screen: full screen above the home or the editor; dialogs open above it. */
+.home-run-receive {
+  position: fixed;
+  inset: 0;
+  z-index: var(--m-z-sheet);
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-content);
+}
+
+.home-run-receive-header {
+  display: flex;
+  align-items: center;
+  gap: var(--m-space-2);
+  min-height: calc(var(--m-appbar-h) + var(--m-safe-top));
+  padding: var(--m-safe-top) calc(var(--m-space-3) + var(--m-safe-right)) 0
+    calc(var(--m-space-2) + var(--m-safe-left));
+  background: var(--chrome-bg);
+  border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.home-run-receive-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--m-text-title-m);
+  font-weight: 700;
+  outline: none;
+}
+
+.home-run-receive-count {
+  color: var(--text-secondary);
+  font-size: var(--m-text-body-s);
+}
+
+.home-run-receive-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-3);
+  padding: var(--m-space-4) calc(var(--m-space-4) + var(--m-safe-right))
+    calc(var(--m-space-4) + var(--m-safe-bottom)) calc(var(--m-space-4) + var(--m-safe-left));
+}
+
+.home-run-receive-tool {
+  align-self: flex-start;
+}
+
+.home-run-receive-row-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 var(--m-space-3) var(--m-space-2);
+}
+
+/* A received document is opening. Below sheets and dialogs: a password or a question stays usable. */
+.home-run-opening {
+  position: fixed;
+  inset: 0;
+  z-index: var(--m-z-toolbar);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--m-space-3);
+  padding: calc(var(--m-space-4) + var(--m-safe-top)) calc(var(--m-space-4) + var(--m-safe-right))
+    calc(var(--m-space-4) + var(--m-safe-bottom)) calc(var(--m-space-4) + var(--m-safe-left));
+  background: var(--bg-content);
+}
+
+.home-run-opening-text {
+  margin: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: center;
+  font-size: var(--m-text-body);
+  color: var(--text-primary);
+}
+
+/* First-run guide: five full-screen pages over the home, which stays mounted below it. */
+.home-run-first {
+  position: fixed;
+  inset: 0;
+  z-index: var(--m-z-modal);
+  display: flex;
+  flex-direction: column;
+  padding: var(--m-safe-top) var(--m-safe-right) var(--m-safe-bottom) var(--m-safe-left);
+  background: var(--bg-content);
+  color: var(--text-primary);
+}
+
+.home-run-first-top {
+  position: absolute;
+  inset-block-start: var(--m-safe-top);
+  inset-inline: var(--m-safe-left) var(--m-safe-right);
+  z-index: var(--m-z-page-1);
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  min-block-size: var(--m-appbar-h);
+  padding-inline: var(--m-space-2);
+  pointer-events: none;
+}
+
+.home-run-first-top > * {
+  pointer-events: auto;
+}
+
+/* Up and down stays the page's own scroll; sideways moves are the swipe. */
+.home-run-first-viewport {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  touch-action: pan-y;
+}
+
+.home-run-first-track {
+  position: relative;
+  display: flex;
+  height: 100%;
+  transition: inset-inline-start var(--m-motion-sheet) var(--m-ease-standard);
+}
+
+.home-run-first-track[data-dragging] {
+  transition: none;
+}
+
+.home-run-first-page {
+  flex: 0 0 100%;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.home-run-first-page-body {
+  /* picture and words as one block, centred in the page height */
+  margin: auto;
+  width: 100%;
+  max-width: var(--m-measure);
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-8);
+  /* room for the skip button above */
+  padding: var(--m-appbar-h) var(--m-space-4) var(--m-space-4);
+}
+
+.home-run-first-title {
+  margin: 0;
+  font-size: var(--m-text-title-l);
+  font-weight: 700;
+  line-height: var(--m-line-tight);
+  color: var(--text-primary);
+  outline: none;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.home-run-first-body {
+  margin: 0;
+  font-size: var(--m-text-body);
+  line-height: var(--m-line-body);
+  color: var(--text-secondary);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+/* The picture at the top of each page: the app drawn small on a tint of the logo indigo
+ * (apps/mobile/DESIGN.md, "첫 실행"). Grey bars stand for text, so one picture fits every language. */
+.home-run-art {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  block-size: clamp(11rem, 36vh, 20rem);
+  border-radius: var(--m-radius-sheet);
+  background: var(--m-accent-tint);
+  overflow: hidden;
+}
+
+.home-run-art[data-page='access'] {
+  block-size: clamp(8rem, 22vh, 12rem);
+}
+
+.home-run-art-card {
+  display: flex;
+  flex-direction: column;
+  inline-size: min(13rem, 70%);
+  padding-block: var(--m-space-2);
+  border-radius: var(--m-radius-card);
+  background: var(--surface);
+  box-shadow: var(--m-elev-1);
+  color: var(--text-secondary);
+}
+
+.home-run-art-card[data-wide] {
+  padding: 0;
+  overflow: hidden;
+}
+
+.home-run-art-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--m-space-3);
+  padding: var(--m-space-1) var(--m-space-3);
+}
+
+.home-run-art-row > img,
+.home-run-art-row > svg {
+  flex: none;
+}
+
+.home-run-art-row[data-current] {
+  background: var(--m-accent-tint);
+  color: var(--m-accent);
+}
+
+.home-run-art-lines {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-2);
+  min-inline-size: 0;
+}
+
+.home-run-art-line {
+  display: block;
+  block-size: var(--m-space-1);
+  border-radius: var(--m-radius-full);
+  background: var(--border-strong);
+}
+
+.home-run-art-line[data-strong] {
+  inline-size: 55%;
+  block-size: var(--m-space-2);
+  background: var(--m-accent);
+}
+
+.home-run-art-mark {
+  flex: none;
+  inline-size: var(--m-space-2);
+  block-size: var(--m-space-2);
+  border-radius: var(--m-radius-full);
+  background: var(--m-brand-amber);
+}
+
+.home-run-art-head {
+  display: flex;
+  align-items: center;
+  gap: var(--m-space-3);
+  padding: var(--m-space-3);
+  border-block-end: 1px solid var(--border-subtle);
+}
+
+.home-run-art-saved {
+  flex: none;
+  inline-size: var(--m-space-2);
+  block-size: var(--m-space-2);
+  border-radius: var(--m-radius-full);
+  background: var(--success);
+}
+
+.home-run-art-page {
+  position: relative;
+  display: flex;
+  padding: var(--m-space-4) var(--m-space-3);
+}
+
+.home-run-art-caret {
+  position: absolute;
+  inset-block-start: calc(var(--m-space-4) + var(--m-space-5));
+  inset-inline-start: 52%;
+  inline-size: var(--m-space-half);
+  block-size: var(--m-space-4);
+  background: var(--m-accent);
+}
+
+.home-run-art-bar {
+  display: flex;
+  justify-content: space-around;
+  padding: var(--m-space-2);
+  border-block-start: 1px solid var(--border-subtle);
+}
+
+.home-run-art-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--m-space-8);
+  block-size: var(--m-space-8);
+  border-radius: var(--m-radius-control);
+  font-size: var(--m-text-body-s);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.home-run-art-key[data-italic] {
+  font-style: italic;
+  font-weight: 400;
+}
+
+.home-run-art-key[data-current] {
+  background: var(--m-selected-bg);
+  box-shadow: inset 0 0 0 var(--m-selected-ring-w) var(--m-selected-ring);
+}
+
+/* Page 4: the three promises, as rows on the picture. */
+.home-run-art-free {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-2);
+  inline-size: min(14rem, 75%);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-run-art-free-row {
+  display: flex;
+  align-items: center;
+  gap: var(--m-space-3);
+  min-block-size: var(--m-hit);
+  padding-inline: var(--m-space-4);
+  border-radius: var(--m-radius-card);
+  background: var(--surface);
+  font-size: var(--m-text-body);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.home-run-art-free-row svg {
+  flex: none;
+  color: var(--m-accent);
+}
+
+/* Page 5: what to allow. One screen; the full list of what the app uses is in Help. */
+.home-run-first-page[data-page='access'] .home-run-first-page-body {
+  gap: var(--m-space-3);
+}
+
+.home-run-first-heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-2);
+}
+
+.home-run-first-perm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-3);
+  padding: var(--m-space-4);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--m-radius-card);
+  background: var(--surface);
+}
+
+.home-run-first-perm[data-main] {
+  box-shadow: var(--m-elev-1);
+}
+
+.home-run-first-perm[data-compact] {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'icon title action'
+    'body body body';
+  align-items: center;
+  gap: var(--m-space-2) var(--m-space-3);
+  padding: var(--m-space-3) var(--m-space-4);
+}
+
+.home-run-first-perm[data-compact] > .home-run-first-perm-icon {
+  grid-area: icon;
+}
+
+.home-run-first-perm[data-compact] > .home-run-first-perm-title {
+  grid-area: title;
+}
+
+.home-run-first-perm[data-compact] > .ds-btn {
+  grid-area: action;
+}
+
+.home-run-first-perm[data-compact] > .home-run-first-perm-body {
+  grid-area: body;
+}
+
+.home-run-first-perm-head {
+  display: flex;
+  align-items: center;
+  gap: var(--m-space-3);
+}
+
+.home-run-first-perm-icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--text-primary);
+}
+
+.home-run-first-perm-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--m-text-title-m);
+  font-weight: 700;
+  line-height: var(--m-line-tight);
+  overflow-wrap: anywhere;
+}
+
+.home-run-first-badge {
+  flex: none;
+  padding: var(--m-space-half) var(--m-space-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--m-radius-full);
+  background: var(--surface-subtle);
+  color: var(--text-secondary);
+  font-size: var(--m-text-caption);
+  font-weight: 700;
+  line-height: var(--m-line-tight);
+}
+
+.home-run-first-perm-body {
+  margin: 0;
+  font-size: var(--m-text-body-s);
+  line-height: var(--m-line-body);
+  color: var(--text-secondary);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.home-run-first-perm > .ds-btn {
+  flex: none;
+}
+
+.home-run-first-perm-done {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--m-space-2);
+  min-block-size: var(--m-btn-h);
+  margin: 0;
+  border-radius: var(--m-radius-control);
+  background: var(--surface-subtle);
+  font-weight: 700;
+}
+
+.home-run-first-perm-done svg {
+  color: var(--success);
+}
+
+.home-run-first-note {
+  margin: 0;
+  font-size: var(--m-text-caption);
+  line-height: var(--m-line-body);
+  color: var(--text-secondary);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.home-run-first-bottom {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--m-space-4);
+  padding: var(--m-space-3) var(--m-space-4) var(--m-space-4);
+}
+
+.home-run-first-bottom > .ds-btn {
+  flex: none;
+  max-width: var(--m-measure);
+}
+
+.home-run-first-dots {
+  display: flex;
+  gap: var(--m-space-2);
+}
+
+.home-run-first-dot {
+  inline-size: var(--m-space-2);
+  block-size: var(--m-space-2);
+  border-radius: var(--m-radius-full);
+  background: var(--m-control-edge);
+  transition:
+    inline-size var(--m-motion-standard) var(--m-ease-standard),
+    background-color var(--m-motion-standard) var(--m-ease-standard);
+}
+
+.home-run-first-dot[data-current] {
+  inline-size: var(--m-space-6);
+  background: var(--m-accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-run-first-track,
+  .home-run-first-dot {
+    transition: none;
+  }
+}

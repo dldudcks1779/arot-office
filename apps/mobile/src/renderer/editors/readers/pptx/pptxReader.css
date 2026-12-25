@@ -1,0 +1,470 @@
+/* PPTX reader (track T5). Slide colors are document data; everything here is the surround. */
+
+.mobile-pptx {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--canvas);
+}
+
+/* the phone's floating view tools have a row of their own under the notes, hidden or not */
+.mobile-shell-phone .mobile-pptx {
+  padding-bottom: var(--ds-floating-reserved, 0px);
+}
+
+/* in edit mode the floating view tools are away; notes sit above the soft keyboard on phones */
+.mobile-shell-phone .mobile-pptx[data-editing='true'][data-tool='notes'] {
+  padding-bottom: var(--m-kb, 0px);
+}
+
+.mobile-shell-phone .mobile-pptx[data-editing='true']:not([data-tool='notes']) {
+  padding-bottom: 0;
+}
+
+.mobile-pptx[data-notes='side'] {
+  flex-direction: row;
+}
+
+/* landscape phones place the notes beside the slide so neither is crushed vertically */
+@media (min-width: 600px) and (max-height: 479px) {
+  .mobile-pptx {
+    flex-direction: row;
+  }
+}
+
+.mobile-pptx-main {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.mobile-pptx-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+}
+
+.mobile-pptx-fit {
+  position: absolute;
+  inset: var(--m-space-3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mobile-pptx-zoom {
+  position: relative;
+  transform-origin: center center;
+}
+
+.mobile-pptx-ink-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.mobile-pptx-ink-layer[data-active='true'] {
+  pointer-events: auto;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.mobile-pptx-slide {
+  position: relative;
+  box-shadow: var(--m-elev-1);
+}
+
+.mobile-pptx-slide-picture {
+  width: 100%;
+  height: 100%;
+}
+
+.mobile-pptx-slide-failed {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--m-space-4);
+  background: var(--surface-subtle);
+  color: var(--text-secondary);
+  font-size: var(--m-text-body-s);
+  line-height: var(--m-line-body);
+  text-align: center;
+}
+
+/* the pill's own row in edit mode: page pill on the start, ink settings chip on the end */
+.mobile-pptx-nav {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--m-space-2);
+  padding: var(--m-space-1) calc(var(--m-floating-inset) + var(--m-safe-right)) var(--m-space-2)
+    calc(var(--m-floating-inset) + var(--m-safe-left));
+}
+
+.mobile-pptx-ink-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--m-space-2);
+  min-width: var(--m-hit);
+  min-height: var(--m-hit);
+  padding: 0 var(--m-space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--m-radius-full);
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: var(--m-elev-1);
+  cursor: pointer;
+  flex: none;
+}
+
+.mobile-pptx-ink-swatch-dot {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: var(--m-radius-full);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+.mobile-pptx-ink-sheet {
+  gap: var(--m-space-3);
+  padding-bottom: var(--m-space-4);
+}
+
+.mobile-pptx-ink-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--m-space-2);
+}
+
+.mobile-pptx-ink-width-bar {
+  display: block;
+  width: 24px;
+  border-radius: var(--m-radius-full);
+  background: currentColor;
+}
+
+.mobile-pptx-ink-switch-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-1);
+}
+
+.mobile-pptx-ink-hint {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--m-text-caption);
+  line-height: var(--m-line-body);
+}
+
+.mobile-pptx-ink-eraser-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--m-space-3);
+}
+
+/* with the notes beside the slide the row is at the bottom of the window */
+.mobile-pptx[data-notes='side'] .mobile-pptx-nav {
+  padding-bottom: var(--m-floating-bottom);
+}
+
+/* notes: under the slide on phones, a right column from expanded windows */
+.mobile-pptx-notes {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.mobile-pptx-notes[data-open='true'] {
+  max-height: 40%;
+}
+
+.mobile-pptx[data-editing='true'][data-tool='notes'] .mobile-pptx-main {
+  flex: 1 1 42%;
+  min-height: 140px;
+}
+
+.mobile-pptx[data-editing='true'][data-tool='notes'] .mobile-pptx-notes {
+  flex: 1 1 58%;
+  min-height: 160px;
+  max-height: 62%;
+}
+
+.mobile-pptx[data-notes='side'] .mobile-pptx-notes {
+  width: var(--m-panel-w);
+  max-height: none;
+  border-top: none;
+  border-inline-start: 1px solid var(--border);
+}
+
+.mobile-pptx[data-notes='side'][data-editing='true'] .mobile-pptx-main {
+  flex: 1;
+  min-height: 0;
+}
+
+.mobile-pptx[data-notes='side'][data-editing='true'] .mobile-pptx-notes {
+  flex: none;
+  width: var(--m-panel-w);
+  min-height: 0;
+  max-height: none;
+  padding-bottom: var(--m-kb, 0px);
+}
+
+@media (min-width: 600px) and (max-height: 479px) {
+  .mobile-pptx .mobile-pptx-notes {
+    width: var(--m-panel-w);
+    max-height: none;
+    border-top: none;
+    border-inline-start: 1px solid var(--border);
+  }
+}
+
+.mobile-pptx-notes-head {
+  display: flex;
+  align-items: center;
+  min-height: var(--m-hit);
+  padding-inline-end: var(--m-space-2);
+}
+
+.mobile-pptx-notes-head-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--m-space-2);
+  padding: var(--m-space-2) var(--m-space-4);
+  color: var(--text);
+  font-size: var(--m-text-body-s);
+  font-weight: 600;
+}
+
+.mobile-pptx-notes-toggle {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--m-space-2);
+  min-height: var(--m-hit);
+  padding: 0 var(--m-space-4);
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-size: var(--m-text-body-s);
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+}
+
+.mobile-pptx-notes-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.mobile-pptx-notes-head-info .mobile-pptx-notes-title {
+  flex: 0 0 auto;
+}
+
+.mobile-pptx-notes-hint {
+  color: var(--text-secondary);
+  font-size: var(--m-text-caption);
+  font-weight: 400;
+  line-height: var(--m-line-body);
+}
+
+.mobile-pptx-notes-edit-btn {
+  flex: none;
+  min-height: var(--m-hit);
+}
+
+.mobile-pptx-notes-chevron {
+  display: inline-flex;
+  transition: transform var(--m-motion-fast) var(--m-ease-standard);
+}
+
+.mobile-pptx-notes[data-open='true'] .mobile-pptx-notes-chevron {
+  transform: rotate(180deg);
+}
+
+.mobile-pptx-notes-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  padding: 0 var(--m-space-4) var(--m-space-4);
+  scrollbar-width: thin;
+}
+
+.mobile-pptx-notes-text,
+.mobile-pptx-notes-empty {
+  margin: 0;
+  font-size: var(--m-text-body);
+  line-height: var(--m-line-body);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.mobile-pptx-notes-text {
+  color: var(--text);
+}
+
+.mobile-pptx-notes-empty {
+  color: var(--text-tertiary);
+}
+
+.mobile-pptx-notes-locked {
+  margin: 0 0 var(--m-space-2);
+  color: var(--text-secondary);
+  font-size: var(--m-text-caption);
+  line-height: var(--m-line-body);
+}
+
+.mobile-pptx-notes-empty-btn {
+  display: block;
+  width: 100%;
+  min-height: var(--m-hit);
+  padding: var(--m-space-2) 0;
+  border: none;
+  background: transparent;
+  color: var(--text-tertiary);
+  font-size: var(--m-text-body);
+  line-height: var(--m-line-body);
+  text-align: start;
+  cursor: pointer;
+}
+
+.mobile-pptx-notes-input {
+  flex: 1;
+  width: 100%;
+  min-height: 112px;
+  padding: var(--m-space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--m-radius-control);
+  background: var(--surface-subtle);
+  color: var(--text);
+  font-family: var(--m-font-ui);
+  font-size: var(--m-text-body);
+  line-height: var(--m-line-body);
+  resize: none;
+  box-sizing: border-box;
+  scrollbar-width: thin;
+}
+
+.mobile-pptx-notes-input:focus {
+  outline: none;
+  border-color: var(--m-accent);
+}
+
+.mobile-pptx-notes-input::placeholder {
+  color: var(--text-tertiary);
+}
+
+/* slide list */
+.mobile-pptx-thumb {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.mobile-pptx-thumb .mobile-pptx-slide {
+  box-shadow: none;
+}
+
+.mobile-pptx-badge {
+  padding: 0 var(--m-space-1);
+  border-radius: var(--m-radius-full);
+  background: var(--fill-muted);
+  color: var(--text-secondary);
+  font-size: var(--m-text-caption);
+}
+
+/* search */
+.mobile-pptx-search {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-2);
+}
+
+.mobile-pptx-search-results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.mobile-pptx-search-snippet {
+  overflow-wrap: anywhere;
+}
+
+.mobile-pptx-search-snippet mark {
+  background: var(--search-hit-bg);
+  color: inherit;
+}
+
+/* full-screen show */
+.mobile-pptx-show {
+  --pptx-show-ground: #000000;
+  --pptx-show-ink: #ffffff;
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--m-z-modal) + 1);
+  background: var(--pptx-show-ground);
+  color: var(--pptx-show-ink);
+}
+
+.mobile-pptx-show-stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  user-select: none;
+}
+
+.mobile-pptx-show .mobile-pptx-slide {
+  box-shadow: none;
+}
+
+.mobile-pptx-show-end {
+  text-align: center;
+  padding: var(--m-space-6);
+}
+
+.mobile-pptx-show-end-title {
+  margin: 0 0 var(--m-space-2);
+  font-size: var(--m-text-title-m);
+  font-weight: 600;
+}
+
+.mobile-pptx-show-end-hint {
+  margin: 0;
+  font-size: var(--m-text-body-s);
+  opacity: 0.7;
+}
+
+.mobile-pptx-show .mobile-pptx-show-close {
+  position: absolute;
+  top: calc(var(--m-space-2) + var(--m-safe-top));
+  right: calc(var(--m-space-2) + var(--m-safe-right));
+  border-radius: var(--m-radius-full);
+  color: var(--pptx-show-ink);
+  opacity: 0.6;
+  cursor: pointer;
+}

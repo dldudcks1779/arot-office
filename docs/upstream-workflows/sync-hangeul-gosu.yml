@@ -1,0 +1,128 @@
+name: Sync hangeul-gosu
+
+on:
+  schedule:
+    - cron: '17 0 * * *' # 09:17 KST
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/sync-hangeul-gosu.yml'
+      - '.github/scripts/*gosu*'
+
+concurrency:
+  group: gosu-${{ github.event.pull_request.number || 'release' }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  verify:
+    if: github.repository == 'pblsketch/ieumoffice' && (github.event_name == 'pull_request' || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+      tree: ${{ steps.candidate.outputs.tree }}
+      reviews: ${{ steps.documents.outputs.reviews }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test sync rules
+        run: python3 -B .github/scripts/test_sync_gosu.py
+      - name: Check latest stable release and existing PRs
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh api repos/yoorrard/hangeul-gosu/releases/latest --jq .tag_name)
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+          base=$(jq -er '.[] | select(.name == "hangeul-gosu") | .commit' apps/shell/resources/builtin-skills/builtin-skills.json)
+          if grep -Fq "based on commit $base (${tag#v}). MIT License" NOTICE; then
+            echo "$tag is already bundled." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          existing=$(gh pr list --state all --head "automation/hangeul-gosu-$tag" --json url --jq '.[0].url // empty')
+          pending=$(gh pr list --state open --limit 200 --json headRefName,url --jq '.[] | select(.headRefName | startswith("automation/hangeul-gosu-")) | .url')
+          if [[ -n "$existing$pending" ]]; then
+            echo "Skipped $tag. Existing review: ${existing:-$pending}" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - name: Prepare candidate
+        if: steps.release.outputs.tag
+        id: candidate
+        env:
+          TAG: ${{ steps.release.outputs.tag }}
+        run: bash .github/scripts/gosu_candidate.sh
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        if: steps.candidate.outputs.tree
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Test skill registration and build bridge
+        if: steps.candidate.outputs.tree
+        run: |
+          npm ci --ignore-scripts
+          npm test -w packages/ui -- tests/builtin-skills-strings.test.ts
+          npm test -w apps/shell -- tests/user-skills-gosu-builtin.test.ts tests/gosu-build.test.ts
+      - name: Generate and check three HWPX documents with the bundled Python
+        id: documents
+        if: steps.candidate.outputs.tree
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          node tools/prepare-bundled-python.mjs
+          apps/shell/python-runtime/linux-x64/bin/python3 .github/scripts/check_gosu_documents.py
+
+  publish:
+    needs: verify
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.verify.outputs.tree != ''
+    permissions:
+      contents: write
+      pull-requests: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TAG: ${{ needs.verify.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Regenerate from trusted main. Never execute the proposed skill with write access.
+      - name: Reproduce the verified tree
+        env:
+          EXPECTED: ${{ needs.verify.outputs.tree }}
+        run: |
+          bash .github/scripts/gosu_candidate.sh
+          test "$(git write-tree)" = "$EXPECTED"
+      - name: Open a review PR
+        env:
+          REVIEWS: ${{ needs.verify.outputs.reviews }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          branch="automation/hangeul-gosu-$TAG"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "chore(hwp): sync hangeul-gosu $TAG"
+          remote=$(git ls-remote --heads origin "$branch")
+          if [[ -z "$remote" ]]; then
+            git push origin "HEAD:refs/heads/$branch"
+          else
+            # Recover from a failed PR creation without overwriting a contributor's edits.
+            git fetch origin "refs/heads/$branch"
+            test "$(git rev-parse FETCH_HEAD^{tree})" = "$(git rev-parse HEAD^{tree})"
+          fi
+          body="$RUNNER_TEMP/gosu-review.md"
+          echo "[한글 고수 $TAG](https://github.com/yoorrard/hangeul-gosu/releases/tag/$TAG)로 내장 스킬을 갱신합니다." > "$body"
+          if [[ "$(cat apps/shell/resources/builtin-skills/hangeul-gosu/VERSION)" != "${TAG#v}" ]]; then
+            echo "원본 VERSION 파일과 릴리스 태그가 다릅니다. 태그 기준으로 가져왔으며 원본 파일은 그대로 두었습니다." >> "$body"
+          fi
+          echo >> "$body"
+          echo "내장 Python 의존성과 라이선스에 변경이 없습니다. 스킬 등록과 생성 도구 테스트, 보고서·활동지·형성평가지 HWPX 생성을 통과했습니다." >> "$body"
+          [[ "$REVIEWS" =~ ^[0-9]+$ ]] || exit 1
+          echo "견본 검사에서 필수 수정 0건, 검토 권장 ${REVIEWS}건이 나왔습니다. 세부 내용은 자동 검사 기록에 있습니다." >> "$body"
+          echo "전체 CI 실행을 승인하고 결과와 스킬 변경 내용을 검토해 주세요." >> "$body"
+          echo "[자동 검사 기록]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)" >> "$body"
+          gh pr create --base main --head "$branch" --title "chore(hwp): sync hangeul-gosu $TAG" --body-file "$body" >> "$GITHUB_STEP_SUMMARY"

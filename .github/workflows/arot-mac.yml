@@ -1,0 +1,68 @@
+name: arot-office macOS
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: arot-mac
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.event.repository.private
+    runs-on: macos-15-intel
+    timeout-minutes: 35
+    env:
+      NODE_OPTIONS: --max-old-space-size=6144
+      CARGO_PROFILE_RELEASE_DEBUG: '0'
+      CARGO_PROFILE_RELEASE_INCREMENTAL: 'false'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Install locked dependencies
+        run: |
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          npm ci --no-audit --no-fund
+      - name: Build editors and universal helpers
+        run: |
+          npm run native:build:universal -w @genoffice/sheets
+          npm run native:build:universal -w @genoffice/file-parse
+          for app in hwp docs slides; do npm run build -w @genoffice/$app; done
+          (cd apps/sheets && ../../node_modules/.bin/electron-vite build)
+          npm run build -w @genoffice/shell
+          npm run notices
+      - name: Build private DMGs
+        working-directory: apps/shell
+        run: ../../node_modules/.bin/electron-builder --mac --config arot.cjs --publish never
+      - name: Verify bundles and disk images
+        run: |
+          set -eu
+          for dir in mac-arm64 mac; do
+            app="apps/shell/release-arot/$dir/arot-office.app"
+            codesign --verify --deep --strict --verbose=2 "$app"
+            for bin in xlsx-sidecar ieum-parse-sidecar; do
+              file="$app/Contents/Resources/native/$bin"
+              test -x "$file"
+              lipo "$file" -verify_arch arm64 x86_64
+            done
+          done
+          cd apps/shell/release-arot
+          test "$(ls -1 *.dmg | wc -l | tr -d ' ')" = 2
+          for disk in *.dmg; do hdiutil verify "$disk"; done
+          shasum -a 256 *.dmg > SHA256SUMS-mac.txt
+      - name: Launch installed Intel app and check all editors
+        run: node tools/arot-smoke.cjs apps/shell/release-arot/mac/arot-office.app/Contents/MacOS/arot-office
+      - name: Save private build for one day
+        if: always() && hashFiles('apps/shell/release-arot/SHA256SUMS-mac.txt') != ''
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: arot-office-mac
+          retention-days: 1
+          compression-level: 0
+          path: |
+            apps/shell/release-arot/*.dmg
+            apps/shell/release-arot/SHA256SUMS-mac.txt

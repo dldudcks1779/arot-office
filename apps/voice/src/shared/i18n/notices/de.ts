@@ -1,0 +1,32 @@
+import type { zh } from './zh'
+
+export const de = {
+  noticeAskBreak: 'Die Aufnahme läuft nach einer Unterbrechung von {minutes} Minuten weiter',
+  noticeAskBreakBody: 'Das seitdem Aufgenommene behalten oder verwerfen und beenden?',
+  noticeAskSleep: 'Die Aufnahme stoppte, während der Computer im Ruhezustand war',
+  noticeAskSleepBody: 'Weiter aufnehmen oder hier beenden?',
+  noticeSwitched: 'Aufnahme läuft jetzt mit einem anderen Mikrofon',
+  noticeNoMicrophone: 'Kein Mikrofon funktioniert',
+  noticeNoMicrophoneBody: 'Die Aufnahme geht weiter, sobald du eines anschließt.',
+  noticeNotAllowed: 'GenOffice darf das Mikrofon nicht verwenden',
+  noticeNotAllowedBody: 'Erlaube es in den Systemeinstellungen, dann geht die Aufnahme weiter.',
+  noticeNotRecording: 'Im Moment wird nichts aufgenommen',
+  noticeNotRecordingBody: 'Ein anderes Programm oder das System belegt das Mikrofon.',
+  noticeNoSound: 'Vom Mikrofon kommt kein Ton',
+  noticeNoSoundBody: 'Prüfe, ob es stummgeschaltet ist. Die Aufnahme läuft weiter.',
+  noticeNoSpeech: 'Seit 30 Minuten hat niemand gesprochen',
+  noticeNoSpeechBody: 'Nimmst du noch auf?',
+  noticePausedLong: 'Die Aufnahme ist seit 30 Minuten pausiert',
+  noticePausedLongBody: 'Weiter aufnehmen oder beenden?',
+  noticeDiskLow: 'Der Datenträger ist fast voll',
+  noticeDiskLowBody: 'Wenn kein Platz mehr ist, wird die Aufnahme gespeichert und beendet.',
+  noticeCannotWrite: 'Die Aufnahme kann nicht auf den Datenträger geschrieben werden',
+  noticeCannotWriteBody: 'Sie bleibt im Arbeitsspeicher, und das Schreiben wird wiederholt.',
+  noticeMaySleep: 'Der Computer konnte nicht wach gehalten werden',
+  noticeMaySleepBody:
+    'Im Ruhezustand stoppt die Aufnahme. Bediene den Computer während der Aufnahme ab und zu.',
+  noticeLost: 'Die Aufnahme stoppte und konnte nicht neu gestartet werden',
+  noticeLostBody: 'Das bisher Aufgenommene bleibt erhalten. Öffne die Aufnahme.',
+  noticeEndedDisk: 'Die Aufnahme wurde beendet, weil der Datenträger voll ist',
+  noticeEndedBody: 'Was bis dahin aufgenommen wurde, bleibt erhalten.',
+} satisfies Record<keyof typeof zh, string>

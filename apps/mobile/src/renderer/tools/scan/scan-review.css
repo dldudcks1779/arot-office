@@ -1,0 +1,473 @@
+/* Scan review upgrades: drag reorder, multi-select batch bar, flag badges, damaged pages,
+ * full-screen page editor, and 4-corner re-crop overlay with drag loupe.
+ * Semantic design tokens only (apps/mobile/DESIGN.md & tests/ds-guard.test.ts). */
+
+/* ── Thumbnail card enhancements ───────────────────────────────────────── */
+
+.scan-thumb-item {
+  position: relative;
+  isolation: isolate;
+}
+
+.scan-thumb-item.is-dragging {
+  opacity: 0.55;
+}
+
+.scan-thumb-item.is-drop-target .scan-thumb-btn {
+  border-color: var(--m-accent);
+  box-shadow: 0 0 0 var(--m-selected-ring-w) var(--m-selected-ring);
+}
+
+.scan-thumb-btn[aria-pressed='true'] {
+  background: var(--m-selected-bg);
+  border-color: var(--m-selected-border);
+  box-shadow: 0 0 0 var(--m-selected-ring-w) var(--m-selected-ring);
+}
+
+.scan-thumb-btn[data-damaged='true'] {
+  border-color: var(--danger);
+  border-style: dashed;
+}
+
+.scan-thumb-damaged {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--m-space-1);
+  padding: var(--m-space-2);
+  color: var(--danger);
+  text-align: center;
+}
+
+.scan-thumb-damaged-label {
+  font-size: var(--m-text-caption);
+  font-weight: 600;
+  color: var(--danger);
+}
+
+.scan-thumb-check {
+  position: absolute;
+  top: var(--m-space-1);
+  left: var(--m-space-1);
+  width: 24px;
+  height: 24px;
+  border-radius: var(--m-radius-full);
+  border: 2px solid var(--m-control-edge);
+  background: var(--surface);
+  color: var(--m-on-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: var(--m-z-page-1);
+}
+
+.scan-thumb-btn[aria-pressed='true'] .scan-thumb-check {
+  background: var(--m-primary);
+  border-color: var(--m-primary);
+  color: var(--m-on-primary);
+}
+
+.scan-thumb-drag-handle {
+  position: absolute;
+  bottom: var(--m-space-5);
+  right: 0;
+  min-width: var(--m-hit);
+  min-height: var(--m-hit);
+  display: inline-flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: var(--m-space-1);
+  color: var(--text-secondary);
+  opacity: 0.75;
+  cursor: grab;
+  touch-action: none;
+  z-index: var(--m-z-page-1);
+}
+
+/* ── Diagnostic flag badge on thumbnail ────────────────────────────────── */
+
+.scan-flag-badge-btn {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-width: var(--m-hit);
+  min-height: var(--m-hit);
+  padding: var(--m-space-1);
+  border: 0;
+  background: transparent;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  cursor: pointer;
+  z-index: var(--m-z-page-2);
+}
+
+.scan-flag-badge-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--m-space-half);
+  padding: var(--m-space-half) var(--m-space-1);
+  border-radius: var(--m-radius-full);
+  background: var(--surface);
+  border: 1px solid var(--danger);
+  color: var(--danger);
+  font-size: var(--m-text-caption);
+  font-weight: 600;
+  box-shadow: var(--m-elev-1);
+}
+
+.scan-flag-badge-count {
+  font-size: var(--m-text-caption);
+  line-height: 1;
+}
+
+/* ── Review multi-select & batch toolbar ───────────────────────────────── */
+
+.scan-pages-header-left {
+  display: flex;
+  align-items: center;
+  gap: var(--m-space-2);
+  flex-wrap: wrap;
+}
+
+.scan-batch-bar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-2);
+  padding: var(--m-space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--m-radius-card);
+  background: var(--surface-subtle);
+}
+
+.scan-batch-bar-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--m-space-2);
+  flex-wrap: wrap;
+}
+
+.scan-batch-count {
+  font-size: var(--m-text-body-s);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.scan-batch-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--m-space-2);
+  flex-wrap: wrap;
+}
+
+.scan-batch-look-row {
+  display: flex;
+  align-items: center;
+  gap: var(--m-space-2);
+  flex-wrap: wrap;
+  padding-top: var(--m-space-1);
+}
+
+.scan-review-danger-row {
+  display: flex;
+  justify-content: flex-start;
+  padding-top: var(--m-space-2);
+}
+
+.scan-review .ds-sticky-actions {
+  z-index: var(--m-z-floating);
+}
+
+/* ── Draft error state (unsupported version / corrupt) ─────────────────── */
+
+.scan-draft-error {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 50vh;
+}
+
+/* ── Full-screen page editor ───────────────────────────────────────────── */
+
+.scan-page-editor {
+  position: fixed;
+  inset: 0;
+  z-index: var(--m-z-sheet);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  padding-top: var(--m-safe-top);
+  padding-bottom: var(--m-safe-bottom);
+}
+
+.scan-editor-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-3);
+  padding: var(--m-space-4);
+  overflow: hidden;
+}
+
+.scan-editor-flags {
+  flex: 0 0 auto;
+}
+
+.scan-editor-preview-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-subtle);
+  border-radius: var(--m-radius-card);
+  padding: var(--m-space-3);
+  overflow: hidden;
+}
+
+.scan-editor-preview-img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: var(--m-radius-sm);
+}
+
+.scan-editor-loading {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 200px;
+}
+
+.scan-editor-busy-indicator {
+  position: absolute;
+  top: var(--m-space-3);
+  right: var(--m-space-3);
+  padding: var(--m-space-2);
+  border-radius: var(--m-radius-full);
+  background: var(--surface);
+  box-shadow: var(--m-elev-1);
+}
+
+.scan-editor-panel {
+  flex: 0 0 auto;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  padding: var(--m-space-3) var(--m-space-4) var(--m-space-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-3);
+}
+
+.scan-editor-tool-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-3);
+}
+
+.scan-editor-rotate-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--m-space-3);
+  flex-wrap: wrap;
+}
+
+.scan-fine-slider {
+  width: 100%;
+  min-height: var(--m-hit);
+  accent-color: var(--m-accent);
+}
+
+.scan-editor-tab-bar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--m-space-2);
+  border-top: 1px solid var(--border);
+  padding-top: var(--m-space-2);
+}
+
+.scan-editor-tab-btn {
+  min-height: var(--m-hit);
+  padding: var(--m-space-2);
+  border: 1px solid transparent;
+  border-radius: var(--m-radius-control);
+  background: transparent;
+  color: var(--text-secondary);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--m-space-1);
+  font-size: var(--m-text-caption);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.scan-editor-tab-btn[aria-selected='true'] {
+  background: var(--m-selected-bg);
+  color: var(--m-accent);
+  border-color: var(--m-selected-border);
+}
+
+/* ── Re-crop overlay & under-finger loupe ──────────────────────────────── */
+
+.scan-crop-workspace {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-3);
+}
+
+.scan-crop-stage-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-subtle);
+  border-radius: var(--m-radius-card);
+  padding: var(--m-space-4);
+  overflow: hidden;
+}
+
+.scan-crop-stage {
+  position: relative;
+  max-width: 100%;
+  max-height: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.scan-crop-source-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+  pointer-events: none;
+}
+
+.scan-crop-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: var(--m-z-page-1);
+}
+
+.scan-crop-polygon {
+  fill: none;
+  stroke: var(--m-accent);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.scan-crop-handle {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: var(--m-hit);
+  height: var(--m-hit);
+  padding: 0;
+  border: 0;
+  border-radius: var(--m-radius-full);
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  touch-action: none;
+  z-index: var(--m-z-page-2);
+}
+
+.scan-crop-handle-dot {
+  width: 20px;
+  height: 20px;
+  border-radius: var(--m-radius-full);
+  background: var(--surface);
+  border: 3px solid var(--m-accent);
+  box-shadow: var(--m-elev-1);
+}
+
+.scan-crop-handle[aria-pressed='true'] {
+  cursor: grabbing;
+}
+
+.scan-crop-handle[aria-pressed='true'] .scan-crop-handle-dot {
+  background: var(--m-accent);
+  border-color: var(--m-accent);
+}
+
+.scan-crop-loupe {
+  position: absolute;
+  top: var(--m-space-2);
+  width: 96px;
+  height: 96px;
+  border-radius: var(--m-radius-full);
+  border: 2px solid var(--m-accent);
+  background: var(--surface);
+  box-shadow: var(--m-elev-2);
+  overflow: hidden;
+  pointer-events: none;
+  z-index: var(--m-z-page-3);
+}
+
+.scan-crop-loupe-left {
+  left: var(--m-space-2);
+}
+
+.scan-crop-loupe-right {
+  right: var(--m-space-2);
+}
+
+.scan-crop-loupe-img {
+  width: 100%;
+  height: 100%;
+  background-repeat: no-repeat;
+  background-size: 250% 250%;
+}
+
+.scan-crop-loupe-crosshair {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.scan-crop-loupe-crosshair::before,
+.scan-crop-loupe-crosshair::after {
+  content: '';
+  position: absolute;
+  background: var(--m-accent);
+}
+
+.scan-crop-loupe-crosshair::before {
+  left: 50%;
+  top: 25%;
+  bottom: 25%;
+  width: 2px;
+  transform: translateX(-50%);
+}
+
+.scan-crop-loupe-crosshair::after {
+  top: 50%;
+  left: 25%;
+  right: 25%;
+  height: 2px;
+  transform: translateY(-50%);
+}
+
+.scan-crop-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--m-space-2);
+  flex: 0 0 auto;
+}

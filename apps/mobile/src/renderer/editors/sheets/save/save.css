@@ -1,0 +1,31 @@
+/* Track T1 sheets: the save area's question sheets. Colors are tokens only. */
+
+.m-sheets-choice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-3);
+  padding: var(--m-space-2) var(--m-space-4) var(--m-space-4);
+}
+
+.m-sheets-choice-message {
+  margin: 0;
+  font-size: var(--m-text-body-s);
+  line-height: var(--m-line-body);
+  color: var(--text-secondary);
+}
+
+.m-sheets-choice-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-2);
+}
+
+.m-sheets-choice-list .ds-list-row {
+  border: 1px solid var(--border);
+  border-radius: var(--m-radius-control);
+}
+
+.m-sheets-choice-actions {
+  display: flex;
+  justify-content: flex-end;
+}

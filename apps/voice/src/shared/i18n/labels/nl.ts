@@ -1,0 +1,27 @@
+import type { zh } from './zh'
+
+export const nl = {
+  speaker: 'Spreker {n}',
+  minutes: '{minutes} min',
+  seconds: '{seconds} s',
+  items: 'Markeringen en memo’s',
+  mark: 'Markering',
+  missing: '{length} ontbreekt',
+  missingWhy: '{length} ontbreekt ({why})',
+  append: 'later opgenomen',
+  pause: 'gepauzeerd',
+  call: 'gesprek',
+  microphone: 'geen microfoon',
+  sleep: 'computer in slaapstand',
+  recorder: 'opnamefout',
+  system: 'systeem',
+  memo: 'Memo',
+  transcript: 'Transcriptie',
+  columnStart: 'Begin',
+  columnEnd: 'Einde',
+  columnSpeaker: 'Spreker',
+  columnText: 'Tekst',
+  columnTime: 'Tijd',
+  columnKind: 'Soort',
+  columnContent: 'Inhoud',
+} satisfies Record<keyof typeof zh, string>

@@ -1,0 +1,301 @@
+/* The in-app "Attach from Google Drive" window. Chrome colours come from
+ * @genoffice/ui/tokens.css; the few shell tokens the buttons and check boxes
+ * use are defined here, with light, dark and system-dark values. */
+:root {
+  --accent: var(--brand-accent);
+  --checkbox-bg: #ececec;
+}
+
+[data-theme='dark'] {
+  --accent: var(--brand-accent);
+  --checkbox-bg: #333;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']):not([data-theme='dark']) {
+    --accent: var(--brand-accent);
+    --checkbox-bg: #333;
+  }
+}
+
+:root {
+  --ui-cjk: 'Microsoft YaHei', 'PingFang SC';
+}
+
+:root:lang(ja) {
+  --ui-cjk: 'Yu Gothic UI', 'Yu Gothic', 'Meiryo', 'Hiragino Sans';
+}
+
+:root:lang(ko) {
+  --ui-cjk: 'UI Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic';
+  word-break: keep-all;
+}
+
+:root:lang(zh-TW) {
+  --ui-cjk: 'Microsoft JhengHei', 'PingFang TC';
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family:
+    'Segoe UI',
+    -apple-system,
+    var(--ui-cjk),
+    sans-serif;
+  font-size: 13px;
+  background: var(--surface);
+  color: var(--text);
+  --bg-content: var(--surface);
+}
+
+.drp {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.drp-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.drp-search {
+  flex: 1;
+  min-width: 0;
+}
+
+.drp-search input {
+  width: 100%;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.drp-search input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.drp-subbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 16px 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.drp-crumb {
+  padding: 2px 6px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.drp-crumb:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.drp-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px 16px 16px;
+}
+
+.drp-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.drp-count {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.drp-count.warn {
+  color: var(--danger);
+}
+
+.drp-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.drp-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text);
+  text-align: start;
+  cursor: pointer;
+}
+
+.drp-item:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.drp-item.picked {
+  background: var(--active-bg);
+}
+
+.drp-item.dim {
+  color: var(--text-tertiary);
+  cursor: default;
+}
+
+.drp-item.dim:hover {
+  background: none;
+}
+
+.drp-item:disabled {
+  cursor: default;
+}
+
+.drp-check {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--checkbox-bg);
+  font-size: 12px;
+  line-height: 1;
+  color: var(--color-btn-primary-text);
+}
+
+.drp-item.picked .drp-check {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.drp-icon {
+  display: flex;
+  flex-shrink: 0;
+  color: var(--text-secondary);
+}
+
+.drp-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.drp-badge {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--checkbox-bg);
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.drp-date {
+  flex-shrink: 0;
+  min-width: 78px;
+  color: var(--text-tertiary);
+  font-size: 12px;
+  text-align: right;
+}
+
+.drp-note {
+  margin: 12px 2px;
+  color: var(--text-secondary);
+}
+
+.drp-warn {
+  margin: 8px 2px;
+  color: var(--danger);
+}
+
+.drp-more {
+  margin-top: 8px;
+}
+
+.drp-ghost {
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  font: inherit;
+  font-size: 13px;
+  color: var(--text);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.drp-ghost:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.drp-primary {
+  height: 32px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 8px;
+  background: var(--color-btn-primary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-btn-primary-text);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.drp-primary:hover:not(:disabled) {
+  background: var(--color-btn-primary-hover);
+}
+
+.drp-ghost:disabled,
+.drp-primary:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

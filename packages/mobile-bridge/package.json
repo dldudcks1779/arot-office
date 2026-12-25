@@ -1,0 +1,45 @@
+{
+  "name": "@genoffice/mobile-bridge",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "description": "Mobile platform bridge for IeumOffice (Tauri transport, session state, HWP and Markdown adapters, AI projection)",
+  "exports": {
+    ".": "./src/index.ts",
+    "./transport": "./src/transport.ts",
+    "./session-state": "./src/session-state.ts",
+    "./view-edit-gate": "./src/view-edit-gate.ts",
+    "./ai-bridge": "./src/ai-bridge.ts",
+    "./free-solar": "./src/free-solar.ts",
+    "./markdown": "./src/markdown/index.ts",
+    "./hwp": "./src/hwp/index.ts",
+    "./sheets": "./src/sheets/index.ts",
+    "./pdf": "./src/pdf/index.ts",
+    "./pdf-tools": "./src/pdf-tools/index.ts",
+    "./html": "./src/html/index.ts",
+    "./readers": "./src/readers/index.ts",
+    "./home": "./src/home/index.ts",
+    "./search": "./src/search/index.ts",
+    "./mindmap": "./src/mindmap/index.ts",
+    "./scan": "./src/scan/index.ts",
+    "./voice": "./src/voice/index.ts",
+    "./input-access": "./src/input-access/index.ts",
+    "./print": "./src/print/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@genoffice/agent-core": "*",
+    "@genoffice/ai-provider": "*",
+    "@genoffice/i18n": "*",
+    "@genoffice/ui": "*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.11"
+  }
+}
