@@ -6,6 +6,11 @@ on:
         description: Build run for the private DMG pair
         required: true
         type: string
+      smoke:
+        description: Recheck only the home screen, tabs and file drops
+        type: choice
+        options: [none, x64, arm64]
+        default: none
 permissions:
   contents: read
   actions: read
@@ -15,12 +20,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - runner: macos-15
-            arch: arm64
-          - runner: macos-15-intel
-            arch: x64
-    runs-on: ${{ matrix.runner }}
+        arch: ${{ fromJSON(inputs.smoke == 'x64' && '["x64"]' || inputs.smoke == 'arm64' && '["arm64"]' || '["arm64","x64"]') }}
+    runs-on: ${{ matrix.arch == 'x64' && 'macos-15-intel' || 'macos-15' }}
     timeout-minutes: 14
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -59,17 +60,38 @@ jobs:
           test -x "$exe"
           file "$exe"
           echo "AROT_EXE=$exe" >> "$GITHUB_ENV"
+      - name: Install the locked standalone Playwright driver for a focused recheck
+        if: inputs.smoke != 'none'
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs')
+          const key = 'node_modules/playwright-core'
+          const driver = require('./package-lock.json').packages[key]
+          const dir = process.env.RUNNER_TEMP + '/smoke'
+          fs.mkdirSync(dir)
+          const manifest = {name: 'arot-smoke', private: true, devDependencies: {'playwright-core':driver.version}}
+          fs.writeFileSync(dir + '/package.json', JSON.stringify(manifest))
+          fs.writeFileSync(dir + '/package-lock.json', JSON.stringify({
+            lockfileVersion: 3, packages: {'': manifest, [key]: driver},
+          }))
+          NODE
+          npm ci --prefix "$RUNNER_TEMP/smoke" --ignore-scripts --no-audit --no-fund
+          echo "NODE_PATH=$RUNNER_TEMP/smoke/node_modules" >> "$GITHUB_ENV"
       - name: Install test tools
+        if: inputs.smoke == 'none'
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Verify clean-quit upgrade and rollback on restart failure
+        if: inputs.smoke == 'none'
         run: node tools/arot-mac-install-test.cjs "$AROT_IMAGE" "$AROT_EXE"
       - name: Check update settings in the installed app
         run: node tools/arot-update-ui.cjs "$AROT_EXE"
       - name: Verify private release access with a read-only token
+        if: inputs.smoke == 'none'
         env:
           GH_TOKEN: ${{ github.token }}
         run: node tools/arot-update-feed.cjs
       - name: Exercise document creation, editing, export and reopen
+        if: inputs.smoke == 'none'
         timeout-minutes: 6
         run: node tools/arot-office-formats.cjs
       - name: Check home and all editors
@@ -77,6 +99,6 @@ jobs:
         timeout-minutes: 2
         run: node tools/arot-smoke.cjs "$AROT_EXE" --drop
       - name: Test Hangul on the native processor
-        if: always() && env.AROT_EXE != ''
+        if: always() && env.AROT_EXE != '' && inputs.smoke == 'none'
         timeout-minutes: 3
         run: node tools/arot-hwp-flow.cjs

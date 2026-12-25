@@ -12,6 +12,19 @@ fs.mkdirSync(result, { recursive: true })
 const env = { ...process.env, GENOFFICE_USER_DATA: dir, GENOFFICE_NO_SPARE_VIEW: '1' }
 delete env.ELECTRON_RUN_AS_NODE
 const sleep = ms => new Promise(r => setTimeout(r,ms))
+// Chromium can collect a pending DevTools promise after a large screenshot.
+// Repeat only read-only probes, never a click, drop, launch or assertion.
+async function inspectApp(app, read, argument) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await app.evaluate(read, argument)
+    } catch (err) {
+      if (attempt >= 2 || !err.message.includes('Resulting promise was garbage collected')) throw err
+      console.log('Retrying a collected DevTools read')
+      await sleep(250)
+    }
+  }
+}
 async function run() {
   const app = await electron.launch({
     executablePath: exe ? path.resolve(exe) : require('electron'),
@@ -25,7 +38,7 @@ async function run() {
     page.on('pageerror', e=>console.error('UI error:',e.message))
     await page.locator('.office-page').waitFor({timeout:40000})
     const screen = async name => {
-      const b64=await app.evaluate(async ({BrowserWindow})=>{
+      const b64=await inspectApp(app, async ({BrowserWindow})=>{
         const w=BrowserWindow.getAllWindows().find(w=>w.webContents.getURL().includes('/renderer/index.html'))
         return w ? (await w.capturePage()).toPNG().toString('base64') : null
       })
@@ -40,11 +53,11 @@ async function run() {
       await button.click({timeout:10000})
       await page.locator('.tab-item.active:not(.tab-home)').waitFor({timeout:12000})
       await sleep(3300)
-      const views = await app.evaluate(({webContents})=>webContents.getAllWebContents()
+      const views = await inspectApp(app, ({webContents})=>webContents.getAllWebContents()
          .map(w=>[w.getURL().split('?')[0].slice(-120),w.isCrashed()]))
       console.log(ext,await page.locator('.tab-item.active').innerText(),views)
       const kind = ({ hwpx:'hwp', xlsx:'sheets', pptx:'slides', docx:'docs' })[ext]
-      const content = await app.evaluate(async ({webContents},kind)=>{
+      const content = await inspectApp(app, async ({webContents},kind)=>{
         const view = webContents.getAllWebContents().find(w=>w.getURL().startsWith('genoffice-app://'+kind+'/'))
         if(!view || view.isCrashed()) throw Error('Editor unavailable: '+kind)
         const info = await view.executeJavaScript('({text:document.body.innerText.slice(0,200),elements:document.querySelectorAll("*").length, frames:document.querySelectorAll("iframe").length})')
