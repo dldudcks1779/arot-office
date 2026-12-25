@@ -104,9 +104,13 @@ async function run() {
       })
       const cdp=await page.context().newCDPSession(page)
       const drop=async files=>{
+        // The tab button changes before the home view and its drag listeners
+        // have mounted. Wait for the real drop target on a busy Mac.
+        await page.locator('.office-drop-note').waitFor({state:'visible',timeout:15000})
+        await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))))
         for(const type of ['dragEnter','dragOver','drop']){
           await cdp.send('Input.dispatchDragEvent',{type,x:205,y:260,data:{items:[],files,dragOperationsMask:1}})
-          if(type==='dragEnter') await page.locator('.office-drag').waitFor({timeout:5000})
+          if(type==='dragOver') await page.locator('.office-drag').waitFor({timeout:10000})
         }
       }
       await drop(files)
