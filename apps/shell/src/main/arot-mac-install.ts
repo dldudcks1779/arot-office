@@ -88,6 +88,18 @@ async function inspectApp(bundle: string, arch: string, run: Run) {
   return { version, hash }
 }
 
+// An interrupted attach may already have mounted the disk. Retry a busy
+// mount once without forcing unrelated readers off the volume.
+async function detachImage(run: Run, mount: string, originalDevice: number): Promise<void> {
+  try {
+    await run('/usr/bin/hdiutil', ['detach', mount])
+  } catch (error) {
+    if (lstatSync(mount).dev === originalDevice) throw error
+    await delay(500)
+    await run('/usr/bin/hdiutil', ['detach', mount])
+  }
+}
+
 /** The caller has authenticated the release and verified its DMG against GitHub's SHA-256. */
 export async function stageArotMacUpdate(
   { dmg, version }: { dmg: string; version: string },
@@ -136,16 +148,8 @@ export async function stageArotMacUpdate(
           throw Error('Unexpected disk image')
         await run('/usr/bin/ditto', [source, staged])
       } finally {
-        // An interrupted attach may already have mounted the disk. Retry a
-        // busy mount once without forcing unrelated readers off the volume.
         if (attached || lstatSync(mount).dev !== originalDevice) {
-          try {
-            await run('/usr/bin/hdiutil', ['detach', mount])
-          } catch (error) {
-            if (lstatSync(mount).dev === originalDevice) throw error
-            await delay(500)
-            await run('/usr/bin/hdiutil', ['detach', mount])
-          }
+          await detachImage(run, mount, originalDevice)
         }
       }
     } finally {
