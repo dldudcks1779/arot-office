@@ -1,0 +1,72 @@
+name: Verify arot-office macOS installers
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: Build run for the private DMG pair
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+jobs:
+  exercise:
+    if: github.event.repository.private
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            arch: arm64
+          - runner: macos-15-intel
+            arch: x64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Get disk image from the private build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD: ${{ inputs.run }}
+        run: |
+          set -eu
+          [[ "$BUILD" =~ ^[0-9]+$ ]]
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD" --jq '.path')" = ".github/workflows/arot-mac.yml"
+          gh run download "$BUILD" --name arot-office-mac --dir "$RUNNER_TEMP/images"
+      - name: Install in a temporary folder and verify the application
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP/images"
+          shasum -a 256 -c SHA256SUMS-mac.txt
+          image="arot-office-1.0.0-$ARCH.dmg"
+          mkdir "$RUNNER_TEMP/mounted"
+          hdiutil attach "$image" -readonly -nobrowse -mountpoint "$RUNNER_TEMP/mounted"
+          app="$RUNNER_TEMP/arot-office.app"
+          ditto "$RUNNER_TEMP/mounted/arot-office.app" "$app"
+          hdiutil detach "$RUNNER_TEMP/mounted"
+          codesign --verify --deep --strict "$app"
+          exe="$app/Contents/MacOS/arot-office"
+          test -x "$exe"
+          file "$exe"
+          echo "AROT_EXE=$exe" >> "$GITHUB_ENV"
+      - name: Install test tools
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Exercise document creation, editing, export and reopen
+        timeout-minutes: 6
+        run: node tools/arot-office-formats.cjs
+      - name: Check home and all editors
+        if: always() && env.AROT_EXE != ''
+        timeout-minutes: 2
+        run: node tools/arot-smoke.cjs "$AROT_EXE" --drop
+      - name: Test Hangul on the native processor
+        if: always() && env.AROT_EXE != ''
+        timeout-minutes: 3
+        run: node tools/arot-hwp-flow.cjs

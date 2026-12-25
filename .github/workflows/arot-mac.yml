@@ -77,12 +77,6 @@ jobs:
       - name: Check editing, backups and PDF for Office documents
         if: always() && env.AROT_EXE != ''
         run: node tools/arot-office-formats.cjs
-      - name: Launch Intel edition via Rosetta when available
-        if: always() && runner.arch == 'ARM64' && env.AROT_EXE != ''
-        run: |
-          if arch -x86_64 /usr/bin/true; then
-            node tools/arot-smoke.cjs apps/shell/release-arot/mac/arot-office.app/Contents/MacOS/arot-office
-          fi
       - name: Save private build for one day
         if: always() && hashFiles('apps/shell/release-arot/SHA256SUMS-mac.txt') != ''
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a

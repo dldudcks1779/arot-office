@@ -1,9 +1,6 @@
 /**
- * Save As lists every format the deck can be copied to: PowerPoint first,
- * then PDF and one PNG per slide. A copy pick writes no deck — the session
- * keeps its path, its unsaved changes and its recovery copy — and the PNG
- * name the person typed becomes `deck.png` (one slide) or `deck-01.png`,
- * `deck-02.png`, … beside it, accepted once for the tab that picked it.
+ * The deck tab saves only PPTX. PDF and image exports use separate commands.
+ * A cancelled save must keep the deck, its edits and its recovery copy intact.
  */
 import { createHash } from 'node:crypto'
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -162,7 +159,7 @@ function lastDialogOptions(): {
   return showSaveDialog.mock.calls.at(-1)?.at(-1) as ReturnType<typeof lastDialogOptions>
 }
 
-describe('Save As format list', () => {
+describe('Legacy multi-format helpers (separate from the deck tab dialog)', () => {
   it('offers PowerPoint first, then PDF and PNG images', () => {
     expect(slidesSaveAsFilters((key) => `<${key}>`)).toEqual([
       { name: 'PowerPoint', extensions: ['pptx'] },
@@ -206,38 +203,9 @@ describe('Save As format list', () => {
 })
 
 describe('Save As in the deck tab', () => {
-  it('shows every format with an extension-free suggestion', async () => {
+  it('offers only PPTX and keeps the original and its recovery copy when cancelled', async () => {
     const tab = new FakeContents(301)
-    await openEditedDeck(tab)
-
-    await call<Promise<unknown>>(tab, 'slides:save-as', 'deck.pptx')
-
-    expect(lastDialogOptions().defaultPath).toBe(join(dir, 'deck'))
-    expect(lastDialogOptions().filters?.map((filter) => filter.extensions)).toEqual([
-      ['pptx'],
-      ['pdf'],
-      ['png'],
-    ])
-  })
-
-  it('a PDF pick writes no deck and leaves the session as it was', async () => {
-    const tab = new FakeContents(302)
     const path = await openEditedDeck(tab)
-    const target = join(dir, 'deck.pdf')
-    pickInDialog(target)
-
-    const r = await call<Promise<{ ok: boolean; exportAs?: string; path?: string }>>(
-      tab,
-      'slides:save-as',
-      'deck.pptx',
-    )
-
-    expect(r).toEqual({ ok: false, exportAs: 'pdf', path: target })
-    expect(sessions.get(tab.id)?.path).toBe(path)
-    expect(slidesIsDirty(tab.id)).toBe(true)
-    expect(readFileSync(path)).toEqual(Buffer.from(blankBytes))
-    expect(existsSync(target)).toBe(false)
-    // the recovery copy still belongs to the opened file
     await runSlidesRecoveryPass()
     const copy = join(
       hoisted.userDataDir,
@@ -245,39 +213,65 @@ describe('Save As in the deck tab', () => {
       `${createHash('sha1').update(path).digest('hex').slice(0, 16)}.pptx`,
     )
     expect(existsSync(copy)).toBe(true)
-  })
+    const recoveryBytes = readFileSync(copy)
 
-  it('a PNG pick writes one numbered image per slide beside the typed name', async () => {
-    const tab = new FakeContents(303)
-    const path = await openEditedDeck(tab)
-    const target = join(dir, 'deck.png')
-    pickInDialog(target)
-
-    const r = await call<Promise<{ ok: boolean; exportAs?: string; path?: string }>>(
-      tab,
-      'slides:save-as',
-      'deck.pptx',
-    )
-    expect(r).toEqual({ ok: false, exportAs: 'png', path: target })
+    expect(await call(tab, 'slides:save-as', 'deck.pptx')).toEqual({ ok: false })
+    expect(lastDialogOptions().defaultPath).toBe(path)
+    expect(lastDialogOptions().filters).toEqual([{ name: 'PowerPoint', extensions: ['pptx'] }])
     expect(sessions.get(tab.id)?.path).toBe(path)
     expect(slidesIsDirty(tab.id)).toBe(true)
+    expect(readFileSync(path)).toEqual(Buffer.from(blankBytes))
+    expect(readFileSync(copy)).toEqual(recoveryBytes)
+  })
 
-    // another tab cannot write there
-    const other = new FakeContents(304)
-    expect(
-      await call<Promise<{ ok: boolean }>>(other, 'slides:export-images', {
-        dir: '',
-        baseName: '',
-        format: 'png',
-        pngsBase64: [PNG, PNG],
-        saveAsTarget: target,
-      }),
-    ).toMatchObject({ ok: false })
+  it('a typed PDF name saves the edited deck and leaves PDF export to its own dialog', async () => {
+    const tab = new FakeContents(302)
+    const path = await openEditedDeck(tab)
+    const target = join(dir, 'deck.pdf')
+    pickInDialog(target)
+    const result = await call(tab, 'slides:save-as', 'deck.pptx')
+    const deck = target + '.pptx'
+    expect(result).toMatchObject({ ok: true, path: deck })
+    expect(result).not.toHaveProperty('exportAs')
+    expect(sessions.get(tab.id)?.path).toBe(deck)
+    expect(slidesIsDirty(tab.id)).toBe(false)
+    expect(readFileSync(deck).subarray(0, 2).toString()).toBe('PK')
+    expect(readFileSync(path)).toEqual(Buffer.from(blankBytes))
+    expect(existsSync(target)).toBe(false)
+    expect(showSaveDialog).toHaveBeenCalledTimes(1)
 
+    expect(await call(tab, 'slides:pick-export-pdf-path', 'deck.pdf')).toBe(target)
+    expect(showSaveDialog).toHaveBeenCalledTimes(2)
+    expect(lastDialogOptions().filters).toEqual([{ name: 'PDF', extensions: ['pdf'] }])
+  })
+
+  it('a PNG name grants neither tab an image export target', async () => {
+    const tab = new FakeContents(303)
+    await openEditedDeck(tab)
+    const target = join(dir, 'deck.png')
+    pickInDialog(target)
+    expect(await call(tab, 'slides:save-as', 'deck.pptx')).toMatchObject({
+      ok: true,
+      path: target + '.pptx',
+    })
+    for (const sender of [new FakeContents(304), tab]) {
+      expect(
+        await call(sender, 'slides:export-images', {
+          dir,
+          baseName: 'deck',
+          format: 'png',
+          pngsBase64: [PNG, PNG],
+          saveAsTarget: target,
+        }),
+      ).toEqual({ ok: false, error: 'export target was not authorized' })
+    }
+    expect(readdirSync(dir).sort()).toEqual(['deck.png.pptx', 'deck.pptx'])
+
+    // Only the separate image export command can write the numbered slides.
     const written = await call<Promise<{ ok: boolean; paths?: string[] }>>(
       tab,
       'slides:export-images',
-      { dir, baseName: 'deck', format: 'png', pngsBase64: [PNG, PNG], saveAsTarget: target },
+      { dir, baseName: 'deck', format: 'png', pngsBase64: [PNG, PNG] },
     )
     expect(written).toEqual({
       ok: true,
@@ -286,23 +280,14 @@ describe('Save As in the deck tab', () => {
     expect(readFileSync(join(dir, 'deck-02.png'), 'utf8')).toBe('png-bytes')
     expect(existsSync(target)).toBe(false)
 
-    // the name is accepted once
-    expect(
-      await call<Promise<{ ok: boolean }>>(tab, 'slides:export-images', {
-        dir,
-        baseName: 'deck',
-        format: 'png',
-        pngsBase64: [PNG, PNG],
-        saveAsTarget: target,
-      }),
-    ).toMatchObject({ ok: false })
-    expect(readdirSync(dir).sort()).toEqual(['deck-01.png', 'deck-02.png', 'deck.pptx'])
+    expect(sessions.get(tab.id)?.path).toBe(target + '.pptx')
   })
 
-  it('a one-slide deck gets exactly the typed name', async () => {
+  it('preserves an existing PNG even for a one-slide export request', async () => {
     const tab = new FakeContents(305)
     await openEditedDeck(tab)
     const target = join(dir, 'single.png')
+    writeFileSync(target, 'existing-image')
     pickInDialog(target)
     await call<Promise<unknown>>(tab, 'slides:save-as', 'deck.pptx')
 
@@ -312,7 +297,9 @@ describe('Save As in the deck tab', () => {
       { dir, baseName: 'deck', format: 'png', pngsBase64: [PNG], saveAsTarget: target },
     )
 
-    expect(written).toEqual({ ok: true, paths: [target] })
+    expect(written).toEqual({ ok: false, error: 'export target was not authorized' })
+    expect(readFileSync(target, 'utf8')).toBe('existing-image')
+    expect(existsSync(target + '.pptx')).toBe(true)
   })
 
   it('the PowerPoint pick still saves and moves the deck to the new file', async () => {

@@ -31,7 +31,7 @@ const selected = requested.length ? requested : Object.keys(cases)
 assert(
   selected.every((ext) => Object.hasOwn(cases, ext)) && new Set(selected).size === selected.length,
 )
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'arot-office-formats-'))
+const dir = fs.realpathSync(fs.mkdtempSync(path.join(process.platform === 'darwin' ? '/tmp' : os.tmpdir(), 'arot-qa-')))
 const subdir = (name) => {
   const d = path.join(dir, name)
   fs.mkdirSync(d, { recursive: true })
@@ -183,7 +183,7 @@ async function testFormat(app, shell, ext, reopen) {
     await slides.first().waitFor({ timeout: 30000 })
     slideCount = await slides.count()
     await slides.first().click({ timeout: 6000 })
-    await page.keyboard.press(process.platform === 'darwin' ? 'Meta+m' : 'Control+m')
+    await page.keyboard.press(process.platform === 'darwin' ? 'Meta+Shift+n' : 'Control+m')
     await page.waitForFunction(
       (n) => document.querySelectorAll('.thumb').length === n + 1,
       slideCount,
@@ -277,14 +277,16 @@ async function runPhase(reopen) {
   )
   const env = {
     ...process.env,
-    APPDATA: scratch('appdata'),
-    LOCALAPPDATA: scratch('localdata'),
     GENOFFICE_USER_DATA: profile,
     GENOFFICE_NO_SPARE_VIEW: '1',
-    USERPROFILE: scratch('home'),
-    HOME: scratch('home'),
-    TEMP: scratch('tmp'),
-    TMP: scratch('tmp'),
+    ...(process.platform === 'win32' ? {
+      APPDATA: scratch('appdata'),
+      LOCALAPPDATA: scratch('localdata'),
+      USERPROFILE: scratch('home'),
+      HOME: scratch('home'),
+      TEMP: scratch('tmp'),
+      TMP: scratch('tmp'),
+    } : {}),
   }
   delete env.ELECTRON_RUN_AS_NODE
   console.log('Launching', phase, 'profile')

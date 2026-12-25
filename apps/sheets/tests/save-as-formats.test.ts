@@ -1,16 +1,14 @@
 /**
- * Save As lists every format the workbook can be copied to: the workbook's
- * own type first, then CSV and PDF (the active sheet). A copy pick writes no
- * workbook — the open session keeps its path, its pending edits and its
- * recovery copy — and the PDF export accepts the picked path once without a
- * second dialog. The spreadsheet engine, the archive writer and the PDF
- * renderer are stubs; the files are real.
+ * Save As keeps the workbook editable. PDF and other exports are separate.
+ * The spreadsheet engine, archive writer and PDF renderer are stubs.
+ * The files on disk, recovery store and IPC handlers are real.
  */
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createRecoveryStore } from '@genoffice/electron-utils'
 import { setUiLang } from '@genoffice/i18n'
 import { IPC_CHANNELS } from '../src/shared/ipc-channels'
 import { workbookSaveResultSchema } from '../src/shared/desktop-api'
@@ -123,7 +121,7 @@ vi.mock('electron', () => ({
     },
     showSaveDialog: async (...args: unknown[]) => {
       saveDialogs.push(args.at(-1) as (typeof saveDialogs)[number])
-      return { canceled: false, filePath: saveDialogAnswer.value }
+      return { canceled: !saveDialogAnswer.value, filePath: saveDialogAnswer.value || undefined }
     },
   },
   net: {},
@@ -298,7 +296,7 @@ afterEach(() => {
   rmSync(userDataDirRef.value, { recursive: true, force: true })
 })
 
-describe('Save As format list', () => {
+describe('Legacy multi-format helpers (separate from the workbook tab dialog)', () => {
   const label = (key: string) => `<${key}>`
 
   it('offers the workbook first, then CSV, ODS and PDF copies', () => {
@@ -433,65 +431,36 @@ describe('Save As format list', () => {
 })
 
 describe('Save As in the workbook tab', () => {
-  it('shows every format with an extension-free suggestion', async () => {
+  it('offers only XLSX and preserves restored edits and the recovery copy on cancel', async () => {
     const path = writeWorkbook('Budget.xlsx')
+    const store = createRecoveryStore({ userDataDir: userDataDirRef.value })
+    const identity = { kind: 'sheets' as const, filePath: path }
+    await store.writeCopy(identity, Buffer.from('restored-work'))
     const tab = newTab()
     const opened = await openWorkbook(tab, path)
-    saveDialogAnswer.value = join(dir, 'Budget.pdf')
-
-    await call(tab, IPC_CHANNELS.saveWorkbook, saveRequest(opened.sessionId, 'save-as'))
-
-    expect(saveDialogs.at(-1)?.defaultPath).toBe(join(dir, 'Budget'))
-    expect(saveDialogs.at(-1)?.filters?.map((filter) => filter.extensions)).toEqual([
-      ['xlsx'],
-      ['csv'],
-      ['ods'],
-      ['pdf'],
-    ])
-    // a translated label that says only the active sheet is exported
-    expect(saveDialogs.at(-1)?.filters?.at(-1)?.name).toMatch(/^PDF \(.+\)$/)
-  })
-
-  it('a PDF pick writes no workbook and leaves the session as it was', async () => {
-    const path = writeWorkbook('Budget.xlsx')
-    const tab = newTab()
-    const opened = await openWorkbook(tab, path)
-    const target = join(dir, 'Budget.pdf')
-    saveDialogAnswer.value = target
-
+    expect(opened).toMatchObject({ path, restoredFromRecovery: true })
     const result = await call(
       tab,
       IPC_CHANNELS.saveWorkbook,
       saveRequest(opened.sessionId, 'save-as'),
     )
 
-    expect(result).toEqual({ canceled: true, pdfSaveAsPath: target })
-    expect(existsSync(join(dir, 'Budget.xlsx.xlsx'))).toBe(false)
+    expect(result).toEqual({ canceled: true })
+    expect(saveDialogs.at(-1)?.defaultPath).toBe(path)
+    expect(saveDialogs.at(-1)?.filters?.map((filter) => filter.extensions)).toEqual([['xlsx']])
+    expect(sheetsPendingEditCount(tab.id)).toBeGreaterThan(0)
     expect(readFileSync(path, 'utf8')).toBe('original-bytes')
-    // the recovery copy still belongs to the opened file
+    expect(readFileSync(store.copyPath(identity), 'utf8')).toBe('restored-work')
+
+    // Subsequent recovery and plain Save still belong to the original path.
     const recovery = (await call(
       tab,
       IPC_CHANNELS.writeWorkbookRecovery,
       saveRequest(opened.sessionId, 'save'),
     )) as { ok: boolean }
     expect(recovery.ok).toBe(true)
-    expect(existsSync(join(userDataDirRef.value, 'sheets-autosave', legacyCopyName(path)))).toBe(
-      true,
-    )
-
-    // the export writes the picked path without its own dialog, once
-    const dialogsBefore = saveDialogs.length
-    expect(await call(tab, IPC_CHANNELS.exportPdf, pdfRequest(target))).toEqual({
-      canceled: false,
-      path: target,
-    })
-    expect(pdfExports).toEqual([target])
-    expect(saveDialogs.length).toBe(dialogsBefore)
-    await expect(call(tab, IPC_CHANNELS.exportPdf, pdfRequest(target))).rejects.toThrow(
-      'export target was not authorized',
-    )
-
-    // the session still saves to its own file
+    const copy = join(userDataDirRef.value, 'sheets-autosave', legacyCopyName(path))
+    expect(readFileSync(copy, 'utf8')).toBe('restored-work-saved')
     const saved = (await call(
       tab,
       IPC_CHANNELS.saveWorkbook,
@@ -499,7 +468,36 @@ describe('Save As in the workbook tab', () => {
     )) as { canceled: boolean; file?: { path: string } }
     expect(saved.canceled).toBe(false)
     expect(saved.file?.path).toBe(path)
-    expect(readFileSync(path, 'utf8')).toBe('original-bytes-saved')
+    expect(readFileSync(path, 'utf8')).toBe('restored-work-saved')
+    expect(readFileSync(path + '.bak', 'utf8')).toBe('original-bytes')
+    expect(existsSync(copy)).toBe(false)
+  })
+
+  it('a typed PDF name only saves an XLSX and does not authorize a PDF export', async () => {
+    const path = writeWorkbook('Budget.xlsx')
+    const tab = newTab()
+    const opened = await openWorkbook(tab, path)
+    const target = join(dir, 'Budget.pdf')
+    saveDialogAnswer.value = target
+
+    const saved = await call(
+      tab,
+      IPC_CHANNELS.saveWorkbook,
+      saveRequest(opened.sessionId, 'save-as'),
+    )
+    expect(saved).toMatchObject({ canceled: false, file: { path: target + '.xlsx' } })
+    expect(saved).not.toHaveProperty('pdfSaveAsPath')
+    expect(readFileSync(target + '.xlsx', 'utf8')).toBe('original-bytes-saved')
+    expect(readFileSync(path, 'utf8')).toBe('original-bytes')
+    expect(existsSync(target)).toBe(false)
+    await expect(call(tab, IPC_CHANNELS.exportPdf, pdfRequest(target))).rejects.toThrow(
+      'export target was not authorized',
+    )
+    expect(pdfExports).toEqual([])
+
+    // Export still works independently and asks for its own target.
+    expect(await call(tab, IPC_CHANNELS.exportPdf, pdfRequest())).toEqual({ canceled: true })
+    expect(pdfExports).toEqual([undefined])
   })
 
   it('refuses a PDF path no Save As dialog returned for this tab', async () => {
@@ -562,12 +560,11 @@ describe('Save As in the workbook tab', () => {
     expect(sheetsPendingEditCount(tab.id)).toBe(0)
   })
 
-  it('confirming the stripped default suggestion saves cleanly to .xlsx', async () => {
+  it('returning the current name without its suffix saves cleanly to .xlsx', async () => {
     const path = writeWorkbook('Budget.xlsx')
     const tab = newTab()
     const opened = await openWorkbook(tab, path)
-    // Save As strips .xlsx from defaultPath; confirming it as-is on Linux returns
-    // the bare path and must still save cleanly to Budget.xlsx.
+    // The dialog may return a bare name even when offered the full path.
     saveDialogAnswer.value = join(dir, 'Budget')
 
     const saved = (await call(
@@ -652,11 +649,11 @@ describe('Save As in the workbook tab', () => {
     expect(readFileSync(other, 'utf8')).toBe('original-bytes-saved')
   })
 
-  it('an .ods pick still returns the ODS copy', async () => {
+  it.each(['ods', 'csv'])('a typed .%s name preserves the export and saves XLSX', async (ext) => {
     const path = writeWorkbook('Budget.xlsx')
     const tab = newTab()
     const opened = await openWorkbook(tab, path)
-    const target = join(dir, 'Budget.ods')
+    const target = writeWorkbook('Budget.' + ext, 'previous-export')
     saveDialogAnswer.value = target
 
     const result = await call(
@@ -665,8 +662,10 @@ describe('Save As in the workbook tab', () => {
       saveRequest(opened.sessionId, 'save-as'),
     )
 
-    expect(result).toEqual({ canceled: true, odsSaveAsPath: target })
-    expect(existsSync(target)).toBe(false)
+    expect(result).toMatchObject({ canceled: false, file: { path: target + '.xlsx' } })
+    expect(result).not.toHaveProperty('odsSaveAsPath')
+    expect(readFileSync(target, 'utf8')).toBe('previous-export')
+    expect(readFileSync(target + '.xlsx', 'utf8')).toBe('original-bytes-saved')
     expect(readFileSync(path, 'utf8')).toBe('original-bytes')
     expect(messageBoxes).toHaveLength(0)
   })
@@ -691,7 +690,7 @@ describe('Save As in the workbook tab', () => {
     expect(messageBoxes).toHaveLength(0)
   })
 
-  it('offers .xlsm and ODS/PDF copies for a macro workbook', async () => {
+  it('offers only .xlsm for a macro workbook even when a PDF name is typed', async () => {
     const path = writeWorkbook('Macro.xlsm')
     const tab = newTab()
     const opened = await openWorkbook(tab, path)
@@ -703,16 +702,17 @@ describe('Save As in the workbook tab', () => {
       saveRequest(opened.sessionId, 'save-as'),
     )
 
-    expect(saveDialogs.at(-1)?.defaultPath).toBe(join(dir, 'Macro'))
-    expect(saveDialogs.at(-1)?.filters?.map((filter) => filter.extensions)).toEqual([
-      ['xlsm'],
-      ['ods'],
-      ['pdf'],
-    ])
-    expect(result).toEqual({ canceled: true, pdfSaveAsPath: join(dir, 'Macro.pdf') })
+    expect(saveDialogs.at(-1)?.defaultPath).toBe(path)
+    expect(saveDialogs.at(-1)?.filters?.map((filter) => filter.extensions)).toEqual([['xlsm']])
+    const copy = join(dir, 'Macro.pdf.xlsm')
+    expect(result).toMatchObject({ canceled: false, file: { path: copy } })
+    expect(result).not.toHaveProperty('pdfSaveAsPath')
+    expect(readFileSync(copy, 'utf8')).toBe('original-bytes-saved')
+    expect(existsSync(join(dir, 'Macro.pdf'))).toBe(false)
+    expect(pdfExports).toEqual([])
   })
 
-  it('the first Save of a new workbook offers no PDF and keeps its suggestion', async () => {
+  it('the first Save of a new workbook offers only XLSX and keeps its suggestion', async () => {
     // a new workbook runs from a backing file in a temp folder until its first Save
     const tempDir = mkdtempSync(join(tmpdir(), 'genoffice-sheets-save-as-new-'))
     try {
@@ -732,10 +732,7 @@ describe('Save As in the workbook tab', () => {
       )) as { canceled: boolean }
 
       expect(saveDialogs.at(-1)?.defaultPath).toBe(suggested)
-      expect(saveDialogs.at(-1)?.filters?.map((filter) => filter.extensions)).toEqual([
-        ['xlsx'],
-        ['csv'],
-      ])
+      expect(saveDialogs.at(-1)?.filters?.map((filter) => filter.extensions)).toEqual([['xlsx']])
       expect(saved.canceled).toBe(false)
       expect(existsSync(suggested)).toBe(true)
     } finally {

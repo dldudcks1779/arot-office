@@ -418,19 +418,33 @@ describe('writing copies', () => {
   })
 
   it('sets, changes and removes the open password only on a manual save', async () => {
-    const path = makeDeckFile()
+    const original = makeDeckFile()
+    const path = join(dirname(original), 'protected.pptx')
     const tab = new FakeContents(213)
-    await call(tab, 'slides:open-path', path, FIT)
+    await call(tab, 'slides:open-path', original, FIT)
     expect(await call(tab, 'slides:request-password', 'first')).toEqual({
       protected: false,
       pending: true,
       willProtect: true,
     })
     expect(await call(tab, 'slides:save', true)).toMatchObject({ ok: true, passwordPending: true })
-    expect(isEncryptedOoxml(readFileSync(path))).toBe(false)
+    expect(isEncryptedOoxml(readFileSync(original))).toBe(false)
     expect(await call(tab, 'slides:is-dirty')).toBe(true)
 
-    expect(await call(tab, 'slides:save')).toMatchObject({ ok: true, passwordPending: false })
+    // Backups must never silently create a plaintext copy of a newly protected file.
+    const originalBackup = existsSync(original + '.bak') ? readFileSync(original + '.bak') : null
+    const old = readFileSync(original)
+    expect(await call(tab, 'slides:save')).toMatchObject({ ok: false })
+    expect(readFileSync(original)).toEqual(old)
+    // An earlier plain auto-save can already have protected the old file.
+    expect(existsSync(original + '.1.bak')).toBe(false)
+    if (originalBackup) expect(readFileSync(original + '.bak')).toEqual(originalBackup)
+    else expect(existsSync(original + '.bak')).toBe(false)
+    showSaveDialog.mockResolvedValueOnce({ canceled: false, filePath: path })
+    expect(await call(tab, 'slides:save-as', 'protected.pptx')).toMatchObject({
+      ok: true, path, passwordPending: false,
+    })
+    expect(readFileSync(original)).toEqual(old)
     const first = readFileSync(path)
     expect(isEncryptedOoxml(first)).toBe(true)
     expect(
@@ -467,11 +481,25 @@ describe('writing copies', () => {
   })
 
   it('keeps a password deck encrypted in its copy', async () => {
-    const path = makeDeckFile()
+    const original = makeDeckFile()
+    const path = join(dirname(original), 'protected.pptx')
     const tab = new FakeContents(13)
-    await call<Promise<unknown>>(tab, 'slides:open-path', path, FIT)
+    await call<Promise<unknown>>(tab, 'slides:open-path', original, FIT)
     await call(tab, 'slides:request-password', 'secret')
-    expect(await call(tab, 'slides:save')).toMatchObject({ ok: true })
+    // Backups must never silently create a plaintext copy of a newly protected file.
+    const originalBackup = existsSync(original + '.bak') ? readFileSync(original + '.bak') : null
+    const old = readFileSync(original)
+    expect(await call(tab, 'slides:save')).toMatchObject({ ok: false })
+    expect(readFileSync(original)).toEqual(old)
+    // An earlier plain auto-save can already have protected the old file.
+    expect(existsSync(original + '.1.bak')).toBe(false)
+    if (originalBackup) expect(readFileSync(original + '.bak')).toEqual(originalBackup)
+    else expect(existsSync(original + '.bak')).toBe(false)
+    showSaveDialog.mockResolvedValueOnce({ canceled: false, filePath: path })
+    expect(await call(tab, 'slides:save-as', 'protected.pptx')).toMatchObject({
+      ok: true, path, passwordPending: false,
+    })
+    expect(readFileSync(original)).toEqual(old)
     call(tab, 'slides:add-blank-slide', { sourceIndex: 0, before: false, fitWidthPx: FIT })
     vi.mocked(savePptxToFile).mockClear()
     await runSlidesRecoveryPass()
