@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f6f9ff">
+  <meta name="description" content="Windows와 Mac용 무료 문서 편집기 arot-office. 한글 문서, 스프레드시트, 프레젠테이션, 워드 문서를 내 컴퓨터에서 한 번에 열고 편집하세요.">
+  <title>arot-office — Windows와 Mac용 무료 오피스</title>
+  <link rel="canonical" href="https://arot-office.web.app/">
+  <meta property="og:title" content="arot-office — 네 가지 문서, 하나의 오피스">
+  <meta property="og:description" content="회원가입 없이 내 컴퓨터에서 무료로 문서를 편집하세요. Windows와 macOS를 지원합니다.">
+  <meta property="og:image" content="https://arot-office.web.app/icon.png">
+  <meta property="og:url" content="https://arot-office.web.app/">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="/icon.png">
+  <link rel="preload" href="/office.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <svg class="definitions" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></symbol>
+      <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+      <symbol id="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+      <symbol id="menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+      <symbol id="plus" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol>
+      <symbol id="window" viewBox="0 0 24 24"><rect x="2" y="3.5" width="20" height="17" rx="2"/><path d="M2 9h20M6 6.3h.2m3.5 0h.2"/></symbol>
+      <symbol id="laptop" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="1.8"/><path d="M1 20h22"/></symbol>
+      <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.25"/><path d="M12 11v5m0-9v.6"/></symbol>
+    </defs>
+  </svg>
+  <a href="#main" class="skip">본문 바로가기</a>
+  <header>
+    <div class="wrap head">
+      <a href="/" class="brand" aria-label="arot-office 홈"><img src="/icon.png" width="40" height="40" alt="">arot-office</a>
+      <button type="button" id="nav-toggle" aria-label="메뉴 열기" aria-expanded="false" aria-controls="nav"><svg class="i"><use href="#menu"/></svg></button>
+      <nav aria-label="주요 메뉴" id="nav">
+        <a href="#formats">지원 형식</a>
+        <a href="#install">설치 안내</a>
+        <a href="#faq">자주 묻는 질문</a>
+        <a class="repo" href="https://github.com/dldudcks1779/arot-office" target="_blank" rel="noopener noreferrer">GitHub <svg class="i"><use href="#arrow"/></svg></a>
+      </nav>
+    </div>
+  </header>
+  <main id="main">
+    <section class="hero">
+      <div class="wrap intro">
+        <div class="copy">
+          <h1>네 가지 문서,<br><span>하나의 오피스.</span></h1>
+          <p>한글 문서부터 스프레드시트, 프레젠테이션, 워드&nbsp;문서까지.<br class="wide"> 회원가입 없이 내 컴퓨터에서 무료로 편집하세요.</p>
+          <div class="actions">
+            <a class="cta primary" data-download="win" href="https://github.com/dldudcks1779/arot-office/releases/latest"><svg class="i"><use href="#down"/></svg>Windows용 다운로드</a>
+            <div class="picker" id="picker">
+              <button type="button" class="cta" id="mac-toggle" aria-expanded="false" aria-controls="mac-menu">macOS용 다운로드 <svg class="i"><use href="#chev"/></svg></button>
+              <div class="choices" id="mac-menu" hidden>
+                <a data-download="arm64" href="https://github.com/dldudcks1779/arot-office/releases/latest"><span>Apple Silicon<small>M 시리즈 Mac</small></span><svg class="i"><use href="#down"/></svg></a>
+                <a data-download="x64" href="https://github.com/dldudcks1779/arot-office/releases/latest"><span>Intel<small>Intel 프로세서 Mac</small></span><svg class="i"><use href="#down"/></svg></a>
+                <a href="#mac-help" class="help">내 Mac의 칩 확인하기</a>
+              </div>
+            </div>
+          </div>
+          <div class="release">
+            <span role="status" data-version>최신 정식 버전</span>
+            <a href="https://github.com/dldudcks1779/arot-office/releases/latest" target="_blank" rel="noopener noreferrer">릴리스 노트 <svg class="i"><use href="#arrow"/></svg></a>
+          </div>
+          <p class="fallback" id="notice" hidden>최신 설치 파일은 GitHub의 Assets 목록에서 선택해 주세요.</p>
+          <noscript>다운로드 버튼을 누른 뒤 GitHub의 Assets에서 설치 파일을 고르세요.</noscript>
+        </div>
+        <div class="art"><img src="/folder.svg" alt="" width="640" height="536" fetchpriority="high"></div>
+      </div>
+    </section>
+    <section class="formats" id="formats" aria-label="지원 형식">
+      <ul class="wrap types">
+        <li><img src="/hwp.svg" alt="" width="52" height="58"><div><h2>한글 문서</h2><p>HWP · HWPX</p></div></li>
+        <li><img src="/sheet.svg" alt="" width="52" height="58"><div><h2>스프레드시트</h2><p>XLS · XLSX</p></div></li>
+        <li><img src="/slide.svg" alt="" width="52" height="58"><div><h2>프레젠테이션</h2><p>PPT · PPTX</p></div></li>
+        <li><img src="/doc.svg" alt="" width="52" height="58"><div><h2>워드 문서</h2><p>DOC · DOCX</p></div></li>
+      </ul>
+    </section>
+    <section class="wrap section" id="install">
+      <div class="section-head">
+        <h2>설치 안내</h2>
+        <p>운영체제에 맞는 파일을 선택하세요.</p>
+      </div>
+      <div class="content">
+        <article class="platform">
+          <h3><svg class="i"><use href="#window"/></svg>Windows</h3>
+          <p>64비트(x64) PC에서 EXE 파일을 실행하고 설치를 마친 뒤 시작 메뉴에서 arot-office를 여세요.</p>
+          <a class="download" data-download="win" href="https://github.com/dldudcks1779/arot-office/releases/latest">Windows x64 <span>EXE</span><svg class="i"><use href="#down"/></svg></a>
+        </article>
+        <article class="platform">
+          <h3><svg class="i"><use href="#laptop"/></svg>macOS</h3>
+          <p id="mac-help">Apple 메뉴에서 ‘이 Mac에 관하여’를 열어 칩 또는 프로세서를 확인하세요. DMG를 연 다음 앱을 응용 프로그램 폴더에 복사해 실행하세요.</p>
+          <a class="download" data-download="arm64" href="https://github.com/dldudcks1779/arot-office/releases/latest">Apple Silicon (M 시리즈) <span>DMG</span><svg class="i"><use href="#down"/></svg></a>
+          <a class="download" data-download="x64" href="https://github.com/dldudcks1779/arot-office/releases/latest">Intel Mac <span>DMG</span><svg class="i"><use href="#down"/></svg></a>
+        </article>
+        <aside><svg class="i"><use href="#info"/></svg><div><strong>설치 전 확인하세요</strong><p>현재 배포본에는 Windows 배포 인증서 서명과 Apple Developer ID 서명·공증이 없어 보안 경고가 뜨거나 실행이 차단될 수 있습니다. 설치 전에 <a href="https://github.com/dldudcks1779/arot-office/blob/main/SECURITY.md">파일 검증 방법</a>을 확인하세요.</p></div></aside>
+      </div>
+    </section>
+    <section class="wrap section" id="faq">
+      <div class="section-head"><h2>자주 묻는 질문</h2></div>
+      <div class="content">
+        <details><summary>회원가입이나 결제가 필요한가요?<svg class="i"><use href="#plus"/></svg></summary><p>무료로 다운로드하고 사용할 수 있습니다. GitHub 계정이나 별도 인증 토큰도 필요하지 않습니다.</p></details>
+        <details><summary>인터넷 없이 문서를 편집할 수 있나요?<svg class="i"><use href="#plus"/></svg></summary><p>일반 문서 편집과 저장은 내 컴퓨터에서 이루어집니다. 문서를 웹사이트에 올릴 필요가 없습니다. 설치 파일을 받거나 업데이트를 확인할 때는 인터넷이 필요합니다.</p></details>
+        <details><summary>예전 형식의 문서를 열고 저장하면 어떻게 되나요?<svg class="i"><use href="#plus"/></svg></summary><p>HWP, XLS, PPT, DOC 파일은 원본을 유지하고 각각 HWPX, XLSX, PPTX, DOCX로 저장합니다. 복잡한 표, 글꼴, 매크로, 일부 효과는 다르게 보이거나 유지되지 않을 수 있어 중요한 문서는 원본도 보관하세요.</p></details>
+        <details><summary>새 버전은 어떻게 받나요?<svg class="i"><use href="#plus"/></svg></summary><p>1.2.0부터 앱 실행 후와 이후 6시간마다 업데이트를 확인합니다. 새 버전이 준비되면 앱을 완전히 종료할 때 설치됩니다. 홈의 ‘설정 → 업데이트’에서 직접 확인하거나 자동 업데이트를 끌 수 있습니다.</p></details>
+        <details><summary>설치 파일이 바로 내려받아지지 않아요.<svg class="i"><use href="#plus"/></svg></summary><p>GitHub의 버전 조회가 지연될 수 있습니다. <a href="https://github.com/dldudcks1779/arot-office/releases/latest">최신 릴리스</a>의 Assets에서 Windows는 x64.exe, M 시리즈 Mac은 arm64.dmg, Intel Mac은 x64.dmg로 끝나는 파일을 선택하세요.</p></details>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap">
+      <div class="bottom">
+        <a class="brand" href="/"><img src="/icon.png" width="31" height="31" alt="">arot-office</a>
+        <div class="links">
+          <a href="https://github.com/dldudcks1779/arot-office/blob/main/%EC%82%AC%EC%9A%A9%20%EC%95%88%EB%82%B4.md">사용 안내</a>
+          <a href="https://github.com/dldudcks1779/arot-office/issues">문제 신고</a>
+          <a href="https://github.com/dldudcks1779/arot-office/blob/main/PRIVACY.md">앱 개인정보 안내</a>
+          <a href="https://github.com/dldudcks1779/arot-office/blob/main/NOTICE">라이선스 및 출처</a>
+          <a href="/font-license.txt" lang="en">Pretendard OFL</a>
+        </div>
+      </div>
+      <p>arot-office는 IeumOffice와 GenOffice를 바탕으로 만든 독립 배포판입니다. 한글과컴퓨터 및 Microsoft의 제품이 아닙니다.<br>본 제품은 한컴의 HWP 문서 파일(.hwp) 공개 문서를 참고하여 개발하였습니다.</p>
+      <p>이 페이지는 최신 버전을 확인하고 설치 파일을 제공하기 위해 GitHub에 연결합니다.</p>
+    </div>
+  </footer>
+</body>
+</html>

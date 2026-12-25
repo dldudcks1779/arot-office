@@ -4,7 +4,7 @@
 
 Windows x64와 macOS에서 네 종류의 문서를 한 창에 열고 편집하는 데스크톱 앱입니다. 홈에서 새 문서를 만들거나 파일을 창에 끌어 놓으세요. 일반 문서 편집은 오프라인에서도 가능합니다.
 
-[최신 설치 파일 받기](https://github.com/dldudcks1779/arot-office/releases/latest) · [설치와 사용 안내](사용%20안내.md) · [개인정보 처리 안내](PRIVACY.md)
+[공식 홈페이지에서 다운로드](https://arot-office.web.app/) · [GitHub 릴리스](https://github.com/dldudcks1779/arot-office/releases/latest) · [설치와 사용 안내](사용%20안내.md) · [개인정보 처리 안내](PRIVACY.md)
 
 **1.2.0부터 GitHub 로그인 없이 업데이트할 수 있습니다.** 1.0.0 또는 1.1.0을 사용 중이라면 최신 설치 파일로 한 번 직접 설치하세요. 1.1.0에서 업데이트 전용으로 발급한 개인용 액세스 토큰은 [GitHub 토큰 관리](https://github.com/settings/personal-access-tokens)에서 폐기하세요.
 
@@ -28,6 +28,8 @@ Windows 배포 인증서 서명, Apple Developer ID 서명과 공증이 없는 �
 바로 설치하려면 작업을 저장하고 **다시 시작 및 설치**를 누르세요. 자동 업데이트를 꺼 두면 **지금 확인**으로 새 버전을 받은 뒤 **다시 시작 및 설치**를 눌러야 적용됩니다. [업데이트 문제 해결](사용%20안내.md#자동-업데이트)에서 설치 실패 시 대처 방법을 확인하세요.
 
 ## 새 버전 배포
+
+[홈페이지](website/README.md)는 GitHub의 최신 정식 릴리스에서 아래 이름의 설치 파일 세 개를 자동으로 연결합니다. 앱 버전을 올릴 때 홈페이지를 다시 배포할 필요가 없습니다.
 
 1. `apps/shell/package.json`과 루트 `package-lock.json`의 `apps/shell` 버전을 함께 올립니다. 예를 들어 1.2.1로 변경한 뒤 같은 커밋에서 세 설치 파일을 빌드합니다.
 2. [릴리스 작성](https://github.com/dldudcks1779/arot-office/releases/new)에서 해당 커밋에 `v1.2.1`처럼 `v`와 숫자 세 부분으로 태그를 붙입니다. 설치 파일 이름의 버전도 태그와 일치해야 합니다.
