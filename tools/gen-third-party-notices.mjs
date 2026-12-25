@@ -1,3 +1,4 @@
+// Modified for arot-office from IeumOffice / GenOffice (Apache-2.0).
 /**
  * Aggregates licenses of third-party components shipped with the installer
  * into apps/shell/build/THIRD-PARTY-NOTICES.txt.
@@ -695,11 +696,15 @@ resolved.sort(([a], [b]) => a.localeCompare(b))
 
 // Apache-2.0 §4(d): the NOTICE of the work travels with every copy; LICENSE.txt is §4(a)
 const NOTICE = readFileSync(join(ROOT, 'NOTICE'), 'utf8').trim()
+const SUPPLEMENT = readFileSync(join(ROOT, 'THIRD-PARTY-SUPPLEMENT.txt'), 'utf8').trim()
+if (!SUPPLEMENT) throw new Error('Missing additional package notices')
 
 let out = `${NOTICE}
 
 The Apache License, Version 2.0, under which the work above is distributed,
 is reproduced in LICENSE.txt next to this file.
+
+${SUPPLEMENT}
 `
 
 out += hr(HEADER)

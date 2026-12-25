@@ -1,3 +1,8 @@
+<!-- Modified for arot-office from IeumOffice / GenOffice (Apache-2.0). -->
+> **Original upstream documentation.** These download links and features refer to IeumOffice. See [arot-office](README.md) for this distribution.
+>
+> 이 문서는 원본 이음오피스의 안내입니다. arot-office는 [이 저장소의 릴리스](https://github.com/dldudcks1779/arot-office/releases/latest)에서 받으세요.
+
 # IeumOffice
 
 [한국어](README.md) · **English**

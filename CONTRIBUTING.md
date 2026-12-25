@@ -1,4 +1,5 @@
-# Contributing to IeumOffice
+<!-- Modified for arot-office from IeumOffice / GenOffice (Apache-2.0). -->
+# Contributing to arot-office
 
 Thanks for your interest in contributing. This document covers the local
 setup, the checks a change must pass, and the conventions used in this
@@ -7,10 +8,10 @@ repository.
 ## How changes land here
 
 Development happens in this repository,
-[pblsketch/ieumoffice](https://github.com/pblsketch/ieumoffice). Pull requests,
+[dldudcks1779/arot-office](https://github.com/dldudcks1779/arot-office). Pull requests,
 issues and feature requests are all handled here.
 
-IeumOffice is a modified version of GenOffice (see
+arot-office is an independent adaptation of IeumOffice, which is a modified version of GenOffice (see
 [License and acknowledgement](README.en.md#license-and-acknowledgement)) and
 keeps taking engine fixes from it, which shapes two rules:
 

@@ -643,7 +643,7 @@ const heldBodies = import.meta.glob<string>('./held/*.md', {
   import: 'default',
 })
 
-const bodyOf = (id: string, suffix: string) =>
+const bodyOf = (id: string, suffix: string): (() => Promise<string>) | undefined =>
   bodies[`./topics/${id}.${suffix}.md`] ?? heldBodies[`./held/${id}.${suffix}.md`]
 
 /** screenshots referenced from topic bodies as ![alt](img/<name>.png) */

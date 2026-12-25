@@ -173,10 +173,10 @@ async function run() {
       return
     }
   } finally {
-    if (!exited) await app.evaluate(({ app }) => app.exit(0)).catch(() => {})
+    if (!exited) await app.close()
     if (!apply) {
-      await sleep(700)
-      fs.rmSync(profile, { recursive: true, force: true, maxRetries: 3, retryDelay: 250 })
+      // Chromium's dictionary process may release a Windows file handle after the main process.
+      await fs.promises.rm(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 })
     }
   }
 }

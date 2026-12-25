@@ -53,6 +53,12 @@ jobs:
           for dir in mac-arm64 mac; do
             app="apps/shell/release-arot/$dir/arot-office.app"
             codesign --verify --deep --strict --verbose=2 "$app"
+            for notice in LICENSE NOTICE THIRD-PARTY-NOTICES LICENSE-UNICODE; do
+              test -s "$app/Contents/Resources/$notice.txt"
+            done
+            cmp apps/shell/build/THIRD-PARTY-NOTICES.txt "$app/Contents/Resources/THIRD-PARTY-NOTICES.txt"
+            grep -Fq '본 제품은 한컴의 HWP 문서 파일' "$app/Contents/Resources/NOTICE.txt"
+            grep -Fq 'Copyright 2011 ottypes library contributors' "$app/Contents/Resources/THIRD-PARTY-NOTICES.txt"
             for bin in xlsx-sidecar ieum-parse-sidecar; do
               file="$app/Contents/Resources/native/$bin"
               test -x "$file"

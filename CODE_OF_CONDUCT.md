@@ -1,3 +1,4 @@
+<!-- Modified for arot-office from IeumOffice / GenOffice (Apache-2.0). -->
 # Contributor Covenant Code of Conduct
 
 ## Our Pledge
@@ -58,7 +59,7 @@ an individual is officially representing the community in public spaces.
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
 reported to the community leaders responsible for enforcement through
 GitHub's
-[private vulnerability reporting](https://github.com/pblsketch/ieumoffice/security/advisories/new)
+[private vulnerability reporting](https://github.com/dldudcks1779/arot-office/security)
 channel on this repository (used here as the private contact channel for
 conduct reports as well). All complaints will be reviewed and investigated
 promptly and fairly.
