@@ -13,6 +13,19 @@ Windows x64와 macOS용 개인 문서 편집기입니다. 홈에서 편집기를
 
 [사용 안내](사용%20안내.md)에서 설치 파일 선택, 단축키, 백업 사본을 여는 방법과 호환성 제한을 확인할 수 있습니다.
 
+## 비공개 릴리스와 자동 업데이트
+
+1.1.0부터 홈 → 설정 → 업데이트에서 기기마다 한 번 GitHub에 연결합니다. [설정과 토큰 관리](사용%20안내.md#비공개-github-자동-업데이트)를 참고하세요. 기기에 저장한 토큰으로 지정한 비공개 저장소의 최신 정식 릴리스만 조회합니다. 앱과 설치 파일에는 개인 토큰을 넣지 않습니다.
+
+다음 버전을 배포하려면 다음 순서를 따르세요.
+
+1. `apps/shell/package.json` 및 루트 `package-lock.json`의 `apps/shell` 버전을 올립니다. 예를 들어 1.1.1로 바꾼 뒤 같은 소스에서 세 설치 파일을 빌드합니다.
+2. GitHub의 [새 릴리스](https://github.com/dldudcks1779/arot-office/releases/new)에서 해당 커밋에 `v1.1.1`처럼 태그를 만들고 아래 세 파일을 첨부합니다. 버전은 실제 빌드에 맞춥니다.
+   - `arot-office-Setup-1.1.1-x64.exe`
+   - `arot-office-1.1.1-arm64.dmg`
+   - `arot-office-1.1.1-x64.dmg`
+3. 업로드가 끝나면 SHA-256을 확인하고 **Set as the latest release**를 켜서 정식 게시합니다. 초안, 사전 릴리스, 같은 버전, 더 낮은 버전은 설치하지 않습니다. GitHub API가 제공하는 개별 파일의 SHA-256을 사용하므로 별도의 YML, ZIP 또는 업데이트 서버는 필요 없습니다. GitHub가 제공하는 해시는 전송 오류를 검사하며, 배포자 인증서와 별개입니다. 저장소의 쓰기 권한과 계정을 보호하세요.
+
 ## 빌드
 
 Node.js 22, Rust stable, Windows MSVC 또는 macOS Xcode 명령줄 도구가 필요합니다. 루트에서 npm ci를 실행하세요. Windows에서는 다음 명령을 PowerShell에서 실행하세요.

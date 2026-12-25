@@ -63,6 +63,12 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Verify clean-quit upgrade and rollback on restart failure
         run: node tools/arot-mac-install-test.cjs "$AROT_IMAGE" "$AROT_EXE"
+      - name: Check update settings in the installed app
+        run: node tools/arot-update-ui.cjs "$AROT_EXE"
+      - name: Verify private release access with a read-only token
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/arot-update-feed.cjs
       - name: Exercise document creation, editing, export and reopen
         timeout-minutes: 6
         run: node tools/arot-office-formats.cjs

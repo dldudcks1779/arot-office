@@ -1,0 +1,70 @@
+name: Verify arot-office Windows updates
+on:
+  workflow_dispatch:
+    inputs:
+      asset:
+        description: Windows release asset ID to exercise
+        required: true
+        type: string
+      sha:
+        description: Expected SHA-256 of the installer
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  exercise:
+    if: github.event.repository.private && github.repository == 'dldudcks1779/arot-office'
+    runs-on: windows-2025
+    timeout-minutes: 12
+    env:
+      AROT_SHA: ${{ inputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Verify the release installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ASSET: ${{ inputs.asset }}
+        run: |
+          if ($env:ASSET -notmatch '^[0-9]+$' -or $env:AROT_SHA -cnotmatch '^[a-f0-9]{64}$') { throw 'Invalid inputs' }
+          $version = (Get-Content -Raw apps/shell/package.json | ConvertFrom-Json).version
+          $name = "arot-office-Setup-$version-x64.exe"
+          $api = "repos/$env:GITHUB_REPOSITORY/releases/assets/$env:ASSET"
+          $asset = gh api $api | ConvertFrom-Json
+          if (!$asset -or $asset.name -cne $name -or $asset.digest -cne "sha256:$env:AROT_SHA") { throw 'Unexpected asset' }
+          $setup = Join-Path $env:RUNNER_TEMP $name
+          gh api $api -H 'Accept: application/octet-stream' > $setup
+          if ((Get-FileHash -LiteralPath $setup).Hash -ne $env:AROT_SHA) { throw 'Checksum failed' }
+          "AROT_SETUP=$setup" >> $env:GITHUB_ENV
+      - name: Install test dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Exercise read-only access to the private latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/arot-update-feed.cjs
+      - name: Install for the ephemeral runner user
+        run: |
+          $p = Start-Process -FilePath $env:AROT_SETUP -ArgumentList '/S','/currentuser' -WindowStyle Hidden -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw 'Initial NSIS installation failed' }
+          $exe = Join-Path $env:LOCALAPPDATA 'Programs\arot-office\arot-office.exe'
+          if (!(Test-Path -LiteralPath $exe)) { throw 'Missing application' }
+          "AROT_EXE=$exe" >> $env:GITHUB_ENV
+      - name: Stage the verified installer through the desktop UI and quit
+        run: node tools/arot-update-ui.cjs "$env:AROT_EXE" --apply
+      - name: Wait for the installer to complete and reopen the updated copy
+        run: |
+          $wait = 0
+          while (Get-Process -Name 'arot-office-Setup-*' -ErrorAction SilentlyContinue) {
+            if ($wait++ -ge 90) { throw 'Installer did not finish' }
+            Start-Sleep -Seconds 2
+          }
+          if (Get-Process -Name 'arot-office' -ErrorAction SilentlyContinue) { throw 'Unexpected restart after normal quit' }
+          node tools/arot-update-ui.cjs "$env:AROT_EXE"
+          if ($LASTEXITCODE -ne 0) { throw 'Updated application failed to start' }
+          node tools/arot-smoke.cjs "$env:AROT_EXE" --drop
