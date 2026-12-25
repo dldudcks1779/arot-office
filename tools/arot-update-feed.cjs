@@ -16,8 +16,14 @@ async function anonymousFetch(url, options) {
   assert(!headers.has('authorization') && !headers.has('cookie'))
   if (headers.get('accept') !== 'application/vnd.github+json') return fetch(url, options)
   const key = String(url)
-  if (!metadata.has(key)) metadata.set(key, await fetch(url, options))
-  return metadata.get(key).clone()
+  if (!metadata.has(key)) {
+    const response = await fetch(url, options)
+    if (!response.ok) return response
+    // Capture the body now. A live Response stays connected to the metadata
+    // request's 30s signal even after a much longer installer download finishes.
+    metadata.set(key, await response.text())
+  }
+  return new Response(metadata.get(key), { headers: { 'Content-Type': 'application/json' } })
 }
 
 async function run() {
