@@ -8211,28 +8211,10 @@ function registerHomeIpc(): void {
       title: tm('dlgOpenTitle'),
       filters: [
         { name: tm('filterSupported'), extensions: OPEN_DIALOG_EXTENSIONS },
-        { name: tm('filterWord'), extensions: ['docx', 'doc', 'dot'] },
-        { name: tm('filterOdt'), extensions: ['odt'] },
-        { name: tm('filterExcel'), extensions: ['xlsx', 'xlsm', 'xls', 'csv', 'tsv', 'ods'] },
+        { name: tm('filterHwp'), extensions: ['hwpx', 'hwp'] },
+        { name: tm('filterExcel'), extensions: ['xlsx', 'xls'] },
         { name: tm('filterPpt'), extensions: ['pptx', 'ppt'] },
-        { name: tm('filterPdf'), extensions: ['pdf'] },
-        { name: tm('filterMarkdown'), extensions: ['md', 'markdown', 'txt', 'json'] },
-        { name: tm('filterHtml'), extensions: ['html', 'htm'] },
-        { name: tm('filterMindmap'), extensions: ['xmind', 'mm', 'twd'] },
-        { name: tm('filterHwp'), extensions: ['hwp', 'hwpx'] },
-        { name: tm('filterEpub'), extensions: ['epub'] },
-        {
-          name: tm('filterDiagram'),
-          extensions: ['drawio', 'dio', 'drawio.svg', 'drawio.png', 'vsdx'],
-        },
-        {
-          name: tm('filterWhiteboard'),
-          extensions: ['whiteboard', 'excalidraw', 'excalidraw.png', 'excalidraw.svg'],
-        },
-        ...(imageEditorOn()
-          ? [{ name: tm('filterImage'), extensions: [...PICTURE_EXTENSIONS] }]
-          : []),
-        ...(voiceNotesOn() ? [{ name: tm('filterVoice'), extensions: ['voicenote'] }] : []),
+        { name: tm('filterWord'), extensions: ['docx', 'doc'] },
       ],
       properties: ['openFile', 'multiSelections'],
     })
@@ -11766,7 +11748,7 @@ function installDockMenu(): void {
   app.dock?.setMenu(
     Menu.buildFromTemplate([
       { label: tm('menuHome'), click: () => tabManager?.openHomeTab() },
-      ...newDocumentMenuItems({ only: ['docx', 'xlsx', 'pptx', 'md', 'pdf'] }),
+      ...newDocumentMenuItems({ only: ['hwp', 'xlsx', 'pptx', 'docx'] }),
     ]),
   )
 }

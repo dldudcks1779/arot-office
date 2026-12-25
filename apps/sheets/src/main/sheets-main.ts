@@ -117,7 +117,7 @@ import {
 import { DocumentPassword } from '@genoffice/electron-utils/document-password'
 import { documentPasswordText } from '@genoffice/ui/document-password-strings'
 import { withDocumentWriteLock } from '@genoffice/electron-utils/atomic-write'
-import { availableOfficePath, writeOfficeFile } from '@genoffice/electron-utils/office-save'
+import { availableOfficePath, officeTarget, writeOfficeFile } from '@genoffice/electron-utils/office-save'
 import {
   installProxyRoutingDispatcher,
   redactProxyUrl,
@@ -261,10 +261,7 @@ import { exportPdf, printWorkbook } from './pdf-export'
 import { registerSheetsPrintLayoutIpc } from './print-layout'
 import { exportWorkbookAsOds, type OdsLoss, type OdsLossKind } from './ods-export'
 import {
-  resolveSheetsSaveAsPick,
   SaveAsExportTargets,
-  sheetsSaveAsFilters,
-  sheetsSaveAsSuggestion,
 } from './save-as-formats'
 import { installStandaloneTemplateFontProtocol } from './template-fonts'
 import {
@@ -4327,7 +4324,7 @@ export function registerSheetsIpc(): void {
         filters: [
           {
             name: tm('filterSpreadsheets'),
-            extensions: ['xlsx', 'xlsm', 'xls', 'csv', 'tsv', 'ods'],
+            extensions: ['xlsx', 'xls'],
           },
         ],
       })
@@ -5144,9 +5141,6 @@ export function registerSheetsIpc(): void {
         session.unsavedNew && session.suggestSaveAs !== undefined && !session.recoveryOriginalPath
           ? await runtime.newDocumentDir?.(event.sender.id)
           : null
-      // PDF/ODS (copies) only on an explicit Save As: a first Save can be the
-      // save-before-close, which a copy must not answer
-      const offerCopies = request.mode === 'save-as'
       const suggestion =
         (projectDir && session.suggestSaveAs !== undefined
           ? join(projectDir, basename(session.suggestSaveAs))
@@ -5156,39 +5150,19 @@ export function registerSheetsIpc(): void {
         session.restoreTarget ??
         session.path
       const selection = await saveFileDialog(event, {
-        // with copy formats on offer the suggestion carries no extension: the
-        // file type chosen in the dialog supplies it
-        defaultPath: offerCopies ? sheetsSaveAsSuggestion(suggestion) : suggestion,
-        // the workbook's own type first, then the copies (CSV, ODS, PDF)
-        filters: sheetsSaveAsFilters(macroEnabled, offerCopies, (key) => tm(key)),
+        defaultPath: macroEnabled ? suggestion : officeTarget(suggestion, 'xlsx'),
+        filters: macroEnabled
+          ? [{ name: tm('filterXlsm'), extensions: ['xlsm'] }]
+          : [{ name: tm('filterXlsx'), extensions: ['xlsx'] }],
         // CSV import: explain why the save goes through .xlsx (CSV keeps values only)
         ...(session.csvImport
           ? { title: tm('csvSaveAsNotice'), message: tm('csvSaveAsNotice') }
           : {}),
       })
       if (selection.canceled || !selection.filePath) return { canceled: true }
-      const pick = resolveSheetsSaveAsPick(selection.filePath, macroEnabled, offerCopies)
-      if (pick.kind === 'csv' || pick.kind === 'pdf' || pick.kind === 'ods')
-        ensurePasswordSavedBeforeExport(event.sender.id)
-      // A CSV pick can't ride the xlsx pipeline: hand the path back so the
-      // renderer serializes the active sheet through the CSV export channel.
-      if (pick.kind === 'csv') {
-        saveAsExportTargets.authorize(event.sender.id, pick.path)
-        return { canceled: true, csvSaveAsPath: pick.path }
-      }
-      // An ODS pick is a copy as well: the renderer asks the ODS export to
-      // write it, and the session keeps its .xlsx path.
-      if (pick.kind === 'ods') {
-        saveAsExportTargets.authorize(event.sender.id, pick.path)
-        return { canceled: true, odsSaveAsPath: pick.path }
-      }
-      // A PDF pick is a copy too: the renderer lays out the active sheet and
-      // the PDF export writes it here without asking again. The session, its
-      // path and its pending edits stay as they are.
-      if (pick.kind === 'pdf') {
-        saveAsExportTargets.authorize(event.sender.id, pick.path)
-        return { canceled: true, pdfSaveAsPath: pick.path }
-      }
+      const pick = { path: macroEnabled
+        ? (/\.xlsm$/i.test(selection.filePath) ? selection.filePath : selection.filePath + '.xlsm')
+        : officeTarget(selection.filePath, 'xlsx') }
       // The dialog asked about replacing the name it returned, not the name
       // with the extension added here: ask before writing over another file.
       if (

@@ -27,11 +27,8 @@ import { basename, dirname, isAbsolute, join, resolve } from 'node:path'
 import { cleanupExpiredGeneratedPages } from './generated-page-temp'
 import { buildExportImagePaths } from './export-images'
 import {
-  resolveSlidesSaveAsPick,
   pptxTarget,
   SaveAsImageTargets,
-  slidesSaveAsFilters,
-  slidesSaveAsSuggestion,
 } from './save-as-formats'
 import { exportSlidesPdf } from './pdf-export'
 import { printSlidesHtml, slidesPrintHtml, slidesPrintJobPdf } from './print-window'
@@ -5242,25 +5239,12 @@ export function registerSlidesIpc(): void {
     if (!session) return { ok: false, error: 'no file open' }
     const parent = dialogParent()
     const options = {
-      // with copy formats on offer the suggestion carries no extension: the
-      // file type chosen in the dialog supplies it
-      defaultPath: slidesSaveAsSuggestion(saveAsSuggestion(session.path, defaultName)),
-      // the deck's own type first, then the copies (PDF, one PNG per slide)
-      filters: slidesSaveAsFilters((key) => tm(key)),
+      defaultPath: pptxTarget(saveAsSuggestion(session.path, defaultName)),
+      filters: [{ name: 'PowerPoint', extensions: ['pptx'] }],
     }
     const r = await showSaveDialogWithMemory(dialog, parent, options, getDraftsDir())
     if (r.canceled || !r.filePath) return { ok: false }
-    const pick = resolveSlidesSaveAsPick(r.filePath)
-    if (pick.kind !== 'pptx' && session.openPassword?.status.pending) return { ok: false }
-    // A copy format writes no deck: the renderer runs the existing export to
-    // the picked path, and the session keeps its path, dirty state and
-    // recovery copy. The PNG name is authorized for one image export.
-    if (pick.kind === 'pdf') return { ok: false, exportAs: 'pdf', path: pick.path }
-    if (pick.kind === 'png') {
-      saveAsImageTargets.authorize(e.sender.id, pick.path)
-      return { ok: false, exportAs: 'png', path: pick.path }
-    }
-    const target = pick.path
+    const target = pptxTarget(r.filePath)
     const confirmed = await confirmOfficeExtension(r.filePath, target, (options) =>
       parent ? dialog.showMessageBox(parent, options) : dialog.showMessageBox(options),
     )

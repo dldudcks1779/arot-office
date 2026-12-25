@@ -55,6 +55,7 @@ export function saveAsTarget(
   offerExports: boolean,
 ): { path: string; kind: HwpSaveAsKind } {
   if (offerExports && /\.pdf$/i.test(filePath)) return { path: filePath, kind: 'pdf' }
+  filePath = filePath.replace(/\.hwp\.hwpx$/i, '.hwpx')
   return { path: /\.hwpx$/i.test(filePath) ? filePath : saveAsHwpxDefaultPath(filePath), kind: 'hwpx' }
 }
 

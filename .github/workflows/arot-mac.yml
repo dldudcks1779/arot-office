@@ -1,18 +1,24 @@
 name: arot-office macOS
 on:
   workflow_dispatch:
+    inputs:
+      runner:
+        type: choice
+        description: macOS host
+        options: [macos-15, macos-15-intel]
+        default: macos-15
 permissions:
   contents: read
 concurrency:
-  group: arot-mac
+  group: arot-mac-${{ inputs.runner }}
   cancel-in-progress: false
 jobs:
   build:
     if: github.event.repository.private
-    runs-on: macos-15-intel
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 35
     env:
-      NODE_OPTIONS: --max-old-space-size=6144
+      NODE_OPTIONS: --max-old-space-size=4608
       CARGO_PROFILE_RELEASE_DEBUG: '0'
       CARGO_PROFILE_RELEASE_INCREMENTAL: 'false'
     steps:
@@ -27,14 +33,17 @@ jobs:
         run: |
           rustup target add aarch64-apple-darwin x86_64-apple-darwin
           npm ci --no-audit --no-fund
-      - name: Build editors and universal helpers
+      - name: Compile spreadsheet and parse engines
         run: |
           npm run native:build:universal -w @genoffice/sheets
           npm run native:build:universal -w @genoffice/file-parse
+      - name: Build four editors and desktop shell
+        run: |
           for app in hwp docs slides; do npm run build -w @genoffice/$app; done
           (cd apps/sheets && ../../node_modules/.bin/electron-vite build)
           npm run build -w @genoffice/shell
-          npm run notices
+      - name: Generate third-party attribution
+        run: npm run notices
       - name: Build private DMGs
         working-directory: apps/shell
         run: ../../node_modules/.bin/electron-builder --mac --config arot.cjs --publish never
@@ -54,8 +63,26 @@ jobs:
           test "$(ls -1 *.dmg | wc -l | tr -d ' ')" = 2
           for disk in *.dmg; do hdiutil verify "$disk"; done
           shasum -a 256 *.dmg > SHA256SUMS-mac.txt
-      - name: Launch installed Intel app and check all editors
-        run: node tools/arot-smoke.cjs apps/shell/release-arot/mac/arot-office.app/Contents/MacOS/arot-office
+      - name: Launch desktop editors on the host Mac
+        run: |
+          set -eu
+          dir=mac
+          if [ "$(uname -m)" = arm64 ]; then dir=mac-arm64; fi
+          exe="$PWD/apps/shell/release-arot/$dir/arot-office.app/Contents/MacOS/arot-office"
+          echo "AROT_EXE=$exe" >> "$GITHUB_ENV"
+          node tools/arot-smoke.cjs "$exe"
+      - name: Check editing, backups and PDF for Hangul
+        if: success()
+        run: node tools/arot-hwp-flow.cjs
+      - name: Check editing, backups and PDF for Office documents
+        if: always() && env.AROT_EXE != ''
+        run: node tools/arot-office-formats.cjs
+      - name: Launch Intel edition via Rosetta when available
+        if: always() && runner.arch == 'ARM64' && env.AROT_EXE != ''
+        run: |
+          if arch -x86_64 /usr/bin/true; then
+            node tools/arot-smoke.cjs apps/shell/release-arot/mac/arot-office.app/Contents/MacOS/arot-office
+          fi
       - name: Save private build for one day
         if: always() && hashFiles('apps/shell/release-arot/SHA256SUMS-mac.txt') != ''
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a

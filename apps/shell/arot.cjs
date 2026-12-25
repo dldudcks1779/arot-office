@@ -44,12 +44,13 @@ module.exports = {
     artifactName: 'arot-office-Setup-${version}-x64.exe',
     include: 'arot-assets/open-with.nsh',
   },
+  dmg: { sign: false, artifactName: 'arot-office-${version}-${arch}.dmg' },
   mac: {
     target: [{ target: 'dmg', arch: ['arm64','x64'] }],
     category: 'public.app-category.productivity',
     icon: 'arot-assets/icon.icns',
     artifactName: 'arot-office-${version}-${arch}.dmg',
-    identity: '-', hardenedRuntime: false, gatekeeperAssess: false,
+    identity: '-', hardenedRuntime: false, gatekeeperAssess: false, notarize: false,
     extraResources: helpers(''), fileAssociations: associations,
   },
   beforePack: async ({ electronPlatformName }) => {

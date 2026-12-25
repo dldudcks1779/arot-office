@@ -1,9 +1,5 @@
 // @vitest-environment node
-/**
- * Save As lists PDF after the two Hangul formats. Picking it saves nothing: the
- * document keeps its file and unsaved state, and the PDF export writes exactly
- * the picked path, once, without asking again.
- */
+/** Save As writes an editable HWPX. The PDF command exports an independent copy. */
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -89,7 +85,7 @@ vi.mock('../src/main/print-document', async (original) => ({
 }))
 
 import { getUiLang, setUiLang } from '@genoffice/i18n'
-import { createHwpView, hwpIsDirty, requestHwpSave } from '../src/main/hwp-main'
+import { createHwpView, hwpIsDirty } from '../src/main/hwp-main'
 import { HWP_CHANNELS } from '../src/shared/ipc'
 import type { BeginSaveResult, CommitSaveResult, PrintJob, PrintResult } from '../src/shared/ipc'
 
@@ -130,7 +126,7 @@ async function openDocument(
 }
 
 describe('Save As', () => {
-  it('lists only HWPX and the separate PDF copy format', async () => {
+  it('keeps PDF export separate from the editable HWPX', async () => {
     const { contents } = await openDocument()
     const lang = getUiLang()
     setUiLang('en')
@@ -142,9 +138,15 @@ describe('Save As', () => {
     const options = lastDialog()
     expect(options.filters).toEqual([
       { name: 'HWP Documents (HWPX)', extensions: ['hwpx'] },
-      { name: 'PDF Documents', extensions: ['pdf'] },
     ])
-    expect(options.defaultPath).toBe(join(dir, 'report'))
+    expect(options.defaultPath).toBe(join(dir, 'report.hwpx'))
+  })
+
+  it('normalizes a legacy name even if Windows appended the new suffix', async () => {
+    const { contents } = await openDocument()
+    showSaveDialog.mockResolvedValueOnce({ canceled: false, filePath: join(dir, 'copy.hwp.hwpx') })
+    const begin = await call<Promise<BeginSaveResult>>(HWP_CHANNELS.beginSave, contents, 'saveAs')
+    expect(begin).toEqual({ ok: true, path: join(dir, 'copy.hwpx'), format: 'hwpx' })
   })
 
   it('a bare name still saves in the document format', async () => {
@@ -159,20 +161,16 @@ describe('Save As', () => {
     call(HWP_CHANNELS.dirtyChanged, contents, true)
     const target = join(dir, 'copy.pdf')
     showSaveDialog.mockResolvedValueOnce({ canceled: false, filePath: target })
-    const saved = requestHwpSave(contents as never, 'saveAs')
-    const begin = await call<Promise<BeginSaveResult>>(HWP_CHANNELS.beginSave, contents, 'saveAs')
-    expect(begin).toEqual({ ok: true, path: target, export: 'pdf' })
-    // the menu hears that nothing was saved
-    expect(await saved).toBe(false)
+    // The separate PDF command picks a path. It cannot mark this document saved.
+    const print = (options?: unknown) =>
+      call<Promise<PrintResult>>(HWP_CHANNELS.printPages, contents, JOB, options)
+    expect(await print()).toEqual({ ok: true, path: target })
     // there is no save to commit
     const commit = await call<Promise<CommitSaveResult>>(HWP_CHANNELS.commitSave, contents, HWPX)
     expect(commit.ok).toBe(false)
     expect(hwpIsDirty(contents.id)).toBe(true)
     expect(readFileSync(file)).toEqual(Buffer.from(HWPX))
 
-    const print = (options?: unknown) =>
-      call<Promise<PrintResult>>(HWP_CHANNELS.printPages, contents, JOB, options)
-    expect(await print({ path: target })).toEqual({ ok: true, path: target })
     expect(readFileSync(target, 'utf8')).toBe('%PDF-1.7 test')
     expect(showSaveDialog).toHaveBeenCalledTimes(1)
     // once only

@@ -43,11 +43,53 @@ async function run() {
       const views = await app.evaluate(({webContents})=>webContents.getAllWebContents()
          .map(w=>[w.getURL().split('?')[0].slice(-120),w.isCrashed()]))
       console.log(ext,await page.locator('.tab-item.active').innerText(),views)
-      await screen(ext)
+      const kind = ({ hwpx:'hwp', xlsx:'sheets', pptx:'slides', docx:'docs' })[ext]
+      const content = await app.evaluate(async ({webContents},kind)=>{
+        const view = webContents.getAllWebContents().find(w=>w.getURL().startsWith('genoffice-app://'+kind+'/'))
+        if(!view || view.isCrashed()) throw Error('Editor unavailable: '+kind)
+        const info = await view.executeJavaScript('({text:document.body.innerText.slice(0,200),elements:document.querySelectorAll("*").length, frames:document.querySelectorAll("iframe").length})')
+        return {info, png:(await view.capturePage()).toPNG().toString('base64')}
+      },kind)
+      fs.writeFileSync(path.join(result,ext+'.png'),Buffer.from(content.png,'base64'))
+      console.log(kind,content.info)
+      assert(content.info.elements > 20 || content.info.frames, 'Empty editor')
       assert(views.length>1 && views.every(v=>!v[1]))
       await page.locator('.tab-item.tab-home').first().click({timeout:8000})
     }
     console.log('PASS: four editor tabs')
+    if(process.argv.includes('--drop')){
+      const files=[
+        ['apps/hwp/src/renderer/assets/blank.hwp','신청서.hwp'],
+        ['packages/pptx-engine/tests/fixtures/01_standard_business.pptx','설명.pptx'],
+        ['apps/mobile/src-tauri/src/sheets/engine-lib/tests/fixtures/crypto/example_password.plain.xlsx','예산.xlsx'],
+        ['apps/docs/tests/encrypted-fixtures/office-standard-plain.docx','계획.docx']
+      ].map(([source,name])=>{
+        const copy=path.join(dir,name)
+        fs.copyFileSync(path.join(root,source),copy)
+        return copy
+      })
+      const cdp=await page.context().newCDPSession(page)
+      const drop=async files=>{
+        for(const type of ['dragEnter','dragOver','drop']){
+          await cdp.send('Input.dispatchDragEvent',{type,x:205,y:260,data:{items:[],files,dragOperationsMask:1}})
+          if(type==='dragEnter') await page.locator('.office-drag').waitFor({timeout:5000})
+        }
+      }
+      await drop(files)
+      await sleep(5000)
+      const tabs=page.locator('.tab-item:not(.tab-home)')
+      console.log('Drop result',await tabs.allInnerTexts())
+      assert.equal(await tabs.count(),8)
+      const home=page.locator('.tab-item.tab-home').first()
+      await home.click()
+      await sleep(1000)
+      console.log('Recents',await page.locator('.office-row').allInnerTexts())
+      await screen('recents')
+      await drop(files.slice(-1))
+      await sleep(900)
+      assert.equal(await tabs.count(),8)
+      console.log('PASS: mixed drag and repeated open')
+    }
   } finally {
     await app.evaluate(({app})=>app.exit(0)).catch(()=>{})
   }

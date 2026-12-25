@@ -7,6 +7,16 @@ import { atomicWriteVia, withDocumentWriteLock } from './atomic-write'
 import { copyFileExclusive } from './copy-file'
 import { fileHasCfbHeader } from './office-encryption'
 
+// Save and Save As always keep the editable document in its current family.
+// Explicit exports (PDF, CSV, images, etc.) have their own commands.
+export function officeTarget(path: string, ext: 'docx' | 'xlsx' | 'pptx' | 'hwpx'): string {
+  const old = ext.slice(0, -1)
+  const suffix = new RegExp('\\.' + old + '(?:\\.' + ext + ')?$', 'i')
+  if (suffix.test(path)) return path.replace(suffix, '.' + ext)
+  if (extname(path).toLowerCase() === '.' + ext) return path
+  return path + '.' + ext
+}
+
 /** A suggested name only. The save dialog still authorizes the final path. */
 export function availableOfficePath(path: string): string {
   const ext = extname(path)

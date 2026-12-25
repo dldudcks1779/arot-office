@@ -4,12 +4,22 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   availableOfficePath,
+  officeTarget,
   confirmOfficeExtension,
   writeOfficeFile,
   writeWordFile,
 } from '../src/office-save'
 
 describe('Arot Office local saves', () => {
+  it.each(['docx', 'xlsx', 'pptx', 'hwpx'] as const)('forces %s for editable documents', ext => {
+    const old = ext.slice(0, -1)
+    expect(officeTarget('계획', ext)).toBe('계획.' + ext)
+    expect(officeTarget('계획.' + old.toUpperCase(), ext)).toBe('계획.' + ext)
+    expect(officeTarget('계획.' + old + '.' + ext, ext)).toBe('계획.' + ext)
+    expect(officeTarget('계획.' + ext, ext)).toBe('계획.' + ext)
+    expect(officeTarget('v1.2', ext)).toBe('v1.2.' + ext)
+  })
+
   let dir: string
   beforeEach(async () => {
     dir = await mkdtemp(join(tmpdir(), 'arot-save-'))

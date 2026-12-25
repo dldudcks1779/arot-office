@@ -13,7 +13,7 @@ interface OfficeType {
   ext: string
   uti: string
   mime: string
-  /** Windows ProgId written by the NSIS installer = win.fileAssociations[].name in electron-builder.cjs */
+  /** Windows ProgId written by the NSIS installer = arot-assets/open-with.nsh */
   progId: string
   /** the editor that opens it (Settings → Editors and AI) */
   item: EditorItemId
@@ -24,60 +24,43 @@ export const OFFICE_TYPES: readonly OfficeType[] = [
     ext: 'docx',
     uti: 'org.openxmlformats.wordprocessingml.document',
     mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-    progId: 'arot-office.WordDocument',
+    progId: 'arot-office.docx',
     item: 'docs',
   },
   {
     ext: 'xlsx',
     uti: 'org.openxmlformats.spreadsheetml.sheet',
     mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    progId: 'arot-office.ExcelWorkbook',
-    item: 'sheets',
-  },
-  {
-    ext: 'xlsm',
-    uti: 'org.openxmlformats.spreadsheetml.sheet.macroenabled',
-    mime: 'application/vnd.ms-excel.sheet.macroEnabled.12',
-    progId: 'arot-office.ExcelMacroEnabledWorkbook',
+    progId: 'arot-office.xlsx',
     item: 'sheets',
   },
   {
     ext: 'xls',
     uti: 'com.microsoft.excel.xls',
     mime: 'application/vnd.ms-excel',
-    progId: 'arot-office.Excel972003Workbook',
+    progId: 'arot-office.xls',
     item: 'sheets',
   },
   {
     ext: 'pptx',
     uti: 'org.openxmlformats.presentationml.presentation',
     mime: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-    progId: 'arot-office.PowerPointPresentation',
+    progId: 'arot-office.pptx',
     item: 'slides',
   },
-  // draw.io diagrams. macOS knows the type by the identifier draw.io exports;
-  // electron-builder.cjs imports the same declaration (mac.extendInfo) so the
-  // type resolves where draw.io is not installed. Both extensions share it.
   {
-    ext: 'drawio',
-    uti: 'com.jgraph.drawio',
-    mime: 'application/vnd.jgraph.mxfile',
-    progId: 'arot-office.Diagram',
-    item: 'diagram',
+    ext: 'doc',
+    uti: 'com.microsoft.word.doc',
+    mime: 'application/msword',
+    progId: 'arot-office.doc',
+    item: 'docs',
   },
   {
-    ext: 'dio',
-    uti: 'com.jgraph.drawio',
-    mime: 'application/vnd.jgraph.mxfile',
-    progId: 'arot-office.Diagram',
-    item: 'diagram',
-  },
-  {
-    ext: 'whiteboard',
-    uti: 'io.github.pblsketch.ieumoffice.whiteboard',
-    mime: 'application/vnd.ieumoffice.whiteboard+zip',
-    progId: 'arot-office.Whiteboard',
-    item: 'whiteboard',
+    ext: 'ppt',
+    uti: 'com.microsoft.powerpoint.ppt',
+    mime: 'application/vnd.ms-powerpoint',
+    progId: 'arot-office.ppt',
+    item: 'slides',
   },
 ]
 

@@ -77,7 +77,6 @@ import {
   registerRecoveryEditor,
   type RecoveryEditorContract,
   type RecoveryIdentity,
-  readHwpDefaultFormat,
 } from '@genoffice/electron-utils'
 import { aiCreateRefusal, withOffDocumentKinds } from '@genoffice/electron-utils/ai-create-guard'
 import { aiRunRefusal } from '@genoffice/electron-utils/ai-run-guard'
@@ -233,6 +232,7 @@ import { startFirstChunkKeepalive } from './ai-keepalive'
 import { atomicWriteFile } from './atomic-write'
 import {
   availableOfficePath,
+  officeTarget,
   confirmOfficeExtension,
   writeWordFile,
 } from '@genoffice/electron-utils/office-save'
@@ -280,13 +280,6 @@ import {
   zipEntryNames,
   type DocFormat,
 } from './doc-format'
-import {
-  hwpExportFilters,
-  hwpExportTarget,
-  saveAsDefaultPath,
-  saveAsFilters,
-  saveAsTarget,
-} from './save-as-formats'
 import { copyImageDisplaySize, validCopyImageDataUrl } from './copy-image-guard'
 import {
   printJobOptions,
@@ -5361,13 +5354,11 @@ export function registerDocsIpc(): void {
   ipcMain.handle('app:font-family-info', (_event, families: unknown) => familyInfoFor(families))
 
   ipcMain.handle('docs:open', async (event) => {
-    const formats = docsLegacyOpenHook ? ['docx', 'doc', 'dot'] : ['docx']
+    const formats = docsLegacyOpenHook ? ['docx', 'doc'] : ['docx']
     const result = await openDialog(event, {
       title: tm('dlgOpenDoc'),
       filters: [
-        { name: tm('filterSupported'), extensions: [...formats, 'odt'] },
         { name: tm('filterWord'), extensions: formats },
-        { name: tm('filterOdt'), extensions: ['odt'] },
       ],
       properties: ['openFile'],
     })
@@ -5852,27 +5843,14 @@ export function registerDocsIpc(): void {
     await new Promise((r) => setTimeout(r, 120))
   })
 
-  // Save As runs in two steps: the dialog picks the path (its extension picks
-  // the format: Word or ODT, whatever the document is now), then the renderer
-  // builds that format — converting and confirming a format change — and
-  // writes to exactly the picked path. With `offerExports` (Save As proper)
-  // the dialog also lists PDF, HTML, Markdown and page images: those picks are
-  // copies the renderer's export code writes to the authorized path, and the
-  // document keeps its path and unsaved state.
+  // In this edition Save As selects an editable Word document. Copies in
+  // other formats are handled by the separate export commands.
   ipcMain.handle(
     'docs:save-as-pick',
-    async (
-      event,
-      defaultName: string,
-      sourcePath?: string | null,
-      format?: unknown,
-      offerExports?: unknown,
-    ) => {
+    async (event, defaultName: string, sourcePath?: string | null) => {
       // an orphaned (closed-tab) renderer must not open dialogs or land new files
       if (tornDownWcIds.has(event.sender.id)) return null
       if (typeof defaultName !== 'string') return null
-      const current: DocFormat = format === 'odt' ? 'odt' : 'docx'
-      const exportsOffered = offerExports === true
       const source = typeof sourcePath === 'string' ? sourcePath : null
       // a never-saved document whose panel has a project is offered in that folder (spec 6)
       const projectDir =
@@ -5881,41 +5859,25 @@ export function registerDocsIpc(): void {
           : await shellHooks?.newDocumentDir?.(event.sender.id)
       const result = await saveDialog(event, {
         title: tm('dlgSaveAs'),
-        defaultPath: saveAsDefaultPath(
+        defaultPath: officeTarget(
           projectDir && basename(defaultName) === defaultName
             ? join(projectDir, defaultName)
             : saveAsSuggestion(source, defaultName),
-          exportsOffered,
+          'docx',
         ),
-        // the document's own format comes first: it is the dialog's default
-        filters: saveAsFilters(current, exportsOffered, (key) => tm(key)),
+        filters: [{ name: tm('filterWord'), extensions: ['docx'] }],
       })
       if (result.canceled || !result.filePath) return null
       const wcId = event.sender.id
       if (tornDownWcIds.has(wcId)) return null
-      const picked = saveAsTarget(result.filePath, current, exportsOffered)
-      if (picked.kind === 'docx' || picked.kind === 'odt') {
-        const parent = dialogParent(event)
-        const confirmed = await confirmOfficeExtension(result.filePath, picked.path, (options) =>
-          parent ? dialog.showMessageBox(parent, options) : dialog.showMessageBox(options),
-        )
-        if (!confirmed || tornDownWcIds.has(wcId)) return null
-        saveAsPicks.set(wcId, picked.path)
-        return picked
-      }
-      if (picked.kind === 'png') {
-        // page images: the PDF export writes a temp file that is rasterized
-        // into the picked name, numbered per page beside it
-        const dir = dirname(picked.path)
-        const pdfPath = join(tmpdir(), `genoffice-docs-images-${randomUUID()}.pdf`)
-        allowPdfWrite(wcId, pdfPath)
-        imageExportTemps.set(wcId, (imageExportTemps.get(wcId) ?? new Set()).add(pdfPath))
-        imageExportDirs.set(wcId, (imageExportDirs.get(wcId) ?? new Set()).add(dir))
-        return { ...picked, dir, pdfPath }
-      }
-      // PDF, Hangul, HTML, Markdown: the export handlers accept exactly this path
-      allowPdfWrite(wcId, picked.path)
-      return picked
+      const target = officeTarget(result.filePath, 'docx')
+      const parent = dialogParent(event)
+      const confirmed = await confirmOfficeExtension(result.filePath, target, (options) =>
+        parent ? dialog.showMessageBox(parent, options) : dialog.showMessageBox(options),
+      )
+      if (!confirmed || tornDownWcIds.has(wcId)) return null
+      saveAsPicks.set(wcId, target)
+      return { kind: 'docx', path: target }
     },
   )
 
@@ -6698,14 +6660,18 @@ export function registerDocsIpc(): void {
         {
           authorized: (path) => canPdfWrite(wcId, path),
           pickPath: async () => {
-            const first = readHwpDefaultFormat(app)
+            const first = 'hwpx'
             const result = await saveDialog(event, {
               title: tm('dlgExportHwp'),
               defaultPath: `${defaultName.replace(/\.(?:docx|odt)$/i, '')}.${first}`,
-              filters: hwpExportFilters(first, (key) => tm(key)),
+              filters: [{ name: tm('filterHwpx'), extensions: ['hwpx'] }],
             })
             if (result.canceled || !result.filePath) return null
-            const target = hwpExportTarget(result.filePath, first)
+            const target = { path: officeTarget(result.filePath, 'hwpx'), format: 'hwpx' as const }
+            const parent = dialogParent(event)
+            if (!(await confirmOfficeExtension(result.filePath, target.path, (options) =>
+              parent ? dialog.showMessageBox(parent, options) : dialog.showMessageBox(options),
+            ))) return null
             allowPdfWrite(wcId, target.path)
             return target
           },

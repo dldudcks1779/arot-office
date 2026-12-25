@@ -1157,8 +1157,8 @@ function registerHwpIpc(): void {
             ))
         const fallback = preferred
         const suggestion = createOnly ? unusedHwpxPath(offered, taken) : offered
-        // Save As also lists PDF, a copy written by the PDF export (save-as-formats.ts)
-        const offerExports = mode === 'saveAs'
+        // The PDF command is separate. Save As keeps an editable HWPX.
+        const offerExports = false
         const picked = await showSaveDialogWithMemory(dialog, win, {
           title: tm('dlgSaveTitle'),
           // a new document has no file yet: it is offered under the untitled name in the
