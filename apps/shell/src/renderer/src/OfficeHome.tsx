@@ -3,6 +3,7 @@ import type { RecentEntry } from '../../shared/home-api'
 import { onFilesChanged } from './file-events'
 import { LaunchRecoveryList } from './RecoveryList'
 import { useRecentFileSettings } from './SettingsRecentFiles'
+import type { SettingsTarget } from './SettingsModal'
 import hwp from './assets/file-hwp.svg'
 import sheet from './assets/file-xlsx.svg'
 import slide from './assets/file-pptx.svg'
@@ -64,8 +65,13 @@ function SymbolIcon({ name, fill = false }: { name: keyof typeof paths; fill?: b
 
 const date = new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: '2-digit', day: '2-digit' })
 
-export function OfficeHome({ active }: { active: boolean }) {
-  const [prefs, setPrefs] = useState(false)
+interface OfficeHomeProps {
+  active: boolean
+  prefs: SettingsTarget | null
+  setPrefs: (target: SettingsTarget | null) => void
+}
+
+export function OfficeHome({ active, prefs, setPrefs }: OfficeHomeProps) {
   const [rows, setRows] = useState<RecentEntry[]>([])
   const [query, setQuery] = useState('')
   const [favorites, setFavorites] = useState(false)
@@ -101,7 +107,13 @@ export function OfficeHome({ active }: { active: boolean }) {
     }
   }, [refresh])
 
-  useEffect(() => window.aiOffice.onOpenSettings(() => setPrefs(true)), [])
+  useEffect(
+    () =>
+      window.aiOffice.onOpenSettings(({ section }) =>
+        setPrefs({ section: section === 'updates' || section === 'about' ? section : 'general' }),
+      ),
+    [setPrefs],
+  )
   useEffect(() => {
     if (!active || prefs) return
     const key = (e: KeyboardEvent) => {
@@ -157,7 +169,7 @@ export function OfficeHome({ active }: { active: boolean }) {
             <SymbolIcon name="open" />
             파일 열기
           </button>
-          <button className="office-settings" onClick={() => setPrefs(true)}>
+          <button className="office-settings" onClick={() => setPrefs({ section: 'general' })}>
             <SymbolIcon name="settings" />
             설정
           </button>
@@ -280,7 +292,7 @@ export function OfficeHome({ active }: { active: boolean }) {
       <LaunchRecoveryList />
       {active && prefs && (
         <Suspense fallback={null}>
-          <Preferences onClose={() => setPrefs(false)} />
+          <Preferences target={prefs} onClose={() => setPrefs(null)} />
         </Suspense>
       )}
     </main>

@@ -219,6 +219,7 @@ export interface HomeToolCapabilities {
 }
 
 export interface HomeApi {
+  arotUpdate: import('./arot-update').ArotUpdateApi
   /** unified recents across document types, newest first (paged) */
   recents(query?: RecentQuery): Promise<RecentPage>
   /** search indexed files by name, folder and content */

@@ -60,6 +60,7 @@ import { ProviderLogo } from './provider-logos'
 import { IntegrationsPane, skillUpdateDue } from './IntegrationsPane'
 import { AiSection, SubscriptionSummary } from './SettingsAiSection'
 import { RecentFilesSettingsField } from './SettingsRecentFiles'
+import { ArotUpdates, UpdateIcon } from './ArotUpdates'
 import { QuickLookField } from './SettingsQuickLook'
 import { SlidesFontsField } from './SettingsSlidesFonts'
 import { VersionTimelineStoreField } from './SettingsVersionTimeline'
@@ -220,10 +221,12 @@ type SectionEntry = { id: SectionId } & (
 
 const SECTIONS: readonly SectionEntry[] = [
   { id: 'general', labelKey: 'setSecGeneral' },
+  { id: 'updates', label: () => '업데이트' },
   { id: 'about', labelKey: 'setSecAbout' },
 ]
 
 function SectionIcon({ id }: { id: SectionId }) {
+  if (id === 'updates') return <UpdateIcon />
   if (id === 'aiModel') {
     return (
       <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -1826,7 +1829,10 @@ export function SettingsModal({
   const [choice, setChoice] = useEditorChoice(choiceApi)
   const openItems = useOpenEditorItems(tabsApi)
   const aiOn = choice?.aiFeatures ?? false
-  const asked = settingsSectionFor(requested === 'about' ? 'about' : 'general', aiOn)
+  const asked = settingsSectionFor(
+    requested === 'about' || requested === 'updates' ? requested : 'general',
+    aiOn,
+  )
   // a window without the choice bridge has no Editors and AI section
   // nothing shows until the choice is known
   const section: SectionId | null = !choice
@@ -2399,6 +2405,7 @@ export function SettingsModal({
                 mcpServers={aiOn}
               />
             )}
+            {section === 'updates' && <ArotUpdates />}
             {section === 'about' && (
               <>
                 <h3 className="set-pane-title">{t('setSecAbout')}</h3>

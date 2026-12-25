@@ -6,6 +6,7 @@ import { tabStripHeight } from '../../shared/tab-drag-geometry'
 import type { TabSummary } from '../../shared/tabs-api'
 import { FilePanel } from './file-panel/FilePanel'
 import { OfficeHome } from './OfficeHome'
+import type { SettingsTarget } from './SettingsModal'
 import {
   SPLIT_EVEN_RATIO,
   dividerRect,
@@ -200,6 +201,7 @@ export function AppFrame() {
   // file-launch does not mount Home and fire its IPCs behind the editor view.
   const [homeActive, setHomeActive] = useState<boolean | null>(null)
   const [homeMounted, setHomeMounted] = useState(false)
+  const [prefs, setPrefs] = useState<SettingsTarget | null>(null)
   const split = useSplitView()
   const viewport = useViewportSize()
   const filePanel = useFilePanelState()
@@ -233,6 +235,10 @@ export function AppFrame() {
     <div className="app-frame">
       <TabBar
         split={split}
+        onOpenUpdates={() => {
+          setPrefs({ section: 'updates' })
+          if (!isHomeVisible) void window.aiOfficeTabs.activate('home')
+        }}
         filePanel={
           homeActive === false && filePanel
             ? {
@@ -265,7 +271,7 @@ export function AppFrame() {
         className="app-frame-content"
         style={{ visibility: isHomeVisible ? 'visible' : 'hidden' }}
       >
-        {homeMounted && <OfficeHome active={isHomeVisible} />}
+        {homeMounted && <OfficeHome active={isHomeVisible} prefs={prefs} setPrefs={setPrefs} />}
       </div>
     </div>
   )

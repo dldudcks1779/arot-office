@@ -14,6 +14,7 @@ export const SETTINGS_SECTION_IDS = [
   'general',
   'editorChoice',
   'integrations',
+  'updates',
   'about',
 ] as const
 

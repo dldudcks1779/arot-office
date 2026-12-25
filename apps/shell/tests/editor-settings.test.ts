@@ -42,7 +42,7 @@ describe('which settings sections show', () => {
       expect(shown).not.toContain(id)
       expect(sectionShown(id, false)).toBe(false)
     }
-    expect(shown).toEqual(['general', 'editorChoice', 'integrations', 'about'])
+    expect(shown).toEqual(['general', 'editorChoice', 'integrations', 'updates', 'about'])
   })
 
   it('keeps the editors and AI section reachable either way (it holds the AI switch)', () => {
@@ -75,7 +75,7 @@ describe('where opening settings lands', () => {
   })
 
   it('opens a shown section as asked', () => {
-    for (const id of ['general', 'editorChoice', 'integrations', 'about'] as const) {
+    for (const id of ['general', 'editorChoice', 'integrations', 'updates', 'about'] as const) {
       expect(settingsSectionFor(id, false)).toBe(id)
       expect(settingsSectionFor(id, true)).toBe(id)
     }

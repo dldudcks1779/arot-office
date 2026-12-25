@@ -886,7 +886,7 @@ import {
   setDockHost,
   takeTornTab,
 } from './detached-windows'
-import { applyUpdateChannel } from './updater'
+import { installArotUpdates } from './arot-updates'
 import {
   bundledPythonStatus,
   startBundledPythonCheck,
@@ -900,7 +900,6 @@ import {
   updateRestartBegins,
   updateRestartRequested,
 } from './update-restart'
-import { isUpdateChannel, type UpdateChannel } from '../shared/update-api'
 
 /**
  * GenOffice unified shell: ONE Electron app, ONE BrowserWindow, hosting the
@@ -1420,22 +1419,6 @@ function persistLang(lang: Lang): void {
     uiLang = persisted
     setUiLang(persisted)
   })
-}
-
-let cachedUpdateChannel: UpdateChannel | null = null
-
-function currentUpdateChannel(): UpdateChannel {
-  if (cachedUpdateChannel) return cachedUpdateChannel
-  const saved = readAppSettings(APP_SETTINGS_PATH()).updateChannel
-  cachedUpdateChannel = isUpdateChannel(saved) ? saved : 'stable'
-  return cachedUpdateChannel
-}
-
-let cachedAutoUpdateCheck: boolean | null = null
-
-function autoUpdateCheckEnabled(): boolean {
-  cachedAutoUpdateCheck ??= false
-  return cachedAutoUpdateCheck
 }
 
 let cachedTheme: UiTheme | null = null
@@ -8386,22 +8369,13 @@ function registerHomeIpc(): void {
     for (const wc of webContents.getAllWebContents()) wc.send('app:language-changed', lang)
   })
 
-  ipcMain.handle(HOME_CHANNELS.getUpdateChannel, (): UpdateChannel => currentUpdateChannel())
-
-  ipcMain.handle(HOME_CHANNELS.setUpdateChannel, (_event, channel: unknown) => {
-    if (!isUpdateChannel(channel) || channel === currentUpdateChannel()) return
-    cachedUpdateChannel = channel
-    writeAppSetting(APP_SETTINGS_PATH(), 'updateChannel', channel)
-    applyUpdateChannel(channel)
-  })
-
-  ipcMain.handle(HOME_CHANNELS.getAutoUpdateCheck, () => autoUpdateCheckEnabled())
-
-  ipcMain.handle(HOME_CHANNELS.setAutoUpdateCheck, (_event, on: unknown) => {
-    if (typeof on !== 'boolean') return
-    writeAppSetting(APP_SETTINGS_PATH(), 'autoUpdateCheck', on)
-    cachedAutoUpdateCheck = false
-  })
+  // The private build has a single stable feed. Old preload methods cannot enable upstream updates.
+  ipcMain.handle(HOME_CHANNELS.getUpdateChannel, () => 'stable')
+  ipcMain.handle(HOME_CHANNELS.setUpdateChannel, () => undefined)
+  ipcMain.handle(HOME_CHANNELS.getAutoUpdateCheck, () => false)
+  ipcMain.handle(HOME_CHANNELS.setAutoUpdateCheck, () => undefined)
+  ipcMain.handle('update:get-state', () => null)
+  ipcMain.handle('update:open-for-update', () => false)
 
   ipcMain.handle(
     HOME_CHANNELS.onboardingSeen,
@@ -12803,6 +12777,7 @@ app.whenReady().then(async () => {
   installUiScale()
   installPointerSize(app)
   installTabShortcuts()
+  const updates = installArotUpdates(() => shellWindow)
   createShellWindow()
   if (voiceNotesOn()) {
     installVoiceShell({
@@ -12847,10 +12822,12 @@ app.whenReady().then(async () => {
   installBackToHomeItems()
   installDocumentLinkMenuItems()
   installDockMenu()
-  setUpdateCheckInvoker(() => showAppWarning('arot-office', '이 개인용 버전은 설치 파일로 직접 업데이트합니다.'))
+  setUpdateCheckInvoker(() => {
+    openHomeSettings({ section: 'updates' })
+    updates.check()
+  })
   // Settings… in the macOS app menu and the ☰ popup, and ⌘, / Ctrl+,
   setOpenSettingsInvoker(() => openHomeSettings({ section: 'general' }))
-  // Local builds never poll the upstream update service.
   // crash record on this PC (crash-log.jsonl in userData) and, outside
   // headless runs, a prompt when the renderer of an open document dies
   const crashMemory = () =>
@@ -13019,6 +12996,7 @@ app.on('before-quit', (event) => {
 
 // after every window has closed, so the shell window's own 'closed' republish cannot revive the file
 app.on('will-quit', (event) => {
+  if (event.defaultPrevented) return
   if (voiceHoldsEnd()) return event.preventDefault()
   // the quit path completed: the next launch is a normal one (a no-op in a
   // second instance or a headless export, which never started a record),

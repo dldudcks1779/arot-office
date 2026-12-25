@@ -36,6 +36,7 @@ import {
 } from '@genoffice/electron-utils/project-folder-bridge'
 import { USER_SKILLS_BRIDGE_KEY } from '@genoffice/electron-utils/user-skills-channels'
 import type { UpdateUiState } from '../shared/update-api'
+import { AROT_UPDATE, type ArotUpdateState } from '../shared/arot-update'
 import { normalizeAiPanelPrefs } from '@genoffice/ui/ai-panel-prefs'
 import { normalizeDocZoom } from '@genoffice/ui/doc-zoom-pref'
 import type {
@@ -205,6 +206,19 @@ function normalizeAuthorNameSetting(result: unknown): AuthorNameSetting {
 }
 
 const homeApi: HomeApi = {
+  arotUpdate: {
+    get: () => ipcRenderer.invoke(AROT_UPDATE.get),
+    onChange(cb) {
+      const listener = (_event: IpcRendererEvent, state: ArotUpdateState) => cb(state)
+      ipcRenderer.on(AROT_UPDATE.changed, listener)
+      return () => ipcRenderer.removeListener(AROT_UPDATE.changed, listener)
+    },
+    openTokenPage: () => ipcRenderer.invoke(AROT_UPDATE.openTokenPage),
+    configure: (token) => ipcRenderer.invoke(AROT_UPDATE.configure, token),
+    disconnect: () => ipcRenderer.invoke(AROT_UPDATE.disconnect),
+    check: () => ipcRenderer.invoke(AROT_UPDATE.check),
+    restart: () => ipcRenderer.invoke(AROT_UPDATE.restart),
+  },
   async recents(query) {
     return asRecentPage(await ipcRenderer.invoke(HOME_CHANNELS.recents, query))
   },

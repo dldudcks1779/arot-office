@@ -46,7 +46,9 @@ jobs:
           set -eu
           cd "$RUNNER_TEMP/images"
           shasum -a 256 -c SHA256SUMS-mac.txt
-          image="arot-office-1.0.0-$ARCH.dmg"
+          version="$(node -p "require('$GITHUB_WORKSPACE/apps/shell/package.json').version")"
+          image="arot-office-$version-$ARCH.dmg"
+          echo "AROT_IMAGE=$PWD/$image" >> "$GITHUB_ENV"
           mkdir "$RUNNER_TEMP/mounted"
           hdiutil attach "$image" -readonly -nobrowse -mountpoint "$RUNNER_TEMP/mounted"
           app="$RUNNER_TEMP/arot-office.app"
@@ -59,6 +61,8 @@ jobs:
           echo "AROT_EXE=$exe" >> "$GITHUB_ENV"
       - name: Install test tools
         run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify clean-quit upgrade and rollback on restart failure
+        run: node tools/arot-mac-install-test.cjs "$AROT_IMAGE" "$AROT_EXE"
       - name: Exercise document creation, editing, export and reopen
         timeout-minutes: 6
         run: node tools/arot-office-formats.cjs

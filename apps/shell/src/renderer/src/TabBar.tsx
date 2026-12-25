@@ -4,6 +4,7 @@ import type { SplitHint, SplitViewState } from '../../shared/split-view-api'
 import type { TabsApi, TabSummary } from '../../shared/tabs-api'
 import { TEAR_OFF_SLACK, insertionIndexForX, isBeyondBand } from '../../shared/tab-drag-geometry'
 import { notifyFilesChanged } from './file-events'
+import { UpdateStatusButton } from './ArotUpdates'
 import { productName } from '@genoffice/i18n'
 import { useI18n } from './locale'
 import { filePanelText } from './i18n/strings-file-panel'
@@ -136,6 +137,7 @@ export function renamedFileName(currentPath: string, typedName: string): string 
 }
 
 interface TabBarProps {
+  onOpenUpdates?: () => void
   /** the window's two-pane split; its tab ids decide the pane markers */
   split: SplitViewState | null
   /** the files panel toggle; null while Home is on screen (it has its own sidebar) */
@@ -161,7 +163,7 @@ function FilePanelIcon({ open }: { open: boolean }) {
   )
 }
 
-export function TabBar({ split, filePanel = null }: TabBarProps) {
+export function TabBar({ split, filePanel = null, onOpenUpdates }: TabBarProps) {
   const { t, lang } = useI18n()
   const [tabs, setTabs] = useState<TabSummary[]>([])
   // the one recording of the app, whichever window has it
@@ -683,6 +685,7 @@ export function TabBar({ split, filePanel = null }: TabBarProps) {
           {recordingText}
         </button>
       )}
+      {onOpenUpdates && <UpdateStatusButton onClick={onOpenUpdates} />}
       <button
         className="tab-overflow-btn"
         title={t('tabList')}
